@@ -24,6 +24,7 @@ def stage(game):
         # Keep the scene and its stable script UIDs. Only the study replaces the view.
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
+    extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
             raise ValueError(f"Unexpected study input for {path.name}")
@@ -67,6 +68,8 @@ def exercise_encounter(build, pack, linux_pack):
             ("trace", "tests/encounter/check.gd", "PASS encounter"),
             ("settlement", "tests/encounter/settlement.gd", "PASS settlement"),
             ("registration", "tests/encounter/registration.gd", "PASS registration 100"),
+            ("street", "tests/encounter/street.gd", "PASS street"),
+            ("queued", "tests/encounter/controls.gd", "PASS queued controls"),
             ("controls", "tests/relay/test_controls.gd", "PASS relay controls"),
             ("view", "lab/encounter/test_view.gd", "PASS encounter projection"),
         ]:

@@ -43,6 +43,9 @@ func _ready():
 	info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not reset():
 		return
+	var street := preload("res://street_detail.gd").new()
+	add_child(street)
+	street.install(course.world.recipe)
 	print("READY Civic Pulse ", course.world.recipeDigest)
 	if shooting:
 		get_window().set_flag(Window.FLAG_NO_FOCUS,true)
@@ -163,6 +166,15 @@ func _axes() -> Vector2i:
 			return Vector2i((pad.normalized()*minf(1.0,(pad.length()-0.18)/0.82)*127).round())
 	return Vector2i.ZERO
 
+func _held(key: Key, mouse: MouseButton, button: JoyButton) -> bool:
+	if Input.is_key_pressed(key) or Input.is_mouse_button_pressed(mouse):
+		return true
+	for id in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(id, button):
+			return true
+	return false
+
+
 func _physics_process(_delta):
 	if shooting or not focused:
 		return
@@ -174,9 +186,15 @@ func _physics_process(_delta):
 	if acknowledge and not gate.paused and not course.complete():
 		gate.pause()
 		acknowledge = false
-	var sample := gate.sample({"moveX":axes.x,"moveZ":axes.y,"dodge":dash,"targetCycle":cycle,
-		"interact":false,"choiceId":null},focused,acknowledge)
+	# Pause admission needs held levels. Gameplay consumes the non-echo press
+	# events directly so taps on adjacent ticks each produce a single command.
+	var held_dash := dash or _held(KEY_SPACE, MOUSE_BUTTON_RIGHT, JOY_BUTTON_A)
+	var held_cycle := cycle or _held(KEY_TAB, MOUSE_BUTTON_LEFT, JOY_BUTTON_X)
+	var sample := gate.sample({"moveX":axes.x,"moveZ":axes.y,"dodge":held_dash,
+		"targetCycle":held_cycle,"interact":false,"choiceId":null},focused,acknowledge)
 	if not sample.is_empty() and not course.complete():
+		sample.dodge = dash
+		sample.targetCycle = cycle
 		_advance(sample)
 	cycle = false
 	acknowledge = false
@@ -216,6 +234,20 @@ func _cards(folder: String):
 		if frame in [20,82,150]:
 			await _picture(folder,frame)
 			print("CARD ",course.clock()," ",course.state.contact.exposure," ",course.kernel.digest())
+	# Second route accepts damage, holds through Observed and recovers at home.
+	if not reset():
+		return
+	for frame in range(1,292):
+		var z := -127 if frame > 65 and frame <= 121 else (127 if frame > 215 and frame <= 233 else 0)
+		_advance({"moveX":0,"moveZ":z,"dodge":frame==216,
+			"interact":false,"targetCycle":frame==1,"choiceId":null})
+		if frame in [65,205,289,291]:
+			await _picture(folder,frame)
+			print("RECOVERY ",course.clock()," ",course.state.contact.exposure," ",course.kernel.digest())
+	if course.state.terminal != "clear" or course.state.contact.exposure != 199:
+		push_error("Unexpected recovery outcome")
+		get_tree().quit(4)
+		return
 	close_lab()
 
 func _picture(folder: String, frame: int):

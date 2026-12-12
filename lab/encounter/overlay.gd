@@ -129,19 +129,39 @@ func _guide(cam: Camera3D, goal: Vector3, caption: String, tint: Color):
 	_panel(label.x,label.y,176,38)
 	_label(label.x,label.y+26,"%s   %d m" % [caption,ceili(dist)],19,tint,true,HORIZONTAL_ALIGNMENT_CENTER,176)
 
+func signal_goal() -> Vector3:
+	var distance := INF
+	var goal := Vector3.INF
+	var player := _point(state.player)
+	for sensor in state.contact.cameras:
+		for rect in sensor.field:
+			var nearest := Vector3(clampi(state.player.x,rect.x0,rect.x1),sensor.y,
+				clampi(state.player.z,rect.z0,rect.z1)) / 256.0
+			var d := player.distance_squared_to(nearest)
+			if d < distance:
+				distance = d
+				goal = nearest
+	return goal
+
+
+func guidance(in_field: bool) -> String:
+	if state.traceTicks < Study.TRACE_TICKS:
+		return "Hold the signal" if in_field else "Stay in a Camera field for half a second"
+	if in_field:
+		return "Signal acquired   /   Leave the field"
+	if not state.pulse.enemies.is_empty():
+		return "Auto-fire active   /   Keep moving" if state.pulse.targetId else "Move into view of a Vendor"
+	if state.contact.detection != "hidden":
+		return "Stay clear until Hidden"
+	return "Return home while Hidden"
+
+
 func _objective(cam: Camera3D, remaining: int):
 	if state.traceTicks < Study.TRACE_TICKS:
-		var distance := INF
-		var goal := Vector3.ZERO
-		for sensor in state.contact.cameras:
-			for r in sensor.field:
-				var center := Vector3((r.x0+r.x1)*0.5,sensor.y,(r.z0+r.z1)*0.5)/256.0
-				var d := center.distance_to(_point(state.player))
-				if d < distance:
-					distance = d
-					goal = center
-		if not state.traceTicks and distance < INF:
-			_guide(cam,goal,"SIGNAL",SUN)
+		if not state.traceTicks:
+			var goal := signal_goal()
+			if goal.is_finite():
+				_guide(cam,goal,"SIGNAL",SUN)
 	elif remaining == 0:
 		var home := _point(state.home)
 		if home.distance_to(_point(state.player)) < 20:
@@ -149,9 +169,9 @@ func _objective(cam: Camera3D, remaining: int):
 			zone.radius = Study.HOME_RADIUS
 			_outline(forecast_polygon(cam,zone),MINT,4)
 		_guide(cam,home,"HOME",MINT)
-	else:
+	elif not state.pulse.targetId:
 		for enemy in state.pulse.enemies:
-			if enemy.hp > 0 and _point(enemy).distance_to(_point(state.player)) > Study.Pulse.REACH / 256.0:
+			if enemy.hp > 0:
 				_guide(cam,_point(enemy),"VENDOR",ROSE)
 				break
 
@@ -176,6 +196,8 @@ func _combat(cam: Camera3D):
 		var tint := SUN if locked else ROSE
 		var foot := cam.unproject_position(_point(enemy))
 		var pos := cam.unproject_position(_point(enemy)+Vector3.UP*2.3)
+		if pos.y > 951 and pos.y < 1110:
+			pos.y = 951
 		if locked:
 			draw_arc(foot,37,0.25,PI-0.25,28,SUN,4,true)
 			draw_arc(foot,37,PI+0.25,TAU-0.25,28,SUN,4,true)
@@ -239,19 +261,13 @@ func _draw():
 	_meter(1458,146,400,sensor.confidence/1000.0,tint)
 	_panel(617,32,686,116)
 	_label(617,71,"%s    /    SIGNAL  %d/%d    •    VENDORS  %d/2" % [area.to_upper(),state.traceTicks,Study.TRACE_TICKS,2-remaining],18,BLUE,true,HORIZONTAL_ALIGNMENT_CENTER,686)
-	var instruction := "Stay in a Camera field for half a second"
-	if state.traceTicks >= Study.TRACE_TICKS:
-		instruction = "Close in on the Vendors to auto-fire" if remaining else "Return home while Hidden"
-		if sensor.contact:
-			instruction = "Signal acquired   /   Leave the field"
-		elif not remaining and c.detection != "hidden":
-			instruction = "Stay clear until Hidden"
+	var instruction := guidance(sensor.contact)
 	_label(617,118,instruction,26,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,686)
 	_panel(36,958,376,86)
 	var cooldown: int = state.player.cooldownTicks
 	_label(61,998,"»   DODGE",24,MINT,true)
 	var key := "A" if pad else "SPACE / RMB"
-	_label(230,998,"%.1f s" % (cooldown/60.0) if cooldown else key,21,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,153)
+	_label(230,998,"%.1f s" % (ceilf(cooldown/6.0)/10.0) if cooldown else key,21,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,153)
 	_meter(61,1016,322,1.0-float(cooldown)/Study.Movement.COOLDOWN,MINT)
 	_panel(536,966,848,70)
 	var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if pad else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"

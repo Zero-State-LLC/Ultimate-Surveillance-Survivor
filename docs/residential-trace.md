@@ -19,7 +19,7 @@ python3 -B -c 'from scripts.verify_encounter import stage, Path; stage(Path("../
 godot --path ../trace-editor
 ```
 
-Use WASD, arrows, the left stick or D-pad. Space, right click or A dodges. Tab, left click or X cycles targets. Escape, Enter or Start pauses and resumes. Release movement to resume. R or Y restarts. M or Back toggles sound. Q quits, as does B while paused or finished. Append `-- --high` for the higher detail preset. With an existing output directory, `-- --cards /absolute/output` drives the actual native scene through the capture route. The four frames cover spawn, incoming forecasts, field contact and the return after a dodge.
+Use WASD, arrows, the left stick or D-pad. Space, right click or A dodges. Tab, left click or X cycles targets. Escape, Enter or Start pauses and resumes. Release movement to resume. R or Y restarts. M or Back toggles sound. Q quits, as does B while paused or finished. Append `-- --high` for the higher detail preset. With an existing output directory, `-- --cards /absolute/output` drives the actual native scene through the capture route. Four frames cover spawn, incoming forecasts, field contact and the return after a dodge. A second route records incoming damage and Sync at tick 65, Observed at 205, recovery at 289 and completion at 291.
 
 ## Integration and verification
 
@@ -34,3 +34,17 @@ The integration owner used the pinned Pocock skills with the existing tracker, s
 ## Hosted checkpoint
 
 At [86167ee](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/commit/86167eea232a9760e02286216f8220098858b36b) Ubuntu verified the pinned archives, produced the two unsigned desktop builds, started the Linux executable and matched both study packs to the local SHA-256. [The push check](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49031041921) verified the live graph. The first four native screenshots used OpenGL fallback after a missing Vulkan surface extension. The follow-up workflow selects the software Vulkan driver, checks Forward+ startup and rejects engine errors. Keep that evidence distinct from hardware performance and the independent human review.
+
+## Input and step timing review
+
+At bf7f3f7, independent keyboard replay through the staged scene reproduced two missed conditions. Consecutive Tab taps selected 126 twice, and holding Space through pause allowed resume. [The input test](../tests/encounter/controls.gd) now requires 126 then 125, neutral release before resume, and a 215-tick keyboard delivery. The shell uses held levels for pause admission and non-echo button presses for accepted gameplay commands.
+
+[Raw elapsed microseconds](../tests/encounter/evidence/step-times.jsonl) from the independent Linux x86_64 source probe at bf7f3f7 contain launch, trial, initialization time and 215 step times per row. Three fresh Godot 4.7.2 headless processes each played the same route 13 times. For trials 1–12 pooled within each process the nearest-rank p95 values were 1049, 1194 and 813 µs. The p99 values were 1735, 2075 and 1482 µs. The [repeat probe](../tests/encounter/timing.gd) brackets Encounter.step only. These measurements include scheduling, omit rendering and lack the duration and hardware calibration required by A15.
+
+The queued-input regression failed first with the second lock still on 126 and both pause checks false. After the fix, all eight probes matched on source and both locally exported data packs. The packs both hashed to `a9c4eaaa1d0e4add072b996f9a6628b27f89eba8aa99ae7b157fed93f1f3996e`. The return tape remained unchanged. These exports had the same local listener diagnostics.
+
+## Forward+ review
+
+[The second capture](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49031386857) used Vulkan 1.4.318 Forward+ with llvmpipe. At tick 20 the two Vendor warnings showed 29 ticks remaining, rounded to 0.48 s. At 82 the field turned gold with Confidence 360 and Exposure 60. At 150 the contact was lost, Confidence was 114 and Exposure was still 78. Independent agent review confirmed cue agreement and found a clipped Vendor nameplate and a misleading range prompt.
+
+The revision raises low nameplates, reports the distance to the closest field edge instead of the rectangle center, and distinguishes an active shot from a search. [Street detail](../lab/encounter/street_detail.gd) is an original procedural mesh for this isolated lab. One surface batches crossing pads, drain grates, utility repairs, bus markings and the foundations beneath the shop fronts. The geometry is presentation only. It does not add collision, sensing or distribution rights for external assets.

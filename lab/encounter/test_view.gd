@@ -51,6 +51,19 @@ func _test():
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
+	var entrance: Vector3 = game.info.signal_goal()
+	if entrance != Vector3(-72,0,-3):
+		print("FAIL expected three metre entrance ",entrance)
+		quit(1)
+		return
+	var settled: Dictionary = game.course.state.duplicate(true)
+	settled.traceTicks = 30
+	settled.pulse.targetId = "125"
+	game.info.set_view(settled,"",false,false,false)
+	if game.info.guidance(false) != "Auto-fire active   /   Keep moving":
+		print("FAIL target guidance")
+		quit(1)
+		return
 	var click := InputEventMouseButton.new()
 	click.pressed = true
 	click.button_index = MOUSE_BUTTON_LEFT
