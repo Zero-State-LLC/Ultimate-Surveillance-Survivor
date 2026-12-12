@@ -10,6 +10,9 @@ var city := Districts.new()
 var course := Course.new()
 var gate := Gate.new()
 var info := Info.new()
+var mix := [100,100,100]
+var score := preload("res://score.gd").new()
+var transit: Node3D
 var cues := Cues.new()
 var large := preload("res://large.gd").new()
 var impact := preload("res://impact.gd").new()
@@ -57,6 +60,7 @@ func _ready():
 		quality = "high"
 	add_child(city)
 	add_child(cues)
+	add_child(score)
 	add_child(impact)
 	enlarged = args.has("--large")
 	reduced = args.has("--reduced")
@@ -73,6 +77,9 @@ func _ready():
 	info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not reset():
 		return
+	transit = preload("res://transit.gd").new()
+	add_child(transit)
+	transit.install(course.world.recipe)
 	var street := preload("res://street_detail.gd").new()
 	add_child(street)
 	street.install(course.world.recipe)
@@ -122,8 +129,12 @@ func reset() -> bool:
 	_show_state()
 	return true
 
-func _show_state():
+func _show_state() -> Dictionary:
 	city._actor.presentation(course.state,reduced)
+	info.mix = mix
+	score.present(course.state,course.events,cues.muted or shooting,gate.paused or choosing or _offered() or course.complete())
+	if transit:
+		transit.present(course.state,reduced)
 	var report := city.present(course.state,course.events,quality)
 	var present := {}
 	for enemy in course.state.pulse.enemies:
@@ -168,8 +179,10 @@ func _show_state():
 			text = signals.captions()
 		elif not network:
 			text.target = info.guidance(course.state.contact.cameras.any(func(cam): return cam.contact))
-		text.merge({"quality":quality,"reduced":reduced,"captions":captions})
+		text.merge({"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
 		large.present(course.state,gate.paused,gamepad,info.selection,cursor,info.caption,text,cues.muted)
+
+	return report
 
 func _notification(what):
 	if not is_node_ready() or leaving:
@@ -186,6 +199,7 @@ func _notification(what):
 		decision = ""
 		focused = false
 		gate.pause()
+		score.present(course.state,[],cues.muted,true)
 		dash = false
 		cycle = false
 		acknowledge = false
@@ -203,6 +217,7 @@ func silence():
 	# Drain the audio mixer's outstanding play commands before stopping voices.
 	await get_tree().process_frame
 	await get_tree().create_timer(0.08, true, false, true).timeout
+	score.shutdown()
 	cues.shutdown()
 	await get_tree().create_timer(0.35, true, false, true).timeout
 
@@ -274,7 +289,14 @@ func _access(event) -> bool:
 		return false
 	var key: int = event.keycode if event is InputEventKey else -1
 	var button: int = event.button_index if event is InputEventJoypadButton else -1
-	if key == KEY_T or button == JOY_BUTTON_DPAD_UP:
+	var channel := [KEY_1,KEY_2,KEY_3].find(key)
+	if button >= 0:
+		channel = [JOY_BUTTON_X,JOY_BUTTON_A,JOY_BUTTON_RIGHT_SHOULDER].find(button)
+	if channel >= 0:
+		mix[channel] = (mix[channel]+100)%125
+		cues.set_gains(mix[0]/100.0,mix[1]/100.0,mix[1]/100.0)
+		score.set_level(linear_to_db(maxf(0.00001,mix[0]*mix[2]/10000.0)))
+	elif key == KEY_T or button == JOY_BUTTON_DPAD_UP:
 		enlarged = not enlarged
 	elif key == KEY_F or button == JOY_BUTTON_DPAD_DOWN:
 		reduced = not reduced
@@ -442,6 +464,15 @@ func _advance(command: Dictionary):
 			cues.cue("step",-18)
 	previous = point
 
+func _review_feedback(before: Dictionary):
+	impact.consume(before,course.state,course.events)
+	info.consume(course.events,before)
+	# Fast-forward still retires and projects captions, without playing a burst of sound.
+	var silent := cues.muted
+	cues.muted = true
+	cues.present(before,course.state,course.events)
+	cues.muted = silent
+
 func _cards(folder: String):
 	await _picture(folder,0)
 	for frame in range(1,151):
@@ -554,10 +585,7 @@ func _cards(folder: String):
 		if not tour.advance(course):
 			get_tree().quit(12)
 			return
-		if course.clock() < 7260:
-			continue
-		impact.consume(before,course.state,course.events)
-		info.consume(course.events,before)
+		_review_feedback(before)
 		if before.tick != course.clock() and course.clock() in [7330,7640,7740,8180,8460]:
 			await _picture(folder,course.clock())
 			print("DAEMON ",course.clock()," ",course.kernel.digest())
@@ -565,6 +593,15 @@ func _cards(folder: String):
 		get_tree().quit(13)
 		return
 	await _court_cards(folder)
+	if not await preload("res://district_review.gd").new().record(self,folder):
+		push_error("Incomplete district windows")
+		get_tree().quit(16)
+		return
+	gate.pause()
+	await _picture(folder,1610)
+	enlarged = true
+	gamepad = true
+	await _picture(folder,1611)
 	close_lab()
 
 func _court_cards(folder: String):
@@ -575,8 +612,7 @@ func _court_cards(folder: String):
 		var before := course.state
 		if not appeal.advance(course):
 			break
-		impact.consume(before,course.state,course.events)
-		info.consume(course.events,before)
+		_review_feedback(before)
 		var boss: Dictionary = course.state.moderate
 		var tick := course.clock()
 		if boss.status == "waiting":

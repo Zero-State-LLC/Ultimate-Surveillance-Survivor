@@ -37,7 +37,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza"):
+    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -45,6 +45,44 @@ def stage(game):
         sources[path.relative_to(ROOT).as_posix()] = vb.digest(path)
         shutil.copyfile(path, game / path.name)
     return sources
+
+
+def procedural_assets(sources):
+    """Record exact code recipes for the generated encounter visuals and sound."""
+    outputs = {
+        "atmosphere": "district light, weather and water",
+        "city": "courts, streets, walls and links",
+        "frontage": "facades and street furniture",
+        "runner": "articulated courier",
+        "main": "enemy silhouettes",
+        "street_detail": "street props",
+        "plaza": "Court mosaic and Grid paint",
+        "transit": "crossing arms, rails, shuttle and platform",
+        "daemon_view": "Daemon",
+        "moderate_view": "Moderate",
+        "impact": "recoil and dodge trail",
+        "overlay": "combat, objective and field graphics",
+        "signals": "network indicators",
+        "large": "enlarged HUD",
+        "cues": "local sounds",
+        "spatial": "positional cues",
+        "score": "Last Transfer",
+    }
+    records = []
+    for path, digest in sorted(sources.items()):
+        name = Path(path).stem
+        if not path.startswith("lab/") or not path.endswith(".gd") or name not in outputs:
+            continue
+        records.append(dict(id="encounter."+name, kind="audio" if name in ("score", "cues", "spatial")
+                            else "visual", recipe=path, version="sha256:"+digest, output=outputs.pop(name)))
+    if outputs:
+        raise ValueError("Missing procedural recipes: " + repr(sorted(outputs)))
+    return dict(origin="https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor",
+                creator="Ultimate Surveillance Survivor project contributors",
+                attribution="Zero State LLC project", changes="Project originals generated at runtime",
+                license="NOASSERTION", scope="Repository engineering review only",
+                decision="Integration owner admits study inputs. Release rights review pending.",
+                build="scripts/verify_encounter.py with contracts/build-lock.json", records=records)
 
 
 def evidence(task, marker, output):
@@ -85,6 +123,12 @@ def exercise_encounter(build, pack, linux_pack):
         for task, test, marker in [
             ("runner", "tests/art/runner.gd", "Courier planted intervals "),
             ("plaza", "tests/art/plaza.gd", "PASS plaza"),
+            ("transit", "tests/art/transit.gd", "PASS transit"),
+            ("score", "tests/art/score.gd", "PASS score"),
+            ("focus", "tests/art/focus.gd", "PASS focus"),
+            ("mixer", "tests/art/mixer.gd", "PASS mixer"),
+            ("metrics", "tests/art/metrics.gd", "PASS metrics"),
+            ("journey", "tests/art/journey.gd", "PASS seven districts"),
             ("spatial", "tests/spatial/test_spatial.gd", "U-16 spatial presentation passed"),
             ("large", "tests/large/check.gd", "PASS large"),
             ("impact", "tests/impact/test_impact.gd", "Impact failures 0"),
@@ -206,7 +250,7 @@ def build_encounter(cache, out):
             vb.verify(build.game / staged_name(rel), digest)
     report = dict(host=host, godot=engine["version"], sources=sources,
                   driver=vb.digest(Path(__file__)), windows=vb.digest(pack), linux=vb.digest(other),
-                  native_binary=vb.digest(native), standalone_title=True, tests=checks)
+                  assets=procedural_assets(sources), native_binary=vb.digest(native), standalone_title=True, tests=checks)
     (out / "encounter.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8", newline="\n")
     print("PASS", name, "source, Windows PCK, Linux PCK and standalone", host, report["windows"], report["linux"])
 

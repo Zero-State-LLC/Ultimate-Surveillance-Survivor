@@ -1,0 +1,131 @@
+{
+  "origin": "https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor",
+  "creator": "Ultimate Surveillance Survivor project contributors",
+  "attribution": "Zero State LLC project",
+  "changes": "Project originals generated at runtime",
+  "license": "NOASSERTION",
+  "scope": "Repository engineering review only",
+  "decision": "Integration owner admits study inputs. Release rights review pending.",
+  "build": "scripts/verify_encounter.py with contracts/build-lock.json",
+  "records": [
+    {
+      "id": "encounter.atmosphere",
+      "kind": "visual",
+      "recipe": "lab/districts/atmosphere.gd",
+      "version": "sha256:2020c86f6116ed67e6ed436ab1b9a89bed16ef4ddf9211e1b2fcaa4d303df1a3",
+      "output": "district light, weather and water"
+    },
+    {
+      "id": "encounter.city",
+      "kind": "visual",
+      "recipe": "lab/districts/city.gd",
+      "version": "sha256:d2217c6ce7f0055131a5f4e5ad7402238f7ec2ffd83d273a62c3ff0f9ebd6b02",
+      "output": "courts, streets, walls and links"
+    },
+    {
+      "id": "encounter.frontage",
+      "kind": "visual",
+      "recipe": "lab/districts/frontage.gd",
+      "version": "sha256:b652cd546949bf1b8557fd42b0101c0a7333c4426175c83e2b9dee7e2acfe452",
+      "output": "facades and street furniture"
+    },
+    {
+      "id": "encounter.daemon_view",
+      "kind": "visual",
+      "recipe": "lab/encounter/daemon_view.gd",
+      "version": "sha256:3fd02c90aed8f33ed534e901c0591ec349e17ae0f5e9f1f8fb252b39de6ca313",
+      "output": "Daemon"
+    },
+    {
+      "id": "encounter.impact",
+      "kind": "visual",
+      "recipe": "lab/encounter/impact.gd",
+      "version": "sha256:4d5838c42fc3183f8e7d28397cf86e0c5794245da5ebc3bed13c85aa36559575",
+      "output": "recoil and dodge trail"
+    },
+    {
+      "id": "encounter.large",
+      "kind": "visual",
+      "recipe": "lab/encounter/large.gd",
+      "version": "sha256:6d9cc80ce72877fb83013a508260b40e7004020d8725cf096fac05db67f927a1",
+      "output": "enlarged HUD"
+    },
+    {
+      "id": "encounter.main",
+      "kind": "visual",
+      "recipe": "lab/encounter/main.gd",
+      "version": "sha256:24abada15b11d8464544319312ecaba57ba236fc1377de7c218e3e9f85c37cf3",
+      "output": "enemy silhouettes"
+    },
+    {
+      "id": "encounter.moderate_view",
+      "kind": "visual",
+      "recipe": "lab/encounter/moderate_view.gd",
+      "version": "sha256:fc30bf48fce8a93e8808f28e1e102e8f46325bf4f1d613af2b72468404732e4f",
+      "output": "Moderate"
+    },
+    {
+      "id": "encounter.overlay",
+      "kind": "visual",
+      "recipe": "lab/encounter/overlay.gd",
+      "version": "sha256:bcde50c27168cf63630a216afe30a89c11d81d95aad9fbcdcf6320ce6f255235",
+      "output": "combat, objective and field graphics"
+    },
+    {
+      "id": "encounter.plaza",
+      "kind": "visual",
+      "recipe": "lab/encounter/plaza.gd",
+      "version": "sha256:3657e2ad2f4b4a6e724004ad7b2ff04864808f99e95964d7b250dd56cf0f4412",
+      "output": "Court mosaic and Grid paint"
+    },
+    {
+      "id": "encounter.runner",
+      "kind": "visual",
+      "recipe": "lab/encounter/runner.gd",
+      "version": "sha256:79b794318c23944ce5221427f0ba623daa94f06cf204e325ab5cc5bcd81ba631",
+      "output": "articulated courier"
+    },
+    {
+      "id": "encounter.score",
+      "kind": "audio",
+      "recipe": "lab/encounter/score.gd",
+      "version": "sha256:0507d8684db91e2bb4ed45f953a2f1076d25c3c83e3dce5ee693046c3257b042",
+      "output": "Last Transfer"
+    },
+    {
+      "id": "encounter.signals",
+      "kind": "visual",
+      "recipe": "lab/encounter/signals.gd",
+      "version": "sha256:69f8ba11aef825b607afc9fb7b4d3a99f42b5c2d40eca10255d6592ff68f5128",
+      "output": "network indicators"
+    },
+    {
+      "id": "encounter.spatial",
+      "kind": "audio",
+      "recipe": "lab/encounter/spatial.gd",
+      "version": "sha256:edb9e9d6f20056279ad439afc6406bbac0d06a5d55b0d4e9839064a03492ba0c",
+      "output": "positional cues"
+    },
+    {
+      "id": "encounter.street_detail",
+      "kind": "visual",
+      "recipe": "lab/encounter/street_detail.gd",
+      "version": "sha256:4533aff6da52cf01a59c5ec626d9ffc34bc90b19048be93e781b132b7b0a4219",
+      "output": "street props"
+    },
+    {
+      "id": "encounter.transit",
+      "kind": "visual",
+      "recipe": "lab/encounter/transit.gd",
+      "version": "sha256:35d1b2d1ad430703420c57b14a3132b4c6de41d956a4b69b9a58f2427ebeb5e9",
+      "output": "crossing arms, rails, shuttle and platform"
+    },
+    {
+      "id": "encounter.cues",
+      "kind": "audio",
+      "recipe": "lab/relay/cues.gd",
+      "version": "sha256:0ae4ba49428d3499cdf48db787f570fcf0cce833a82bd7841754c7343f92270e",
+      "output": "local sounds"
+    }
+  ]
+}

@@ -178,10 +178,11 @@ func _result(state: Dictionary, pad: bool, settings: Dictionary, muted: bool):
 	var actions := "Y   Retry      BACK   Sound      B   Quit" if pad else "R   Retry      M   Sound      Q   Quit"
 	if not state.terminal:
 		actions = ("START   Resume      " if pad else "Esc   Resume      ")+actions
-		_line(360,100,("Up" if pad else "T")+"   Text    200%",48,MINT)
-		_line(460,100,("Down" if pad else "F")+"   Reduced motion and flashes    "+("On" if settings.reduced else "Off"),48)
-		_line(560,100,("Left" if pad else "C")+"   Captions    "+("On" if settings.captions else "Off"),48)
-		_line(660,100,("Right" if pad else "H")+"   Quality    "+settings.quality,48)
+		_line(360,80,("Up" if pad else "T")+"   Text    200%",48,MINT)
+		_line(440,80,("Down" if pad else "F")+"   Reduced motion and flashes    "+("On" if settings.reduced else "Off"),48)
+		_line(520,80,("Left" if pad else "C")+"   Captions    "+("On" if settings.captions else "Off"),48)
+		_line(600,80,("Right" if pad else "H")+"   Quality    "+settings.quality,48)
+		_line(680,80,Info.mixer(settings.get("mix",[100,100,100]),pad),48,GOLD)
 	else:
 		_line(360,400,"Leave the attack zone before the timer expires." if state.terminal == "death" else "Time    %.2f s" % (state.tick/60.0),48,BLUE)
 	_line(760,100,("R3" if pad else "P")+"   Loadout and practice modes",44,BLUE)

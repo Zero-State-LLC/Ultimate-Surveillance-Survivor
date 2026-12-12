@@ -15,3 +15,11 @@ The native review records matching ticks 8, 20 and 130 under Low, High and enlar
 The follow-up retires committed choice captions and cancelled arrival alerts. Enlarged guidance now includes its bearing in the panel and selects a position with less overlap. The [District Contracts comparison](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49037733860) also shows overlap of standard labels at frames 1400 and 1401. Recheck both sizes.
 
 [Hosted 47390f1](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49038740438) passed both exports and native capture. The enlarged arrow was visible and clear of the attack in 1220 and the node in 1402. The longer perk list overflowed in 8460. Court changes add two-row perk layout, a notched arrow and the same obstacle-aware placement at standard size. Review these in the subsequent capture.
+
+## Last Transfer
+
+Pause, then use 1, 2 and 3 for master, effects and music. On a controller use X, A and RB. Each press lowers the selected level by 25 percentage points. One press after zero restores 100%. Retry retains the mix within this session. Captions remain independent. The music stops on focus loss, mute and pause. It also stops for level choices.
+
+The [score](../lab/encounter/score.gd) synthesizes an original eight-bar D minor loop at 112.5 BPM. Three sample-aligned voices share a loop point. Contact introduces the second voice. An active boss adds the third. Warnings and player damage lower music by 12 dB before recovery. The [score exercise](../tests/art/score.gd) covers onset, ducking, signal range, mute and shutdown. Independent review reproduced continuing music during focus loss. The [focus exercise](../tests/art/focus.gd) now checks that pause takes effect before another physics tick.
+
+All synthesis and geometry are original project code. The source hashes in the generated encounter.json identify the inputs. Rebuild with the locked Godot version and [trace procedure](residential-trace.md). No sound library, samples or third-party models were imported. Headless playback and waveform inspection cannot establish subjective balance. Listen through the tutorial trace, contact, recovery and both fights on physical speakers and headphones.

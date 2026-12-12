@@ -19,3 +19,5 @@ The [timing tests](../tests/moderate/ties.gd) seed rare end states. Independent 
 The scales, their animated parts, Court brass and stone inlays, Grid service markings and articulated courier are original procedural meshes. No external models or textures are included. The staged encounter uses the new runner in place of the historical courier. The Relay build and title remain independent. A slope probe recorded 35 planted intervals out of 39. Reduced motion uses a shallow brace on dodge.
 
 Native review requests 30 frames at three-tick intervals across the opening charge and five 1080p stills across phases, policy warning, active pursuit and victory. The hosted renderer uses software Vulkan. Human Gate 1, listening, physical devices and sustained performance remain open.
+
+[189 local checks](../tests/moderate/editor-packs.json) at ad67ae7 matched source and both editor packs. Each data pack had SHA-256 07cd03fd0e7080c5b3795e719f681135f3ad658e903816fd762c55caed3722ba. Local import and export reported blocked editor TCP listeners. The four Assist routes finished at ticks 8694, 9006, 11017 and 11031. The all-jobs route ended the fight on tick 11037 with 54 HP.

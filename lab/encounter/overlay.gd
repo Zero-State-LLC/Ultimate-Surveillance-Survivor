@@ -27,6 +27,12 @@ var reduced := false
 var enlarged := false
 var caption := ""
 var captions := true
+var mix := [100,100,100]
+
+static func mixer(values: Array, controller: bool) -> String:
+	var buttons := ["X","A","RB"] if controller else ["1","2","3"]
+	return "%s   Master %d%%       %s   Effects %d%%       %s   Music %d%%" % [buttons[0],values[0],buttons[1],values[1],buttons[2],values[2]]
+
 var quality := ""
 var state := {}
 var layout := {}
@@ -621,10 +627,11 @@ func _draw():
 func _result():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("04152187"))
 	if stopped:
-		_panel(504,774,912,115)
+		_panel(504,774,912,158)
 		var keys := ["↑","↓","←","→"] if pad else ["T","F","C","H"]
 		_label(550,818,keys[0]+"   Text 100%           "+keys[1]+"   Motion and flashes   "+("Reduced" if reduced else "Full"),25,WHITE,true)
 		_label(550,862,keys[2]+"   Captions "+("On" if captions else "Off")+"           "+keys[3]+"   Quality   "+quality.capitalize(),25,WHITE,true)
+		_label(550,906,mixer(mix,pad),25,WHITE,true)
 	_panel(504,315,912,450)
 	var title := "Run paused"
 	var help := "Release movement before resuming."
