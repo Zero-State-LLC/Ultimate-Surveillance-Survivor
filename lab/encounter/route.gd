@@ -9,12 +9,18 @@ var state: Dictionary
 var events := []
 
 func begin(seed: String, network := false) -> bool:
+	return _start(seed, network, false, "civicPulse", "normal")
+
+func patrol(seed: String, kit: String, difficulty: String) -> bool:
+	return _start(seed, true, true, kit, difficulty)
+
+func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String) -> bool:
 	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
 		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":"standard",
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false
-	var reply := kernel.reset(Kernel.identity_for(w), w.recipe, network)
+	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty), w.recipe, network,squads)
 	if not reply.ok:
 		return false
 	world = w

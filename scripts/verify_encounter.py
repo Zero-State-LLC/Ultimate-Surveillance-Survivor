@@ -40,6 +40,11 @@ def evidence(task, marker, output):
         raise ValueError(f"Missing {task} proof")
     prefix = {"contact": "Replay", "pulse": "A12 seed 0 standard", "trace": "Trace",
               "alerts": "Alerts", "nodes": "Nodes", "network": "Network"}.get(task)
+    if task == "director":
+        sample = [line for line in lines if line.startswith("Standard seeds=")]
+        if len(sample) != 1 or not re.fullmatch(r"Standard seeds=100 ticks=54000 reinforcements=[1-9][0-9]* kinds=7", sample[0]):
+            raise ValueError("Incomplete director stress report")
+        return summary + sample
     if task == "settlement":
         routes = [line for line in lines if line.startswith("Lockdown ")]
         if len(routes) != 2 or not all(re.fullmatch(f"Lockdown {i} [a-f0-9]{{64}}", line)
@@ -64,6 +69,11 @@ def exercise_encounter(build, pack, linux_pack):
     for label, args in (("source", ("--path", build.game)), ("windows", ("--main-pack", pack)),
                         ("linux", ("--main-pack", linux_pack))):
         for task, test, marker in [
+            ("arsenal", "tests/arsenal/vectors.gd", "U-08 vector failures 0"),
+            ("roles", "tests/roles/check_roles.gd", "roles failures=0"),
+            ("director", "tests/director/check_director.gd", "U-11 PASS"),
+            ("patrol", "tests/patrol/check.gd", "PASS patrol 12"),
+            ("patrol-controls", "tests/patrol/controls.gd", "PASS patrol controls"),
             ("contact", "tests/contact/check.gd", "Contact failures 0"),
             ("pulse", "tests/pulse/check_pulse.gd", "pulse failures=0"),
             ("trace", "tests/encounter/check.gd", "PASS encounter"),

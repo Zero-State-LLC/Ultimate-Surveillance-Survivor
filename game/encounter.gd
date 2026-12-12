@@ -3,6 +3,12 @@ extends RefCounted
 const Movement := preload("res://movement.gd")
 const Contact := preload("res://contact.gd")
 const Pulse := preload("res://pulse.gd")
+const Arsenal := preload("res://arsenal.gd")
+const Director := preload("res://director.gd")
+const Roles := preload("res://roles.gd")
+var _director: Director
+var _roles: Roles
+var _arsenal: Arsenal
 const STUDY := "residential-trace-002"
 
 const HOME_RADIUS := 512
@@ -40,9 +46,10 @@ func digest() -> String:
 	return JSON.stringify(_state).sha256_text()
 
 
-func reset(identity: Variant, recipe: Variant, network := false) -> Dictionary:
+func reset(identity: Variant, recipe: Variant, network := false, patrol := false) -> Dictionary:
 	if typeof(identity) != TYPE_DICTIONARY or identity.get("mode") != "standard" \
-			or identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse":
+			or (patrol and not network) \
+			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse")):
 		return {"ok":false, "error":"InvalidIdentity"}
 	var candidate: Movement = NetworkPractice.new() if network else Movement.new()
 	var admission := candidate.reset(identity, recipe)
@@ -51,7 +58,21 @@ func reset(identity: Variant, recipe: Variant, network := false) -> Dictionary:
 	_movement = candidate
 	_nodes = Nodes.new() if network else null
 	_contact.reset(recipe, network)
-	_pulse.reset(recipe)
+	_arsenal = Arsenal.new() if patrol else null
+	_pulse = _arsenal if patrol else Pulse.new()
+	var arena: Dictionary = recipe
+	if patrol:
+		arena = recipe.duplicate()
+		arena.solids = recipe.solids.filter(func(wall): return wall.until not in admission.snapshot.gates)
+	_pulse.reset(arena)
+	_director = Director.new() if patrol else null
+	_roles = Roles.new() if patrol else null
+	if patrol:
+		_arsenal.configure(identity.loadout)
+		var live := _arsenal.live()
+		live.nextId = 125
+		_director.reset(arena,identity.difficulty,live)
+		_roles.reset(arena,identity.difficulty)
 	_state = admission.snapshot
 	var p: Dictionary = _state.player
 	_state.merge({"study":STUDY, "terminal":"", "traceTicks":0,
@@ -60,6 +81,9 @@ func reset(identity: Variant, recipe: Variant, network := false) -> Dictionary:
 	if network:
 		_state.study = "civic-network-002"
 		_state.nodes = _nodes.reset(recipe)
+	if patrol:
+		_state.study = "civic-patrol-001"
+		_state.director = _director.snapshot()
 	return {"ok":true, "snapshot":snapshot(), "events":[]}
 
 
@@ -74,7 +98,16 @@ func step(command: Variant) -> Dictionary:
 	_state.merge(move.snapshot, true)
 	var events: Array = move.events
 	var action: bool = _nodes != null and command.interact and _nodes.in_range(_state.player)
+	if _director:
+		_director.coordinate(_state.tick,_state.player,_state.contact,_arsenal.live())
 	var combat := _pulse.resolve(_state.tick, _state.player, command, events, action)
+	var fog := 0
+	if _roles:
+		var live := _arsenal.live()
+		_roles.step(_state.tick,_state.player,live,events)
+		combat.dead = live.hp == 0
+		combat.hurt = live.lastDamage.get("tick",0) == _state.tick
+		fog = live.fogPulse
 	var disabled := {}
 	if _nodes:
 		var result := _nodes.step(_state.tick, _state.player, command, combat.hurt, combat.ready)
@@ -83,8 +116,10 @@ func step(command: Variant) -> Dictionary:
 		for event in result.events:
 			if event.eventType == "nodeHit":
 				_pulse.commit_node_shot()
+				if _arsenal:
+					_state.nodes.ready = _arsenal.live().ready
 			events.append(event)
-	var sensing := _contact.step(_state.tick, _state.player, disabled)
+	var sensing := _contact.step(_state.tick, _state.player, disabled, fog)
 	_state.contact = sensing.snapshot
 	if _nodes:
 		var integrity := {}
@@ -109,6 +144,10 @@ func step(command: Variant) -> Dictionary:
 		var dz: int = _state.player.z - _state.home.z
 		if _state.player.surface == _state.home.surface and dx*dx + dz*dz <= HOME_RADIUS*HOME_RADIUS:
 			_state.terminal = "clear"
+	if _arsenal:
+		_director.settle(_state.tick,_state.player,_state.contact,_arsenal.live(),events)
+		_state.director = _director.snapshot()
+		_arsenal.sense(_state.player,_state.contact,events)
 	_pulse.settle(combat.focusGrant, _state.terminal != "", events)
 	_state.pulse = _pulse.snapshot()
 	if _state.terminal != "":

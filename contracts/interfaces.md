@@ -40,3 +40,7 @@ Prefer offline Rust world cooker or pure geometry crate behind CLI before a GDEx
 ## Candidate binding
 
 [Ultimate candidate 001](candidate-001.md) fixes the initial wire, numeric, recipe and registration conventions. [ADR 0005](../docs/adr/0005-implementation.md) selects GDScript and defers the optional native bridge.
+
+## Squad practice adapter
+
+[Patrol 001](../docs/squad-practice.md) adds an isolated study discriminator to the admitted Standard recipe and movement identity. The route accepts an explicit loadout and difficulty. Phase 3 coordinates against the last completed contact snapshot. Phase 9 settles budget and admissions against this tick's Exposure if alive. The director snapshot includes the RNG words, district budgets, pending warning, reports and deadlines. The combat snapshot owns actor statuses, committed forecasts and projectiles. Earlier study identities keep their original tapes. Never accept practice hashes as ranked replay results.

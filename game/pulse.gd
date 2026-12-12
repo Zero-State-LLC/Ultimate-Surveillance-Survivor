@@ -142,14 +142,16 @@ func _sweep(events: Array) -> bool:
 		var total: int = shot[carry] + shot["v"+axis]
 		shot[axis] += total / 60
 		shot[carry] = total % 60
+	var recipient := _recipient(before,shot)
 	for e in _s.enemies:
-		if e.id != shot.targetId:
+		if e.id != recipient:
 			continue
 		var hit := _entry(before,shot,e.x-32,e.z-32,e.x+32,e.z+32)
 		if _blocked(before,shot,e.surface,hit):
 			break
 		if hit:
 			_s.projectiles.clear()
+			shot.targetId = recipient
 			return _impact(shot,e,events)
 		if _s.tick - shot.launched < 19:
 			return false
@@ -157,6 +159,11 @@ func _sweep(events: Array) -> bool:
 	_clear_focus()
 	_emit(events,5,"miss",PLAYER,shot.targetId,{"id":shot.id})
 	return false
+
+
+# The posted two-Vendor study preserves its historical target-only ledger.
+func _recipient(_before: Dictionary, shot: Dictionary) -> String:
+	return shot.targetId
 
 
 # Clip closed segment to box slabs. Return the first time as a fraction.

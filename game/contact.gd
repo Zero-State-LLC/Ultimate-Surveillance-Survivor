@@ -72,7 +72,7 @@ static func _detection(score: int) -> String:
 	return "observed" if score >= 200 else "hidden"
 
 
-func step(tick: int, player: Dictionary, disabled: Dictionary) -> Dictionary:
+func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0) -> Dictionary:
 	var events := []
 	var gain := 0
 	var lost := []
@@ -103,14 +103,14 @@ func step(tick: int, player: Dictionary, disabled: Dictionary) -> Dictionary:
 		for camera in _state.cameras:
 			if camera.contact:
 				_alerts.emit(tick, camera, player, CONFIDENCE_GAIN, events)
-	var exposure: int = _state.exposure + mini(24, gain)
+	var exposure: int = _state.exposure + mini(24, gain) + pulse
 	for id in lost:
 		exposure += 150
 		_state.recoveryFloor = mini(500, _state.recoveryFloor + 50)
 		events.append({"phase":8, "tick":tick, "ordinal":events.size(), "eventType":"tamperSpike",
 			"primaryId":id, "secondaryId":player.id, "insertionSeq":events.size(),
 			"payload":{"amount":150}})
-	_state.clearTicks = 0 if gain or lost else _state.clearTicks + 1
+	_state.clearTicks = 0 if gain or lost or pulse else _state.clearTicks + 1
 	if _state.clearTicks > 60 and exposure > _state.recoveryFloor:
 		exposure = maxi(_state.recoveryFloor, exposure - 3)
 	_state.exposure = mini(1000, exposure)

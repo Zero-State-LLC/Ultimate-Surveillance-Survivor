@@ -57,6 +57,17 @@ func captions() -> Dictionary:
 		elif net.holdTicks:
 			target += "    /    Suppressing %d%%" % floori(100.0*net.holdTicks/Nodes.HOLD_TICKS)
 	var action := "Hold RB  1 s   Suppress      RB + X   Fire at node" if controller else "Hold E  1 s   Suppress      E + TAB / LMB   Fire at node"
+	if state.has("director"):
+		var incoming: Dictionary = state.director.pending
+		summary = "%s    •    %d HOSTILES    •    %d LIVE CAMERAS" % [
+			state.identity.difficulty.to_upper(),state.pulse.enemies.size(),net.activeCameras]
+		if not selected:
+			target = "Auto-fire   /   Move to evade the red zones"
+			if state.pulse.enemies.is_empty():
+				target = "Area clear   /   Disrupt the network"
+			if incoming:
+				target = "%s inbound    /    %.1f s" % [
+					preload("res://overlay.gd").TYPES[incoming.kind],ceilf((incoming.dueTick-state.tick)/6.0)/10.0]
 	var pending: Array = state.contact.alerts.pending
 	var traffic := "Alerts in transit    %d" % pending.size()
 	if state.tick < packet_expiry:

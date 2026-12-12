@@ -24,6 +24,17 @@ const LINE := Color("33505c")
 const INK := Color("07131d")
 const ROSE := Color("ff627c")
 var state := {}
+var selection := {}
+const NAMES := ["Civic Pulse","Chorus","Afterimage","Arc Loom"]
+const TYPES := {"interceptorDrone":"Drone","autonomousInformant":"Informant",
+	"fogAnalyticsCloud":"Fog","victorianVendor":"Vendor","relayWarden":"Warden",
+	"sutroSignalWitch":"Witch","cableCarCorrelator":"Cable Car"}
+const TRAITS := ["Land three consecutive hits on one target for +5 damage.",
+	"Echo 4 damage to a nearby foe or fold it into the first hit.",
+	"Escape a live field or dodge 3 m to prime the next shot.",
+	"Disrupt a cluster within 3 m. Mark chain targets on Sync."]
+const RANGES := [12,11,12,8]
+const BRIEF := ["Stay on target","Group enemies","Dodge to prime","Close the gap"]
 var area := ""
 var stopped := false
 var silent := false
@@ -52,6 +63,12 @@ func clear_feedback():
 	wounds.clear()
 
 func consume(events: Array, before: Dictionary):
+	for id in impacts.keys():
+		if before.tick - impacts[id].event.tick >= 18:
+			impacts.erase(id)
+	for id in wounds.keys():
+		if before.tick - wounds[id].tick >= 50:
+			wounds.erase(id)
 	for event in events:
 		if event.eventType == "damage":
 			if event.secondaryId == before.player.id:
@@ -177,17 +194,22 @@ func _objective(cam: Camera3D, remaining: int):
 
 func _combat(cam: Camera3D):
 	var center := cam.unproject_position(_point(state.player))
+	if state.has("director") and state.director.pending:
+		var incoming: Dictionary = state.director.pending.duplicate()
+		incoming.radius = 256
+		if not cam.is_position_behind(_point(incoming)):
+			_outline(forecast_polygon(cam,incoming),SUN,4)
+		_guide(cam,_point(incoming),"INBOUND",SUN)
 	var stack := 0
 	for f in state.pulse.forecasts:
 		if cam.is_position_behind(_point(f)):
 			continue
-		var ring := forecast_polygon(cam,f)
-		draw_colored_polygon(ring,Color(ROSE,0.26))
-		_outline(ring,ROSE,5)
+		_danger(cam,f)
 		var pos := cam.unproject_position(_point(f)) + Vector2(0,125+stack*45)
 		_panel(pos.x-152,pos.y,304,43)
-		var warning := "V %s    −%d HP    %.2f s" % [f.sourceId,f.damage,(f.hitTick-state.tick)/60.0]
-		_label(pos.x-152,pos.y+29,warning,21,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,304)
+		var warning := "%s    −%d HP    %s" % [TYPES[f.get("kind","victorianVendor")],f.damage,
+			"NOW" if state.tick>=f.hitTick else "%.2f s" % ((f.hitTick-state.tick)/60.0)]
+		_label(pos.x-152,pos.y+29,warning,19,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,304)
 		stack += 1
 	for enemy in state.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
@@ -201,8 +223,16 @@ func _combat(cam: Camera3D):
 		if locked:
 			draw_arc(foot,37,0.25,PI-0.25,28,SUN,4,true)
 			draw_arc(foot,37,PI+0.25,TAU-0.25,28,SUN,4,true)
-		_panel(pos.x-58,pos.y-42,116,43)
-		_label(pos.x-58,pos.y-19,("◆ " if locked else "")+"V "+enemy.id,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,116)
+		var label: String = TYPES[enemy.kind]
+		if enemy.get("disruptedUntil",0) > state.tick:
+			label += "  ×"
+			tint = MINT
+		if enemy.get("markedUntil",0) > state.tick:
+			label += "  +"
+		if enemy.get("guardedUntil",0) > state.tick:
+			label += "  ◇"
+		_panel(pos.x-81,pos.y-42,162,43)
+		_label(pos.x-81,pos.y-19,("◆ " if locked else "")+label,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,162)
 		_meter(pos.x-46,pos.y-13,92,float(enemy.hp)/enemy.maxHp,tint)
 	for hit in hit_labels(cam):
 		_label(hit.anchor.x-90,hit.anchor.y-52-hit.age,hit.text,26,SUN if hit.sync else MINT,true,HORIZONTAL_ALIGNMENT_CENTER,180)
@@ -223,7 +253,7 @@ func _combat(cam: Camera3D):
 				draw_rect(Rect2(Vector2.ZERO,size),ROSE,false,10)
 			var y := 876-row*54
 			_panel(745,y,430,52)
-			_label(745,y+34,"VENDOR %s    /    −%d HP" % [hit.primaryId,hit.payload.amount],24,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,430)
+			_label(745,y+34,"%s %s    /    −%d HP" % [TYPES[hit.payload.kind],hit.primaryId,hit.payload.amount],24,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,430)
 			row += 1
 
 func _draw():
@@ -240,12 +270,15 @@ func _draw():
 		_combat(cam)
 	_panel(36,32,450,147)
 	draw_rect(Rect2(36,32,5,147),MINT)
-	_label(61,69,"C I V I C    P U L S E",21,MINT,true)
+	var index := Study.Arsenal.LOADOUTS.find(state.identity.loadout)
+	_label(61,69,NAMES[index].to_upper(),23,MINT,true)
 	_label(345,69,"%d HP" % p.hp,25,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,113)
 	_meter(61,86,397,p.hp/100.0,MINT if p.hp>30 else ROSE)
-	_label(61,122,"FOCUS    %d" % p.focus,18,WHITE,true)
+	var trait_label: String = ["FOCUS    %d" % p.focus,"ECHO",
+		"PRIMED" if p.get("primeUntil",0)>0 else "UNPRIMED","DISRUPT"][index]
+	_label(61,122,trait_label,18,WHITE,true)
 	_label(212,122,"SYNC   READY" if p.sync else "SYNC   —",18,SUN if p.sync else BLUE,true)
-	_label(61,157,"TARGET    "+("Vendor "+p.targetId if p.targetId else "Searching"),20,WHITE,true)
+	_label(61,157,"TARGET    "+(p.targetId if p.targetId else "Searching"),20,WHITE,true)
 	_panel(1434,32,450,147)
 	var sensor := {}
 	for row in c.cameras:
@@ -279,7 +312,10 @@ func _draw():
 	var mode_hint := "LB" if pad else "N"
 	mode_hint += "    Trace" if state.has("nodes") else "    Network"
 	_label(1535,995,mode_hint if state.tick == 0 else ("AUDIO OFF" if silent else "CIVIC SEAM   /   STUDY"),18,BLUE,true)
-	_label(1535,1026,"LOCKDOWN AT %d" % Study.Contact.LOCKDOWN,20,ROSE,true)
+	_label(1535,1026,("R3" if pad else "P")+"    Squad practice",20,MINT,true)
+	if selection:
+		_picker()
+		return
 	if stopped or state.terminal != "":
 		_result()
 
@@ -299,7 +335,7 @@ func _result():
 		"death":
 			title = "Courier down"
 			var hit: Dictionary = state.pulse.lastDamage
-			help = "Vendor %s dealt the final %d damage." % [hit.sourceId,hit.amount]
+			help = "%s %s dealt the final %d damage." % [TYPES[hit.kind],hit.sourceId,hit.amount]
 			detail = "Leave the red circle before the timer expires."
 			tint = ROSE
 		"lockdown":
@@ -308,7 +344,7 @@ func _result():
 			detail = "Leave the field after half a second to recover."
 			tint = ROSE
 	draw_rect(Rect2(504,315,912,5),tint)
-	_label(560,388,"C I V I C    P U L S E",20,tint,true)
+	_label(560,388,NAMES[Study.Arsenal.LOADOUTS.find(state.identity.loadout)].to_upper(),20,tint,true)
 	_label(560,475,title,58,WHITE,true)
 	_label(560,541,help,27,WHITE)
 	_label(560,589,detail,24,BLUE)
@@ -317,3 +353,51 @@ func _result():
 		actions = ("START   Resume      " if pad else "ESC   Resume      ")+actions
 	_label(560,705,actions,23,MINT,true)
 	_label(560,656,("LB" if pad else "N") + ("   Start Residential trace" if state.has("nodes") else "   Start network practice"),21,BLUE,true)
+
+func _picker():
+	draw_rect(Rect2(Vector2.ZERO,size),Color("041521be"))
+	_panel(400,225,1120,630)
+	draw_rect(Rect2(400,225,1120,6),MINT)
+	_label(464,305,"SQUAD PRACTICE     /     NO SAVE OR UNLOCKS",24,MINT,true)
+	var index: int = selection.kit
+	for i in 4:
+		var x := 464+i*250
+		draw_rect(Rect2(x,359,240,64),MINT if index == i else LINE)
+		_label(x,400,NAMES[i],26,INK if index == i else WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,240)
+	_label(464,499,TRAITS[index],28,WHITE,true)
+	_label(464,550,"Auto-fire    •    %d m range    •    %s" % [RANGES[index],BRIEF[index]],24,BLUE)
+	var level: String = ["Assist","Normal","Hard"][selection.difficulty]
+	_label(464,648,"↑ ↓    "+level,34,SUN,true)
+	_label(464,705,"Arc Loom is available here. Win Standard to unlock it for runs.",23,BLUE)
+	_label(464,795,"D-PAD    Select             A    Start             B    Back" if pad else "← →    Loadout            ENTER    Start            ESC    Back",26,MINT,true)
+
+func _danger(cam: Camera3D, f: Dictionary):
+	var shape: String = f.get("shape","disk")
+	if shape == "ring":
+		var outer := forecast_polygon(cam,f)
+		var core := f.duplicate()
+		core.radius = f.innerRadius
+		var inner := forecast_polygon(cam,core)
+		for i in outer.size():
+			var j := (i+1)%outer.size()
+			draw_colored_polygon(PackedVector2Array([outer[i],outer[j],inner[j],inner[i]]),Color(ROSE,0.26))
+		_outline(outer,ROSE,4)
+		_outline(inner,ROSE,4)
+		return
+	var points := PackedVector2Array()
+	if shape == "disk":
+		points = forecast_polygon(cam,f)
+	else:
+		var a := Vector2(f.originX,f.originZ)
+		var b := Vector2(f.x,f.z)
+		var heading := (b-a).angle()
+		for side in (2 if shape == "line" else 1):
+			for i in 33:
+				var angle := heading+PI*(side-0.5+i/32.0)
+				var point := (b if shape == "line" and side == 0 else a)+Vector2.from_angle(angle)*float(f.radius)
+				points.append(cam.unproject_position(Vector3(point.x,f.y,point.y)/256.0))
+		if shape == "line" and state.tick >= f.hitTick and f.has("frontX"):
+			var tip := Vector3(f.frontX,f.y,f.frontZ)/256.0
+			draw_circle(cam.unproject_position(tip),10,SUN)
+	draw_colored_polygon(points,Color(ROSE,0.26))
+	_outline(points,ROSE,4)

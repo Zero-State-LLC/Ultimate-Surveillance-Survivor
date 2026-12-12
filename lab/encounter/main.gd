@@ -23,6 +23,13 @@ var quality := "performance"
 var gamepad := false
 var shooting := false
 var network := false
+var patrol := false
+var kit := 0
+var difficulty := 1
+var choosing := false
+var launching := false
+const LEVELS := ["assist","normal","hard"]
+const KITS := Course.Kernel.Arsenal.LOADOUTS
 var signals := preload("res://signals.gd").new()
 var _retry := false
 var _switch_mode := false
@@ -32,7 +39,8 @@ func _ready():
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
 	shooting = args.has("--cards")
-	network = args.has("--network")
+	patrol = args.has("--patrol") and not shooting
+	network = patrol or args.has("--network")
 	if args.has("--high"):
 		quality = "high"
 	add_child(city)
@@ -74,7 +82,8 @@ func reset() -> bool:
 	vendors.clear()
 	info.clear_feedback()
 	signals.hide()
-	if not course.begin(SEED,network) or not city.reset(course.world.recipe, generation):
+	var admitted := course.patrol(SEED,KITS[kit],LEVELS[difficulty]) if patrol else course.begin(SEED,network)
+	if not admitted or not city.reset(course.world.recipe, generation):
 		push_error("Could not load encounter study")
 		get_tree().quit(1)
 		return false
@@ -84,17 +93,30 @@ func reset() -> bool:
 
 func _show_state():
 	var report := city.present(course.state,course.events,quality)
-	for model in vendors.values():
-		model.hide()
+	var present := {}
+	for enemy in course.state.pulse.enemies:
+		present[enemy.id] = true
+	for id in vendors.keys():
+		if not present.has(id):
+			vendors[id].queue_free()
+			vendors.erase(id)
 	for enemy in course.state.pulse.enemies:
 		if not vendors.has(enemy.id):
-			vendors[enemy.id] = _vendor()
+			vendors[enemy.id] = _vendor() if enemy.kind == "victorianVendor" else _actor(enemy.kind)
 		var model: Node3D = vendors[enemy.id]
 		model.position = Vector3(enemy.x,enemy.y,enemy.z)/256.0
-		model.rotation.y = course.clock() * 0.012
+		if enemy.kind == "victorianVendor":
+			model.rotation.y = course.clock() * 0.012
+		else:
+			var dx: int = course.state.player.x - enemy.x
+			var dz: int = course.state.player.z - enemy.z
+			model.rotation.y = atan2(dx,dz)
+			if enemy.kind in ["fogAnalyticsCloud","interceptorDrone"]:
+				model.position.y += 0.13 * sin(course.clock()*0.07 + int(enemy.id))
 		model.visible = enemy.hp > 0
 	info.set_view(course.state, report.district, gate.paused, cues.muted, gamepad)
-	if network:
+	info.selection = _selection if choosing else {}
+	if network and not choosing:
 		signals.present(course.state,course.events,gamepad,gate.paused)
 
 func _notification(what):
@@ -105,6 +127,9 @@ func _notification(what):
 	elif shooting:
 		return
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		choosing = false
+		launching = false
+		info.selection = {}
 		focused = false
 		gate.pause()
 		dash = false
@@ -134,8 +159,46 @@ func close_lab():
 		await silence()
 		get_tree().quit()
 
+var _selection := {}
+
+func _menu(event) -> bool:
+	var key: int = event.keycode if event is InputEventKey else -1
+	var button: int = event.button_index if event is InputEventJoypadButton else -1
+	if not choosing:
+		if key != KEY_P and button != JOY_BUTTON_RIGHT_STICK:
+			return false
+		choosing = true
+		_selection = {"kit":kit,"difficulty":difficulty}
+		if course.clock() and not course.complete():
+			gate.pause()
+		dash = false
+		cycle = false
+		acknowledge = false
+		_retry = false
+		_switch_mode = false
+		signals.hide()
+	elif key == KEY_ESCAPE or button == JOY_BUTTON_B:
+		choosing = false
+	elif key == KEY_ENTER or button == JOY_BUTTON_A:
+		kit = _selection.kit
+		difficulty = _selection.difficulty
+		choosing = false
+		launching = true
+	elif key == KEY_LEFT or button == JOY_BUTTON_DPAD_LEFT:
+		_selection.kit = posmod(_selection.kit-1,KITS.size())
+	elif key == KEY_RIGHT or button == JOY_BUTTON_DPAD_RIGHT:
+		_selection.kit = (_selection.kit+1)%KITS.size()
+	elif key == KEY_UP or button == JOY_BUTTON_DPAD_UP:
+		_selection.difficulty = posmod(_selection.difficulty-1,3)
+	elif key == KEY_DOWN or button == JOY_BUTTON_DPAD_DOWN:
+		_selection.difficulty = (_selection.difficulty+1)%3
+	gamepad = event is InputEventJoypadButton
+	return true
+
 func _input(event):
 	if shooting or leaving or not focused or not event.is_pressed() or event.is_echo():
+		return
+	if launching or _menu(event):
 		return
 	if event is InputEventKey:
 		gamepad = false
@@ -195,10 +258,20 @@ func _held(key: Key, mouse: MouseButton, button: JoyButton) -> bool:
 func _physics_process(_delta):
 	if shooting or not focused:
 		return
+	if launching:
+		launching = false
+		network = true
+		patrol = true
+		reset()
+		return
+	if choosing:
+		_show_state()
+		return
 	var axes := _axes()
 	if _switch_mode:
 		_switch_mode = false
 		if gate.paused or course.clock() == 0 or course.complete():
+			patrol = false
 			network = not network
 			_retry = false
 			reset()
@@ -297,6 +370,20 @@ func _cards(folder: String):
 		push_error("Unexpected network outcome")
 		get_tree().quit(5)
 		return
+	patrol = true
+	kit = 3
+	if not reset():
+		return
+	await _picture(folder,600)
+	for frame in range(1,91):
+		_advance({"moveX":0,"moveZ":0,"dodge":frame==35,"interact":false,
+			"targetCycle":frame==1,"choiceId":null})
+		if frame in [8,23,50,90]:
+			await _picture(folder,600+frame)
+			print("PATROL ",course.clock()," ",course.kernel.digest())
+	if course.clock() != 90:
+		get_tree().quit(6)
+		return
 	close_lab()
 
 func _picture(folder: String, frame: int):
@@ -332,3 +419,59 @@ func _vendor() -> Node3D:
 		node.position.y = layer[0]
 		model.add_child(node)
 	return model
+
+# Distinct toy-scale enamel silhouettes. All dimensions in metres.
+func _actor(kind: String) -> Node3D:
+	var body := Node3D.new()
+	add_child(body)
+	var ink := Color("182039")
+	var brass := Color("ec954a")
+	var enamel := Color("c52d52")
+	var light := Color("fef48e")
+	match kind:
+		"interceptorDrone":
+			_block(body,Vector3(0,1.45,0),Vector3(1.35,0.36,0.58),ink)
+			for side in [-1,1]:
+				_block(body,Vector3(0.63*side,1.58,0),Vector3(0.32,0.24,1.1),brass)
+				_block(body,Vector3(0.63*side,1.58,0.56),Vector3(0.26,0.12,0.04),light)
+			_block(body,Vector3(0,1.48,0.32),Vector3(0.58,0.19,0.08),light)
+		"fogAnalyticsCloud":
+			for i in 5:
+				var a := TAU*i/5
+				_block(body,Vector3(cos(a)*0.5,1.5,sin(a)*0.5),Vector3(0.54,0.7,0.54),Color("9265ce")).rotation.y = -a
+			_block(body,Vector3(0,1.2,0),Vector3(0.95,0.15,0.95),light)
+		"cableCarCorrelator":
+			_block(body,Vector3(0,0.62,0),Vector3(1.22,1,1.75),enamel)
+			_block(body,Vector3(0,1.28,0),Vector3(1,0.44,1.51),ink)
+			_block(body,Vector3(0,1.58,0),Vector3(1.3,0.16,1.78),brass)
+			for side in [-1,1]:
+				_block(body,Vector3(0.39*side,0.65,0.89),Vector3(0.26,0.18,0.07),light)
+		_:
+			var warden := kind == "relayWarden"
+			var witch := kind == "sutroSignalWitch"
+			for side in [-1,1]:
+				_block(body,Vector3(side*0.19,0.4,0),Vector3(0.24,0.8,0.31),ink)
+				if warden:
+					_block(body,Vector3(side*0.54,1,0.15),Vector3(0.36,1.6,0.55),brass)
+				if witch:
+					_block(body,Vector3(side*0.34,1.88,0),Vector3(0.07,1.24,0.07),light).rotation.z = -side*0.29
+			_block(body,Vector3(0,1.04,0),Vector3(0.76,0.87,0.55),Color("783bcb") if witch else enamel)
+			_block(body,Vector3(0,1.68,0),Vector3(0.56,0.46,0.53),ink)
+			_block(body,Vector3(0,1.7,0.28),Vector3(0.49,0.11,0.04),light)
+	return body
+
+func _block(body: Node3D, point: Vector3, extent: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var shape := BoxMesh.new()
+	shape.size = extent
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.metallic = 0.36
+	mat.roughness = 0.32
+	if color.g > 0.9:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shape.material = mat
+	node.mesh = shape
+	node.position = point
+	body.add_child(node)
+	return node
