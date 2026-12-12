@@ -1,0 +1,55 @@
+red01
+FAIL Missing public movement seam
+
+red02
+FAIL diagonal speed 1152 / sqrt(2)
+FAIL preserve partial stick magnitude
+
+red03
+FAIL reject command
+FAIL reject command
+FAIL reject command
+FAIL reject command
+FAIL reject command
+FAIL reject command
+FAIL reject command
+FAIL reject identity
+FAIL reject identity
+FAIL reject identity
+
+red04
+FAIL invulnerability window
+FAIL dodge window
+FAIL cooldown window
+FAIL one start
+FAIL invulnerability window
+FAIL dodge window
+FAIL cooldown window
+FAIL invulnerability window
+FAIL dodge window
+FAIL cooldown window
+
+red05
+FAIL linear height
+FAIL second landing stays on pad
+FAIL no walk over void
+FAIL closed standard gate
+FAIL quick bypass
+FAIL side clearance
+FAIL tangent along rail can enter pad
+
+red06b
+FAIL correct blocker
+FAIL dodge cannot penetrate
+FAIL squared net movement after clipping
+FAIL tangent slide
+
+red07
+FAIL missing focus and choice adapter
+
+red08
+FAIL held buttons with steering
+FAIL self event references live actor
+
+red09
+FAIL blocked event reports first contact before the tangent slide

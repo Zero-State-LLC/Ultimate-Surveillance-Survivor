@@ -34,6 +34,7 @@ jobs:
           python -B -m unittest discover -s docs/research/wf05 -v
           python -B tests/corridor/test_capture.py -v
           python -B docs/research/wf04/check.py
+          python -B tests/movement/verify.py
       - name: Check public repository and live GitHub dependencies on the integration branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/integration/ultimate'
         env:
@@ -64,6 +65,15 @@ jobs:
         run: python -B scripts/verify_build.py shell --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/shell"
       - name: Compare all 300 seeded recipes in source and pack
         run: python -B tests/world/check.py "$RUNNER_TEMP/shell"
+      - name: Replay movement and verify every state and event digest
+        run: |
+          base="$RUNNER_TEMP/shell"
+          editor="$base/engine/Godot_v4.7.2-stable_linux.x86_64"
+          mkdir -p "$RUNNER_TEMP/movement"
+          "$editor" --headless --path "$base/src/game" --script "$PWD/tests/movement/check.gd" -- --matrix 2>&1 | tee "$RUNNER_TEMP/movement/source.txt"
+          "$editor" --headless --main-pack "$base/Windows/Ultimate.pck" --script "$PWD/tests/movement/check.gd" -- --matrix 2>&1 | tee "$RUNNER_TEMP/movement/pack.txt"
+          python -B tests/movement/verify.py "$RUNNER_TEMP/movement" --matrix
+        shell: bash
       - name: Check Linux standalone startup and cross-export the unsigned desktop title
         run: |
           python -B scripts/check_platforms.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/platforms"
