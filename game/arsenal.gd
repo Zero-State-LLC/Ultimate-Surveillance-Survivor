@@ -1,6 +1,25 @@
 extends "res://pulse.gd"
-## U-08. The composition root admits profiles and owns order of resolution.
+## U-08/U-09. The composition root admits profiles and owns order of resolution.
+const BOUNCE_DAMAGE := 5
 const LOADOUTS := ["civicPulse", "chorus", "afterimage", "arcLoom"]
+
+
+# Encounter owns the admitted build in its snapshot.
+var _bounce_reach := 0
+var _closed_circuit := false
+var _counter_feat := ""
+var _cadence := CADENCE
+
+
+func apply_build(build: Dictionary):
+	_cadence = 26 if _s.loadout == "afterimage" else CADENCE
+	if "kineticCadence" in build.perks:
+		_cadence = maxi(18, _cadence - 3)
+	_closed_circuit = false
+	_bounce_reach = 0
+	if build.branch == "ricochetPulse":
+		_closed_circuit = build.specialization == "closedCircuit"
+		_bounce_reach = 2048 if build.specialization == "longWire" else 1280
 
 
 static func available(loadout: String, standard_win: bool, practice: bool) -> bool:
@@ -10,8 +29,10 @@ static func available(loadout: String, standard_win: bool, practice: bool) -> bo
 func configure(loadout: String) -> bool:
 	if loadout not in LOADOUTS:
 		return false
+	_counter_feat = ""
 	_s.enemies.clear()
 	_s.loadout = loadout
+	apply_build({"branch":"", "specialization":"", "perks":[]})
 	_s.primeUntil = 0
 	_s.primeReady = 1
 	_s.contactTicks = 0
@@ -90,20 +111,32 @@ func _select(p: Dictionary, cycle: bool):
 	_s.targetId = _s.lockId if _s.lockId else ids[0]
 
 
-func _hit_enemy(shot: Dictionary, enemy: Dictionary, damage: int, events: Array, focus := false) -> bool:
+func _marked_bonus(enemy: Dictionary) -> int:
+	return 3 if enemy.markedUntil > _s.tick else 0
+
+
+func _hit_enemy(shot: Dictionary, enemy: Dictionary, damage: int, events: Array,
+		focus := false, origin := {}) -> bool:
 	if enemy.get("guardedUntil", 0) > _s.tick:
 		enemy.guardedUntil = 0
 		_emit(events,5,"guardSpent",PLAYER,enemy.id,{"id":shot.id})
 		return false
-	if enemy.markedUntil > _s.tick:
+	var bonus := _marked_bonus(enemy)
+	if bonus:
 		enemy.markedUntil = 0
-		damage += 3
+		damage += bonus
 		_emit(events,5,"markedSpent",PLAYER,enemy.id,{"id":shot.id})
 	var amount := mini(enemy.hp, damage)
 	enemy.hp -= amount
-	_emit(events,5,"damage",PLAYER,enemy.id,{"amount":amount, "attempted":damage,
-		"kind":_s.loadout, "focus":focus, "id":shot.id, "sync":shot.sync, "secondary":shot.targetId != enemy.id})
-	if enemy.hp and _s.loadout == "arcLoom":
+	var payload := {"amount":amount, "attempted":damage, "kind":_s.loadout, "focus":focus,
+		"id":shot.id, "sync":shot.sync, "secondary":shot.targetId != enemy.id}
+	if origin:
+		payload.kind = "ricochetPulse"
+		payload.originId = origin.id
+		payload.originX = origin.x
+		payload.originZ = origin.z
+	_emit(events,5,"damage",PLAYER,enemy.id,payload)
+	if enemy.hp and payload.kind == "arcLoom":
 		enemy.disruptedUntil = maxi(enemy.disruptedUntil, _s.tick + 60)
 		_emit(events,5,"disrupted",PLAYER,enemy.id,{"id":shot.id, "until":enemy.disruptedUntil})
 		if shot.sync and enemy.id != shot.targetId:
@@ -119,6 +152,20 @@ func _hit_enemy(shot: Dictionary, enemy: Dictionary, damage: int, events: Array,
 	return true
 
 
+func _bounce(origin: Dictionary) -> Dictionary:
+	if not _bounce_reach:
+		return {}
+	var targets := _candidates(origin, _bounce_reach, true)
+	return targets[0] if targets else {}
+
+
+func _continue_hit(shot: Dictionary, origin: Dictionary, events: Array):
+	if not origin.hp or _closed_circuit:
+		var bounce := _bounce(origin)
+		if bounce:
+			_hit_enemy(shot, bounce, BOUNCE_DAMAGE, events, false, origin)
+
+
 func _impact(shot: Dictionary, e: Dictionary, events: Array) -> bool:
 	if _s.loadout == "civicPulse":
 		if _s.focusId != e.id:
@@ -128,6 +175,7 @@ func _impact(shot: Dictionary, e: Dictionary, events: Array) -> bool:
 		if not _hit_enemy(shot, e, damage, events, focus):
 			_clear_focus()
 			return false
+		_continue_hit(shot, e, events)
 		if focus or not e.hp:
 			_clear_focus()
 		else:
@@ -135,33 +183,42 @@ func _impact(shot: Dictionary, e: Dictionary, events: Array) -> bool:
 			_s.focusUntil = _s.tick + 180
 			_s.focus += 1
 		return focus and not shot.sync
-	if _s.loadout == "arcLoom":
-		var chains := _candidates(e, 768, true).slice(0, 2)
-		if not _hit_enemy(shot, e, 11 if shot.sync else 7, events):
-			return false
-		var confirmed := 1
-		for other in chains:
-			if _hit_enemy(shot, other, 3, events):
-				confirmed += 1
-		return not shot.sync and confirmed == 3
 	if _s.loadout == "afterimage":
-		_hit_enemy(shot, e, 10 + (4 if shot.sync else 0) + (4 if shot.prime else 0), events)
+		if _hit_enemy(shot, e, 10 + (4 if shot.sync else 0) + (4 if shot.prime else 0), events):
+			_continue_hit(shot, e, events)
 		return false
-	var echoes := 2 if shot.sync else 1
-	var recipients := _candidates(e, 1024, true).slice(0, echoes)
-	if not _hit_enemy(shot, e, 8 + 4 * (echoes - recipients.size()), events):
+	var chorus: bool = _s.loadout == "chorus"
+	var limit := 1 if chorus and not shot.sync else 2
+	var recipients := _candidates(e, 1024 if chorus else 768, true)
+	var damage := 11 if shot.sync else 7
+	if chorus:
+		damage = 8 + 4 * maxi(0, limit - recipients.size())
+	# Determine lethality before reservation. A missing echo cannot cause
+	# the very kill that would have reserved its recipient.
+	var bounce := {}
+	if _closed_circuit or damage + _marked_bonus(e) >= e.hp:
+		bounce = _bounce(e)
+		if bounce:
+			recipients.erase(bounce)
+			if chorus:
+				damage = 8 + 4 * maxi(0, limit - recipients.size())
+	if not _hit_enemy(shot, e, damage, events):
 		return false
-	for other in recipients:
-		_hit_enemy(shot, other, 4, events)
-	return false
+	var confirmed := 1
+	if bounce and _hit_enemy(shot, bounce, BOUNCE_DAMAGE, events, false, e):
+		confirmed += 1
+	for other in recipients.slice(0, limit):
+		if _hit_enemy(shot, other, 4 if chorus else 3, events):
+			confirmed += 1
+	return not shot.sync and confirmed >= 3
 
 
 func _launch(p: Dictionary, e: Dictionary, events: Array):
 	var index := events.size()
 	super._launch(p, e, events)
 	_s.projectiles.back().surface = p.surface
+	_s.ready = _s.tick + _cadence
 	if _s.loadout == "afterimage":
-		_s.ready = _s.tick + 26
 		var prime: bool = _s.primeUntil > 0
 		_s.projectiles.back().prime = prime
 		events[index].payload.prime = prime
@@ -172,8 +229,20 @@ func _launch(p: Dictionary, e: Dictionary, events: Array):
 
 func commit_node_shot():
 	super.commit_node_shot()
-	if _s.loadout == "afterimage":
-		_s.ready = _s.tick + 26
+	_s.ready = _s.tick + _cadence
+
+
+# A committed nodeHit has already removed one integrity. Only Camera
+# impacts can originate a continuation. Node shots never spend Sync.
+func node_hook(node: Dictionary, events: Array):
+	if not _bounce_reach:
+		return
+	counter_feat("ricochetPulse")
+	if node.kind == "camera":
+		var bounce := _bounce(node)
+		if bounce:
+			var shot := {"id":_allocate(), "targetId":node.id, "sync":false}
+			_hit_enemy(shot, bounce, BOUNCE_DAMAGE, events, false, node)
 
 
 func sense(_player: Dictionary, contact: Dictionary, events: Array):
@@ -189,7 +258,7 @@ func sense(_player: Dictionary, contact: Dictionary, events: Array):
 	for camera in contact.cameras:
 		if camera.status != "active":
 			continue
-		if camera.contact:
+		if camera.get("rawContact", camera.contact):
 			contacts.append(camera.id)
 		elif camera.id in _s.rawContacts:
 			departed = true
@@ -213,8 +282,15 @@ func sense(_player: Dictionary, contact: Dictionary, events: Array):
 			_s.contextFeat = "contactBreak" if escaped else "evasion"
 
 
+# The composition root submits qualifying countermeasure events in order.
+func counter_feat(kind: String):
+	if not _counter_feat:
+		_counter_feat = kind
+
+
 func settle(focus_grant: bool, terminal: bool, events: Array):
-	var feat: String = _s.contextFeat
+	var feat: String = _counter_feat if _counter_feat else _s.contextFeat
+	_counter_feat = ""
 	_s.contextFeat = ""
 	if terminal:
 		_s.primeUntil = 0

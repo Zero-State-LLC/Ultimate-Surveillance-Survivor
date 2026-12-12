@@ -6,6 +6,8 @@ const Pulse := preload("res://pulse.gd")
 const Arsenal := preload("res://arsenal.gd")
 const Director := preload("res://director.gd")
 const Roles := preload("res://roles.gd")
+const Choices := preload("res://choices.gd")
+var _choices: Choices
 var _director: Director
 var _roles: Roles
 var _arsenal: Arsenal
@@ -17,6 +19,9 @@ const TRACE_TICKS := 30
 # Free practice has no progression or rewards. Keep all 14 Camera sockets
 # reachable without granting a token to the main movement study or campaign.
 class NetworkPractice extends Movement:
+	func shorten(ticks: int):
+		_state.player.cooldownTicks = mini(_state.player.cooldownTicks,maxi(0,ticks))
+
 	func reset(identity: Variant, recipe: Variant) -> Dictionary:
 		var result := super.reset(identity, recipe)
 		if result.ok:
@@ -46,15 +51,16 @@ func digest() -> String:
 	return JSON.stringify(_state).sha256_text()
 
 
-func reset(identity: Variant, recipe: Variant, network := false, patrol := false) -> Dictionary:
+func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false) -> Dictionary:
 	if typeof(identity) != TYPE_DICTIONARY or identity.get("mode") != "standard" \
-			or (patrol and not network) \
+			or (upgrades and not patrol) or (patrol and not network) \
 			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse")):
 		return {"ok":false, "error":"InvalidIdentity"}
 	var candidate: Movement = NetworkPractice.new() if network else Movement.new()
 	var admission := candidate.reset(identity, recipe)
 	if not admission.ok:
 		return admission
+	_choices = Choices.new() if upgrades else null
 	_movement = candidate
 	_nodes = Nodes.new() if network else null
 	_contact.reset(recipe, network)
@@ -84,6 +90,15 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 	if patrol:
 		_state.study = "civic-patrol-002"
 		_state.director = _director.snapshot()
+	if upgrades:
+		_choices.reset(identity.seed,identity.mode)
+		_state.study = "civic-workshop-001"
+		_state.build = _choices.snapshot()
+		_nodes.apply_build(_state.build)
+		_state.nodes = _nodes.snapshot()
+		_state.checkpoint = {"clears":0,"progress":0,"goal":2,"nodes":[]}
+		_arsenal.live().maxHp = 100
+		_state.pulse = _arsenal.snapshot()
 	return {"ok":true, "snapshot":snapshot(), "events":[]}
 
 
@@ -92,11 +107,20 @@ func step(command: Variant) -> Dictionary:
 		return {"ok":false, "error":"InvalidCommand"}
 	if _state.terminal != "":
 		return {"ok":false, "error":"Terminal"}
+	if _choices and _state.build.pending:
+		return _pick(command)
+	var previous_surface: String = _state.player.surface
 	var move := _movement.step(command)
 	if not move.ok:
 		return move
 	_state.merge(move.snapshot, true)
 	var events: Array = move.events
+	if _choices:
+		for event in events:
+			if event.eventType == "dodgeStarted":
+				event.payload.surface = previous_surface
+				if "quickRecovery" in _state.build.perks:
+					_shorten(maxi(42,Movement.COOLDOWN-12))
 	var action: bool = _nodes != null and command.interact and _nodes.in_range(_state.player)
 	if _director:
 		_director.coordinate(_state.tick,_state.player,_state.contact,_arsenal.live())
@@ -114,12 +138,22 @@ func step(command: Variant) -> Dictionary:
 		_state.nodes = result.snapshot
 		disabled = result.disabled
 		for event in result.events:
+			events.append(event)
 			if event.eventType == "nodeHit":
 				_pulse.commit_node_shot()
 				if _arsenal:
 					_state.nodes.ready = _arsenal.live().ready
-			events.append(event)
-	var sensing := _contact.step(_state.tick, _state.player, disabled, fog)
+				if _choices:
+					for node in _state.nodes.nodes:
+						if node.id == event.primaryId:
+							_arsenal.node_hook(node,events)
+							break
+	var build := {}
+	if _choices:
+		build = _state.build.duplicate()
+		var active := _arsenal.live()
+		build.syncEligible = not active.sync and _state.tick >= active.grantReady
+	var sensing := _contact.step(_state.tick, _state.player, disabled, fog, build, events)
 	_state.contact = sensing.snapshot
 	if _nodes:
 		var integrity := {}
@@ -144,6 +178,14 @@ func step(command: Variant) -> Dictionary:
 		var dz: int = _state.player.z - _state.home.z
 		if _state.player.surface == _state.home.surface and dx*dx + dz*dz <= HOME_RADIUS*HOME_RADIUS:
 			_state.terminal = "clear"
+	if _choices and not combat.dead:
+		for event in sensing.events:
+			if event.eventType == "countermeasureFeat":
+				_arsenal.counter_feat(event.payload.kind)
+			if event.eventType == "slipstream":
+				var recharge := 42 if "quickRecovery" in _state.build.perks else 54
+				_shorten(recharge-(_state.tick-event.payload.startedTick))
+		_checkpoint(events)
 	if _arsenal:
 		_director.settle(_state.tick,_state.player,_state.contact,_arsenal.live(),events)
 		_state.director = _director.snapshot()
@@ -159,9 +201,71 @@ func step(command: Variant) -> Dictionary:
 		return a.phase < b.phase if a.phase != b.phase else a.insertionSeq < b.insertionSeq)
 	for i in events.size():
 		events[i].ordinal = i
+	if _choices and _state.build.pending:
+		_state.checkpoint.nextOrdinal = events.size()
 	return {"ok":true, "snapshot":snapshot(), "events":events}
 
 
 func _fact(events: Array, kind: String, phase := 9, data := {}):
 	events.append({"phase":phase, "tick":_state.tick, "eventType":kind,
 		"primaryId":_state.player.id, "secondaryId":_state.player.id, "payload":data})
+
+
+func _shorten(ticks: int):
+	(_movement as NetworkPractice).shorten(ticks)
+	_state.player.cooldownTicks = _movement.snapshot().player.cooldownTicks
+
+
+# Practice uses cumulative field trials until the campaign supplies contracts.
+func _checkpoint(events: Array):
+	var c: Dictionary = _state.checkpoint
+	for event in events:
+		if event.eventType == "defeated":
+			c.progress += 1
+		elif event.eventType in ["nodeDestroyed","nodeSuppressed"] and event.primaryId not in c.nodes:
+			c.nodes.append(event.primaryId)
+			c.progress += 2
+	if c.progress < c.goal:
+		return
+	c.progress -= c.goal
+	c.clears += 1
+	c.goal = 2 if c.clears < 2 else 3
+	var live := _arsenal.live()
+	if "breachGuard" in _state.build.perks:
+		live.guardedUntil = _state.tick + 181
+	if "tacticalReserve" in _state.build.perks:
+		live.hp = mini(live.maxHp,live.hp+12)
+	_director.respite(_state.tick)
+	_fact(events,"checkpointClear",9,{"number":c.clears})
+	if c.clears <= 4:
+		var kind: String = ["branch","specialization","perk","perk"][c.clears-1]
+		if _choices.offer(kind):
+			_state.build = _choices.snapshot()
+			_fact(events,"choiceOffered",9,{"kind":kind,"options":_state.build.options.duplicate()})
+
+
+func _pick(command: Variant) -> Dictionary:
+	var error := {"ok":false,"error":"InvalidCommand"}
+	if typeof(command) != TYPE_DICTIONARY or typeof(command.get("choiceId")) != TYPE_STRING:
+		return error
+	var frame: Dictionary = command.duplicate()
+	frame.choiceId = null
+	if not _movement._admitted(frame) or frame.moveX or frame.moveZ or frame.targetCycle or frame.dodge or frame.interact:
+		return error
+	if not _choices.pick(command.choiceId):
+		return error
+	_state.build = _choices.snapshot()
+	_arsenal.apply_build(_state.build)
+	_nodes.apply_build(_state.build)
+	_state.nodes.suppressionTicks = _nodes.snapshot().suppressionTicks
+	var live := _arsenal.live()
+	if command.choiceId == "vitality":
+		live.maxHp += 20
+		live.hp = mini(live.maxHp,live.hp+20)
+	_state.pulse = _arsenal.snapshot()
+	var events := []
+	_fact(events,"choicePicked",10,{"id":command.choiceId})
+	events[0].insertionSeq = _state.checkpoint.nextOrdinal
+	events[0].ordinal = _state.checkpoint.nextOrdinal
+	_state.checkpoint.erase("nextOrdinal")
+	return {"ok":true,"snapshot":snapshot(),"events":events}

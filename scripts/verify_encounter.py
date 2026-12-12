@@ -69,6 +69,15 @@ def exercise_encounter(build, pack, linux_pack):
     for label, args in (("source", ("--path", build.game)), ("windows", ("--main-pack", pack)),
                         ("linux", ("--main-pack", linux_pack))):
         for task, test, marker in [
+            ("choices", "tests/choices/check.gd", "U-09 choices PASS"),
+            ("sensing", "tests/branchsense/check.gd", "U-09 branch sensing PASS"),
+            ("ricochet", "tests/ricochet/vectors.gd", "U-09 Ricochet vector failures 0"),
+            ("workshop", "tests/checkpoints/check.gd", "PASS workshop "),
+            ("workshop-menu", "tests/checkpoints/menu.gd", "PASS checkpoint menu"),
+            ("six", "tests/checkpoints/six.gd", "PASS six "),
+            ("combo", "tests/checkpoints/combo.gd", "PASS combo "),
+            ("caption", "tests/checkpoints/caption.gd", "PASS protected caption"),
+            ("workshop-cues", "tests/checkpoints/cues.gd", "PASS workshop cues"),
             ("arsenal", "tests/arsenal/vectors.gd", "U-08 vector failures 0"),
             ("roles", "tests/roles/check_roles.gd", "roles failures=0"),
             ("director", "tests/director/check_director.gd", "U-11 PASS"),

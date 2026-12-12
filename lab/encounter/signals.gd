@@ -1,5 +1,6 @@
 extends Control
 ## U06. Read-only captions and Q8 world marks for the network study.
+const Choices := preload("res://choices.gd")
 const Nodes := preload("res://nodes.gd")
 var controller := false
 var packet := ""
@@ -75,7 +76,32 @@ func captions() -> Dictionary:
 	var feedback := "Camera loss raises Exposure"
 	if state.tick < disruption_expiry:
 		feedback = disruption
-	return {"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
+	var text := {"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
+	if state.has("checkpoint"):
+		var c: Dictionary = state.checkpoint
+		text.checkpoint = "CHECKPOINT %02d    %d/%d    •    Defeat +1    •    First disable +2 per node" % [
+			c.clears+1,c.progress,c.goal]
+		var build: Dictionary = state.build
+		text.path = Choices.title(build.branch) if build.branch else "WORKSHOP"
+		if build.specialization:
+			text.path += "   /   " + Choices.title(build.specialization)
+		text.perks = "   •   ".join(build.perks.map(Choices.title))
+		var effects := PackedStringArray()
+		if state.contact.has("jammer"):
+			effects.append("%d Exposure blocked" % state.contact.jammer.attenuated)
+		var ghost: Dictionary = state.contact.get("ghost",{})
+		if state.tick < ghost.get("concealedUntil",0):
+			effects.append("Concealed")
+		if state.tick < ghost.get("decoy",{}).get("expiresTick",0):
+			effects.append("Decoy")
+		if state.tick < state.pulse.get("guardedUntil",0):
+			effects.append("Guard")
+		text.effect = "  •  ".join(effects)
+		if effects.is_empty():
+			text.effect = "R3   Practice setup" if controller else "P   Practice setup"
+		var duration: int = net.get("suppressionTicks",Nodes.BASE_TICKS)
+		text.action = action.replace("Suppress","Suppress %d s" % (duration/60))
+	return text
 
 func _point(node: Dictionary) -> Vector3:
 	return Vector3(node.x,node.y,node.z)/256.0
@@ -181,6 +207,14 @@ func _draw():
 	_label(Vector2(960,98),text.target,26,WHITE)
 	_label(Vector2(790,130),text.packet,19,GOLD if state.tick<packet_expiry else MUTED)
 	_label(Vector2(1120,130),text.feedback,19,GOLD if state.tick<disruption_expiry else MUTED)
+	if text.has("checkpoint"):
+		draw_rect(Rect2(617,148,686,31),PANEL)
+		_label(Vector2(960,171),text.checkpoint,18,BLUE)
+		draw_rect(Rect2(1510,958,374,86),PANEL)
+		_label(Vector2(1697,983 if text.perks else 995),text.path,19,MINT)
+		if text.perks:
+			_label(Vector2(1697,1008),text.perks,17,WHITE)
+		_label(Vector2(1697,1033 if text.perks else 1026),text.effect,18,BLUE)
 	var net: Dictionary = state.nodes
 	if net.holdTicks:
 		draw_rect(Rect2(617,142,686.0*net.holdTicks/Nodes.HOLD_TICKS,6),MINT)

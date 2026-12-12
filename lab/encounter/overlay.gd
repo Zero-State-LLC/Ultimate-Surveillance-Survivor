@@ -25,6 +25,7 @@ const INK := Color("07131d")
 const ROSE := Color("ff627c")
 var state := {}
 var selection := {}
+var cursor := 0
 const NAMES := ["Civic Pulse","Chorus","Afterimage","Arc Loom"]
 const TYPES := {"interceptorDrone":"Drone","autonomousInformant":"Informant",
 	"fogAnalyticsCloud":"Fog","victorianVendor":"Vendor","relayWarden":"Warden",
@@ -85,6 +86,8 @@ func consume(events: Array, before: Dictionary):
 						var data: Dictionary = event.payload
 						if data.has("secondary"):
 							var center := _point(enemy)+Vector3.UP
+							if data.has("originX"):
+								roots[data.id] = Vector3(data.originX,enemy.y,data.originZ)/256.0+Vector3.UP
 							if not data.secondary:
 								roots[data.id] = center
 							elif roots.has(data.id):
@@ -307,7 +310,7 @@ func _draw():
 	var index := Study.Arsenal.LOADOUTS.find(state.identity.loadout)
 	_label(61,69,NAMES[index].to_upper(),23,MINT,true)
 	_label(345,69,"%d HP" % p.hp,25,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,113)
-	_meter(61,86,397,p.hp/100.0,MINT if p.hp>30 else ROSE)
+	_meter(61,86,397,float(p.hp)/p.get("maxHp",100),MINT if p.hp>30 else ROSE)
 	var trait_label: String = ["FOCUS    %d" % p.focus,"ECHO",
 		"PRIMED" if p.get("primeUntil",0)>0 else "UNPRIMED","DISRUPT"][index]
 	_label(61,122,trait_label,18,WHITE,true)
@@ -346,13 +349,17 @@ func _draw():
 		_panel(536,966,848,70)
 		var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if pad else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
 		_label(536,1010,hints,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,848)
-	_panel(1510,958,374,86)
-	var mode_hint := "LB" if pad else "N"
-	mode_hint += "    Trace" if state.has("nodes") else "    Network"
-	_label(1535,995,mode_hint if state.tick == 0 else ("AUDIO OFF" if silent else "CIVIC SEAM   /   STUDY"),18,BLUE,true)
-	_label(1535,1026,("R3" if pad else "P")+"    Squad practice",20,MINT,true)
+	if not state.has("build"):
+		_panel(1510,958,374,86)
+		var mode_hint := "LB" if pad else "N"
+		mode_hint += "    Trace" if state.has("nodes") else "    Network"
+		_label(1535,995,mode_hint if state.tick == 0 else ("AUDIO OFF" if silent else "CIVIC SEAM   /   STUDY"),18,BLUE,true)
+		_label(1535,1026,("R3" if pad else "P")+"    Squad practice",20,MINT,true)
 	if selection:
 		_picker()
+		return
+	if state.has("build") and state.build.pending and not stopped:
+		_offer()
 		return
 	if stopped or state.terminal != "":
 		_result()
@@ -390,6 +397,7 @@ func _result():
 	if state.terminal == "":
 		actions = ("START   Resume      " if pad else "ESC   Resume      ")+actions
 	_label(560,705,actions,23,MINT,true)
+	_label(560,623,("R3" if pad else "P")+"   Loadout and Workshop",20,BLUE,true)
 	_label(560,656,("LB" if pad else "N") + ("   Start Residential trace" if state.has("nodes") else "   Start network practice"),21,BLUE,true)
 
 func _picker():
@@ -406,7 +414,8 @@ func _picker():
 	_label(464,550,"Auto-fire    •    %d m range    •    %s" % [RANGES[index],BRIEF[index]],24,BLUE)
 	var level: String = ["Assist","Normal","Hard"][selection.difficulty]
 	_label(464,648,"↑ ↓    "+level,34,SUN,true)
-	_label(464,705,"Arc Loom is available here. Win Standard to unlock it for runs.",23,BLUE)
+	var preset := "Workshop   •   Earn upgrades" if selection.workshop else "Patrol   •   Fixed kit"
+	_label(464,705,("X" if pad else "TAB")+"    "+preset,24,MINT,true)
 	_label(464,795,"D-PAD    Select             A    Start             B    Back" if pad else "← →    Loadout            ENTER    Start            ESC    Back",26,MINT,true)
 
 func _danger(cam: Camera3D, f: Dictionary):
@@ -439,3 +448,23 @@ func _danger(cam: Camera3D, f: Dictionary):
 			draw_circle(cam.unproject_position(tip),10,SUN)
 	draw_colored_polygon(points,Color(ROSE,0.26))
 	_outline(points,ROSE,4)
+
+func _offer():
+	draw_rect(Rect2(Vector2.ZERO,size),Color("041521bd"))
+	_panel(245,178,1430,720)
+	var build: Dictionary = state.build
+	var title: String = {"branch":"Pick a countermeasure","specialization":"Choose a specialization",
+		"perk":"Choose a perk","optional":"Choose a reward"}[build.pending]
+	_label(301,260,title,46,WHITE,true)
+	_label(301,309,"CHECKPOINT   %02d     /     TIME FROZEN" % state.checkpoint.clears,22,BLUE,true)
+	for i in build.options.size():
+		var id: String = build.options[i]
+		var y: int = 346+i*143
+		var active: bool = i == cursor
+		draw_rect(Rect2(302,y,1316,132),MINT if active else LINE)
+		var tint := INK if active else WHITE
+		_label(330,y+46,Study.Choices.title(id),30,tint,true)
+		draw_multiline_string(ThemeDB.fallback_font,Vector2(330,y+83),Study.Choices.description(id),
+			HORIZONTAL_ALIGNMENT_LEFT,1255,23,-1,tint)
+	var hints := "D-PAD   Browse       A   Equip       B   Pause" if pad else "↑ ↓   Browse       ENTER   Equip       ESC   Pause"
+	_label(302,834,hints,25,MINT,true)

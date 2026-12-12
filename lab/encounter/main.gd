@@ -24,6 +24,9 @@ var gamepad := false
 var shooting := false
 var network := false
 var patrol := false
+var workshop := false
+var cursor := 0
+var confirm := false
 var kit := 0
 var difficulty := 1
 var choosing := false
@@ -39,7 +42,8 @@ func _ready():
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
 	shooting = args.has("--cards")
-	patrol = args.has("--patrol") and not shooting
+	workshop = args.has("--workshop") and not shooting
+	patrol = (workshop or args.has("--patrol")) and not shooting
 	network = patrol or args.has("--network")
 	if args.has("--high"):
 		quality = "high"
@@ -48,6 +52,7 @@ func _ready():
 	cues.clips["chorus"] = cues._sample(0.18,[440.0,554.37,659.26],62,0.01)
 	cues.clips["arcLoom"] = cues._sample(0.13,[870.0,1305.0],-590,0.16)
 	cues.clips["afterimage"] = cues._sample(0.21,[320.0,640.0],510,0.04)
+	cues.clips["ricochetPulse"] = cues._sample(0.16,[558.0,842.0],235,0.10)
 	cues.clips["hurt"] = cues._sample(0.32, [158.0,130.0], -82, 0.41)
 	cues.clips["warning"] = cues._sample(0.29, [640.0,640.0], 100, 0.02)
 	cues.clips["hit"] = cues._sample(0.12, [320.0], -148, 0.1)
@@ -85,7 +90,15 @@ func reset() -> bool:
 	vendors.clear()
 	info.clear_feedback()
 	signals.hide()
-	var admitted := course.patrol(SEED,KITS[kit],LEVELS[difficulty]) if patrol else course.begin(SEED,network)
+	confirm = false
+	cursor = 0
+	var admitted := false
+	if workshop:
+		admitted = course.workshop(SEED,KITS[kit],LEVELS[difficulty])
+	elif patrol:
+		admitted = course.patrol(SEED,KITS[kit],LEVELS[difficulty])
+	else:
+		admitted = course.begin(SEED,network)
 	if not admitted or not city.reset(course.world.recipe, generation):
 		push_error("Could not load encounter study")
 		get_tree().quit(1)
@@ -119,7 +132,8 @@ func _show_state():
 		model.visible = enemy.hp > 0
 	info.set_view(course.state, report.district, gate.paused, cues.muted, gamepad)
 	info.selection = _selection if choosing else {}
-	if network and not choosing:
+	info.cursor = cursor
+	if network and not choosing and not _offered():
 		signals.present(course.state,course.events,gamepad,gate.paused)
 
 func _notification(what):
@@ -131,6 +145,7 @@ func _notification(what):
 		return
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		choosing = false
+		confirm = false
 		launching = false
 		info.selection = {}
 		focused = false
@@ -164,14 +179,30 @@ func close_lab():
 
 var _selection := {}
 
+func _offered() -> bool:
+	return course.state.has("build") and course.state.build.pending != ""
+
 func _menu(event) -> bool:
 	var key: int = event.keycode if event is InputEventKey else -1
 	var button: int = event.button_index if event is InputEventJoypadButton else -1
+	if _offered() and not gate.paused:
+		var count: int = course.state.build.options.size()
+		gamepad = event is InputEventJoypadButton
+		if key == KEY_ESCAPE or button == JOY_BUTTON_B or button == JOY_BUTTON_START:
+			gate.pause()
+			confirm = false
+		elif key == KEY_DOWN or button == JOY_BUTTON_DPAD_DOWN:
+			cursor = (cursor+1)%count
+		elif key == KEY_UP or button == JOY_BUTTON_DPAD_UP:
+			cursor = posmod(cursor-1,count)
+		elif key == KEY_ENTER or button == JOY_BUTTON_A:
+			confirm = true
+		return true
 	if not choosing:
 		if key != KEY_P and button != JOY_BUTTON_RIGHT_STICK:
 			return false
 		choosing = true
-		_selection = {"kit":kit,"difficulty":difficulty}
+		_selection = {"kit":kit,"difficulty":difficulty,"workshop":workshop}
 		if course.clock() and not course.complete():
 			gate.pause()
 		dash = false
@@ -183,10 +214,13 @@ func _menu(event) -> bool:
 	elif key == KEY_ESCAPE or button == JOY_BUTTON_B:
 		choosing = false
 	elif key == KEY_ENTER or button == JOY_BUTTON_A:
+		workshop = _selection.workshop
 		kit = _selection.kit
 		difficulty = _selection.difficulty
 		choosing = false
 		launching = true
+	elif key == KEY_TAB or button == JOY_BUTTON_X:
+		_selection.workshop = not _selection.workshop
 	elif key == KEY_LEFT or button == JOY_BUTTON_DPAD_LEFT:
 		_selection.kit = posmod(_selection.kit-1,KITS.size())
 	elif key == KEY_RIGHT or button == JOY_BUTTON_DPAD_RIGHT:
@@ -274,6 +308,7 @@ func _physics_process(_delta):
 	if _switch_mode:
 		_switch_mode = false
 		if gate.paused or course.clock() == 0 or course.complete():
+			workshop = false
 			patrol = false
 			network = not network
 			_retry = false
@@ -296,11 +331,21 @@ func _physics_process(_delta):
 			if Input.is_joy_button_pressed(id, JOY_BUTTON_RIGHT_SHOULDER):
 				interact = true
 				gamepad = true
+	var choice = null
+	if workshop and not gate.paused and not confirm and Input.is_key_pressed(KEY_ENTER):
+		held_dash = true
+	if _offered() and not gate.paused:
+		if confirm:
+			choice = course.state.build.options[cursor]
+			# Controller A is mapped to confirm while the offer is visible.
+			held_dash = Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+
+	confirm = false
 	var sample := gate.sample({"moveX":axes.x,"moveZ":axes.y,"dodge":held_dash,
-		"targetCycle":held_cycle,"interact":interact,"choiceId":null},focused,acknowledge)
+		"targetCycle":held_cycle,"interact":interact,"choiceId":choice},focused,acknowledge)
 	if not sample.is_empty() and not course.complete():
-		sample.dodge = dash
-		sample.targetCycle = cycle
+		sample.dodge = dash and choice == null
+		sample.targetCycle = cycle and choice == null
 		_advance(sample)
 	cycle = false
 	acknowledge = false
@@ -314,6 +359,13 @@ func _advance(command: Dictionary):
 	info.consume(course.events,before)
 	for event in course.events:
 		match event.eventType:
+			"choiceOffered":
+				gate.offer(course.state.build.options)
+				signals.present(course.state,course.events,gamepad,true)
+				cursor = 0
+				signals.hide()
+				cues.cue("tag")
+			"choicePicked": cues.cue("tag")
 			"warning": cues.cue("warning")
 			"damage":
 				if event.secondaryId == course.state.player.id:
@@ -395,6 +447,39 @@ func _cards(folder: String):
 	if course.clock() != 90:
 		get_tree().quit(6)
 		return
+	workshop = true
+	kit = 1
+	difficulty = 0
+	if not reset():
+		return
+	_selection = {"kit":kit,"difficulty":difficulty,"workshop":workshop}
+	choosing = true
+	signals.hide()
+	await _picture(folder,700)
+	choosing = false
+	var input := {"moveX":0,"moveZ":0,"dodge":false,"interact":false,"targetCycle":true,"choiceId":null}
+	for frame in range(1,401):
+		_advance(input)
+		input.targetCycle = false
+		if _offered():
+			break
+	if not _offered() or course.state.build.pending != "branch":
+		get_tree().quit(7)
+		return
+	var stopped := course.clock()
+	await _picture(folder,701)
+	input.choiceId = "ghostStep"
+	_advance(input)
+	if course.clock()!=stopped or course.state.build.branch!="ghostStep":
+		get_tree().quit(8)
+		return
+	input.choiceId = null
+	input.moveZ = -127
+	for frame in range(1,17):
+		input.dodge = frame==1
+		_advance(input)
+	await _picture(folder,702)
+	print("WORKSHOP ",stopped," ",course.clock()," ",course.kernel.digest())
 	close_lab()
 
 func _picture(folder: String, frame: int):

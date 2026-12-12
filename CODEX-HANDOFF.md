@@ -4,7 +4,7 @@ Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbo
 
 ## Residential trace
 
-Read the [current study and evidence](docs/residential-trace.md) for closed #14 and #16 and the [network exercise](docs/residential-trace.md#network-practice) for closed #15. [Squad practice](docs/squad-practice.md) integrates #17 and #20 in the isolated build. The hosted Patrol 001 run passed and #17 closed. Check the Patrol 002 run and review for #20. #18 is assigned for countermeasure choices. Chorus needs Ricochet for a natural three-hit Sync. Check the latest run of PR #35 and live assignments before taking a lane. The original movement course, title and district review remain separate.
+Read the [current study and evidence](docs/residential-trace.md) for closed #14 and #16 and the [network exercise](docs/residential-trace.md#network-practice) for closed #15. [Squad practice](docs/squad-practice.md) integrates #17 and #20 in the isolated build. Hosted Patrol 002 passed at 7da9a9c. Both #17 and #20 closed. [Workshop](docs/workshop.md) integrates all six #18 paths. Verify the latest hosted run and live #18 state before claiming #19. #25 is assigned for spatial sound, high contrast and larger UI. Check the latest run of PR #35 and live assignments before taking a lane. The original movement course, title and district review remain separate.
 
 ## Resume the live project
 

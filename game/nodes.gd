@@ -26,6 +26,12 @@ func reset(recipe: Dictionary, jammer := false) -> Dictionary:
 	return snapshot()
 
 
+func apply_build(build: Dictionary):
+	if build.branch == "signalJammer":
+		_duration = JAMMER_TICKS + (60 if build.specialization == "deadAir" else 0)
+	_state.suppressionTicks = _duration
+
+
 func snapshot() -> Dictionary:
 	return _state.duplicate(true)
 

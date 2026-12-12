@@ -14,13 +14,16 @@ func begin(seed: String, network := false) -> bool:
 func patrol(seed: String, kit: String, difficulty: String) -> bool:
 	return _start(seed, true, true, kit, difficulty)
 
-func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String) -> bool:
+func workshop(seed: String, kit: String, difficulty: String) -> bool:
+	return _start(seed,true,true,kit,difficulty,true)
+
+func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false) -> bool:
 	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
 		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":"standard",
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false
-	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty), w.recipe, network,squads)
+	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty), w.recipe, network,squads,upgrades)
 	if not reply.ok:
 		return false
 	world = w
@@ -42,6 +45,8 @@ func move(command: Dictionary) -> bool:
 	input["tick"] = clock()+1
 	var reply := kernel.step(input)
 	if not reply.ok:
+		if state.has("build"):
+			return false
 		push_error("Encounter rejected input " + str(reply.error))
 		return false
 	state = reply.snapshot

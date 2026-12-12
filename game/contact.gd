@@ -72,10 +72,90 @@ static func _detection(score: int) -> String:
 	return "observed" if score >= 200 else "hidden"
 
 
-func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0) -> Dictionary:
+static func _fact(events: Array, tick: int, id: String, kind: String, data: Dictionary):
+	events.append({"phase":8,"tick":tick,"ordinal":events.size(),"eventType":kind,
+		"primaryId":id,"secondaryId":id,"insertionSeq":events.size(),"payload":data})
+
+
+# The combat phase sums Fog pulses. Dead Air consumes only the first
+# eligible pulse in event order, including on the dodge start tick.
+@warning_ignore("integer_division")
+func _jam_pulse(tick: int, pulse: int, facts: Array, dead_air: bool) -> int:
+	var jammer: Dictionary = _state.jammer
+	if dead_air:
+		for event in facts:
+			if event.eventType == "dodgeStarted":
+				jammer.cancelUntil = tick + 36
+	if pulse <= 0:
+		return pulse
+	if tick < jammer.cancelUntil:
+		var cancel := pulse
+		for event in facts:
+			if event.eventType in ["fogPulse","observationPulse"] and event.payload.amount > 0:
+				cancel = mini(pulse,event.payload.amount)
+				break
+		pulse -= cancel
+		jammer.cancelUntil = 0
+	return (pulse*75+50)/100
+
+
+func _ghost_step(tick: int, player: Dictionary, facts: Array, long_fade: bool) -> Dictionary:
+	if not _state.has("ghost"):
+		_state.ghost = {"concealedUntil":0,"decoy":{},"dodge":{}}
+	var ghost: Dictionary = _state.ghost
+	if ghost.decoy and tick >= ghost.decoy.expiresTick:
+		ghost.decoy = {}
+	for event in facts:
+		if event.eventType == "dodgeStarted":
+			ghost.concealedUntil = tick + (48 if long_fade else 30)
+			if long_fade:
+				ghost.decoy = {"startedTick":tick,"expiresTick":tick+60,
+					"x":event.payload.x,"z":event.payload.z,"surface":event.payload.get("surface",player.surface)}
+			ghost.dodge = {"startedTick":tick,"fields":[],"evaded":false,"hurt":false,"ended":false}
+		elif ghost.dodge:
+			match event.eventType:
+				"dodgeEnded":
+					ghost.dodge.ended = true
+				"damage":
+					if event.secondaryId == player.id and event.payload.amount > 0:
+						ghost.dodge.hurt = true
+				"evaded":
+					if event.payload.get("projectile",false):
+						ghost.dodge.evaded = true
+	return ghost
+
+
+# Only a geometric exit from a still-live field counts. Disabling the
+# last Camera alone cannot manufacture a clean crossing.
+func _finish_dodge(tick: int, id: String, build: Dictionary, events: Array):
+	var dodge: Dictionary = _state.ghost.dodge
+	var inside := false
+	for camera in _state.cameras:
+		if camera.rawContact:
+			inside = true
+			if camera.id not in dodge.fields:
+				dodge.fields.append(camera.id)
+		elif camera.status != "active":
+			dodge.fields.erase(camera.id)
+	if not dodge.ended:
+		return
+	var crossing: bool = not inside and not dodge.fields.is_empty() and not dodge.hurt
+	if build.get("syncEligible",true) and (crossing or (dodge.evaded and not dodge.hurt)):
+		_fact(events,tick,id,"countermeasureFeat",{"kind":"ghostStep"})
+	if crossing and build.get("specialization") == "slipstream":
+		_fact(events,tick,id,"slipstream",{"startedTick":dodge.startedTick})
+	_state.ghost.dodge = {}
+
+
+@warning_ignore("integer_division")
+func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0,
+		build: Dictionary = {}, facts: Array = []) -> Dictionary:
 	var events := []
 	var gain := 0
 	var lost := []
+	var ghost := {}
+	if build.get("branch") == "ghostStep":
+		ghost = _ghost_step(tick,player,facts,build.get("specialization") == "longFade")
 	for camera in _state.cameras:
 		if camera.alive:
 			camera.status = disabled.get(camera.id, "active")
@@ -86,6 +166,9 @@ func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0) -> Di
 				camera.confidence = 0
 				lost.append(camera.id)
 		var seen := _contains(camera, player)
+		if ghost:
+			camera.rawContact = seen
+			seen = seen and tick >= ghost.concealedUntil
 		if seen != camera.contact:
 			camera.contact = seen
 			events.append({"phase":5, "tick":tick, "ordinal":events.size(), "eventType":"cameraContact",
@@ -98,21 +181,48 @@ func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0) -> Di
 			gain += 2
 		else:
 			camera.confidence = maxi(0, camera.confidence - 6)
+	var direct := gain
 	if _alerts:
 		gain += _alerts.advance(tick, disabled, events)
 		for camera in _state.cameras:
 			if camera.contact:
 				_alerts.emit(tick, camera, player, CONFIDENCE_GAIN, events)
-	var exposure: int = _state.exposure + mini(24, gain) + pulse
+	if ghost and ghost.dodge:
+		_finish_dodge(tick,player.id,build,events)
+	var exposure: int = _state.exposure
 	for id in lost:
 		exposure += 150
 		_state.recoveryFloor = mini(500, _state.recoveryFloor + 50)
 		events.append({"phase":8, "tick":tick, "ordinal":events.size(), "eventType":"tamperSpike",
 			"primaryId":id, "secondaryId":player.id, "insertionSeq":events.size(),
 			"payload":{"amount":150}})
+	if build.get("branch") == "signalJammer":
+		if not _state.has("jammer"):
+			_state.jammer = {"attenuated":0,"progress":0,"cancelUntil":0,"carry":50}
+		var jammer: Dictionary = _state.jammer
+		var scaled: int = direct*65 + jammer.carry
+		jammer.carry = scaled % 100
+		var reduced := mini(24, gain - direct + scaled/100)
+		# Compare the two final scores with identical Relay and Tamper
+		# effects so saturation at either cap cannot generate progress.
+		var before := mini(1000,exposure + mini(24,gain) + pulse)
+		pulse = _jam_pulse(tick,pulse,facts,build.get("specialization") == "deadAir")
+		exposure += reduced + pulse
+		var saved := before - mini(1000,exposure)
+		jammer.attenuated += saved
+		jammer.progress = jammer.progress + saved if build.get("syncEligible",true) else 0
+		if jammer.progress >= 12:
+			jammer.progress = 0
+			_fact(events,tick,player.id,"countermeasureFeat",{"kind":"signalJammer"})
+	else:
+		exposure += mini(24,gain) + pulse
 	_state.clearTicks = 0 if gain or lost or pulse else _state.clearTicks + 1
-	if _state.clearTicks > 60 and exposure > _state.recoveryFloor:
-		exposure = maxi(_state.recoveryFloor, exposure - 3)
+	var short_memory: bool = build.get("specialization") == "shortMemory"
+	var delay := 30 if short_memory else 60
+	if "fieldDiscipline" in build.get("perks",[]):
+		delay = maxi(18,delay-12)
+	if _state.clearTicks > delay and exposure > _state.recoveryFloor:
+		exposure = maxi(_state.recoveryFloor, exposure - (4 if short_memory else 3))
 	_state.exposure = mini(1000, exposure)
 	var next := _detection(_state.exposure)
 	if _state.detection != "lockdown" and next != _state.detection:

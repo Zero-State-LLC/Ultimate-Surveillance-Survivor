@@ -219,6 +219,7 @@ func _report(key: String, packet: Dictionary):
 func coordinate(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary):
 	if s.get("hp",100) == 0:
 		return
+	var decoy: Dictionary = contact.get("ghost",{}).get("decoy",{})
 	var graph: Dictionary = contact.get("alerts",{})
 	var blocked: Dictionary = graph.get("blocked",{})
 	for key in _state.reports.keys():
@@ -247,7 +248,15 @@ func coordinate(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary):
 			var radius := 16*U
 			if e.role == "scout" and tick % 120 < 60:
 				radius = 12*U
-			if _distance(e,p) <= radius*radius and visible(e,p,_solids):
+			# The observation timestamp also prevents investigating the
+			# same origin twice or superseding fresher pursuit evidence.
+			if decoy and tick < decoy.expiresTick and decoy.startedTick > e.observed \
+					and _distance(e,decoy) <= radius*radius and visible(e,decoy,_solids):
+				_accept(e,decoy,tick,decoy.startedTick)
+				e.lostAt = tick
+				e.mode = "investigation"
+				e.aware = false
+			elif _distance(e,p) <= radius*radius and visible(e,p,_solids):
 				_accept(e,p,tick,tick)
 				if e.role == "scout" and not blocked.has(pad.relay.id):
 					_report(pad.id,{"to":pad.relay.id,"source":e.id,"sector":pad.sector,
