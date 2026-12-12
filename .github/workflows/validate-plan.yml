@@ -1,15 +1,58 @@
-name: Validate planning baseline
+name: Validate Ultimate
 on:
   push:
   pull_request:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ultimate-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python scripts/validate_plan.py
+      - name: Check specification and canonical command vectors
+        run: |
+          python -B scripts/validate_plan.py
+          python -B scripts/check_candidate_001.py
+      - name: Test admission, issue routing, camera protocol and capture integrity
+        run: |
+          python -B -m unittest discover -s tests -v
+          python -B -m unittest discover -s docs/research/wf05 -v
+          python -B tests/corridor/test_capture.py -v
+          python -B docs/research/wf04/check.py
+
+  godot:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Fetch the two pinned Godot archives
+        run: |
+          mkdir -p "$RUNNER_TEMP/cache"
+          cd "$RUNNER_TEMP/cache"
+          for file in Godot_v4.7.2-stable_linux.x86_64.zip Godot_v4.7.2-stable_export_templates.tpz; do
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+              --output "$file" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$file"
+          done
+      - name: Verify SHA-512 pins, export the Windows pack and check shutdown on Linux
+        run: python -B scripts/verify_build.py shell --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/shell"
+      - name: Compare all 300 seeded recipes in source and pack
+        run: python -B tests/world/check.py "$RUNNER_TEMP/shell"
