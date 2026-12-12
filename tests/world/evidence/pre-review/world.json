@@ -1,0 +1,30 @@
+{
+  "targets": {
+    "source": {
+      "recipes": "935ae38dead3b8348947aed98ed38cbcffe7e24078dd150f1346a3cd6dbc6320",
+      "log": "5a24bb9f9f000f25183b5322c27446bd040dd93b256c3c15e41f22b51a25ca2c"
+    },
+    "pack": {
+      "recipes": "935ae38dead3b8348947aed98ed38cbcffe7e24078dd150f1346a3cd6dbc6320",
+      "log": "5a24bb9f9f000f25183b5322c27446bd040dd93b256c3c15e41f22b51a25ca2c"
+    }
+  },
+  "matrix": "d248e4c45766c7288aaa48503d40e0e0b1cbb3721c31716fc8a776cfcfd97936",
+  "sources": {
+    "world_geometry.gd": "7cdd370cf368e35dd45e700e86544ee793b01027d764a294a4147d15bd4cd5f5",
+    "world_geometry.gd.uid": "e74a87af8a03c365526cada9a4278722dfe9420c2756d6f568ba29c8b93ab643",
+    "world_recipe.gd": "f18cb8a7bc4508775ecccab2fff4754ca71185d56c114d0cbb0becd059872102",
+    "world_recipe.gd.uid": "7e89ea7ef8980d40fc8762e0e2f64f0304ebbae206a98e0501fbbeaae7cf348b",
+    "world_rng.gd": "208b445dd888d8d429010052a169f4cf3ec162bd7b8b36206554a516dd0aae9d",
+    "world_rng.gd.uid": "14d9fdf1d09f35ae685792407f8bd34dea8ede575de5cbba510efe6c840392f2",
+    "world_source.gd": "8a5c44050d50b46b8c10aada9f4944f813be95aa97ea40e66345b17786d3691d",
+    "world_source.gd.uid": "06782f2d7cc8cbcf4dc327d12d0e5f249db6a442de36d261d952857b1c5717e7"
+  },
+  "plan": "7dbe24ba7b52e3dcccc3f1cf3a777023825ac427f3b32f673ec0d0e10578bea3",
+  "content": "eaa00ec3d9e8cc9692eff0317164d6396d179a2ca610292e94f4b88a8b88f6a5",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "pack": "835ab189b0be3f1e58d7f1f65d0be5743cf1de1e73e1fb32cc59c2333886041c",
+  "driver": "b83021848036c1fbac8f90b49c35e0938cafbbe6ef64d2b8c5aaadb1adae45e5",
+  "checker": "ef87d981f23375738b559e7bd96dd937cbcc00ea5df82e6e25ded82dc77d0e2e"
+}

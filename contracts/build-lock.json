@@ -9,7 +9,15 @@
     "main.gd",
     "main.gd.uid",
     "main.tscn",
-    "project.godot"
+    "project.godot",
+    "world_geometry.gd",
+    "world_geometry.gd.uid",
+    "world_recipe.gd",
+    "world_recipe.gd.uid",
+    "world_rng.gd",
+    "world_rng.gd.uid",
+    "world_source.gd",
+    "world_source.gd.uid"
   ],
   "engine": {
     "origin": "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/",

@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+CONTROL shape solids/41/x0
+CONTROL reference surfaces/22/id
+CONTROL reference edges/0/to
+CONTROL landing links/31
+CONTROL clearance links/32
+CONTROL extent solids/41
+CONTROL overlap solids/62
+CONTROL overlap solids/62
+CONTROL cover solids/41
+CONTROL warning spawns/101
+CONTROL spawn spawns/101
+CONTROL placement slots/112
+CONTROL exit slots/119
+CONTROL exit slots/120
+CONTROL route slots/113
+CONTROL route slots/116
+CONTROL route slots/116
+CONTROL projection chunks
+CONTROL substitution recipe
+CONTROL route slots/117
+CONTROL route slots/117
+CONTROL route slots/122
+CONTROL route slots/122
+CONTROL route slots/122
+MATRIX quick 100 seeds 100 solid layouts
+MATRIX standard 100 seeds 100 solid layouts
+MATRIX daily 100 seeds 100 solid layouts
+PASS world
