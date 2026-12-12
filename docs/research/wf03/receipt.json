@@ -1,0 +1,1470 @@
+{
+  "pins": {
+    "Godot_v4.7.2-stable_win64_console.exe": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643",
+    "Godot_v4.7.2-stable_win64.exe": "ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424",
+    "editor_data/export_templates/4.7.2.stable/windows_release_x86_64_console.exe": "52bdcae9068e8d23b840e5c63b0c1798ffe2cb66144e5c4bc7af11fb8c8600df",
+    "editor_data/export_templates/4.7.2.stable/windows_release_x86_64.exe": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562",
+    "editor_data/export_templates/4.7.2.stable/version.txt": "38885c88f75abbc797a1db7559719800279a00cfb9fa8b2e2868a7f6f84bad2e"
+  },
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "gpu_fields": [
+    "name",
+    "driver",
+    "total_MiB",
+    "used_MiB",
+    "C",
+    "graphics_MHz",
+    "pstate"
+  ],
+  "scripts": {
+    "check.py": "f90e123a2cfbf2d702bda0daaeb3e026eb3db8d1123c47354048a683a8c535f7",
+    "run.py": "cf392f1285fa1c6105a9a8c1f5133545293b2008e8f5e065a67293289b47bcf5"
+  },
+  "fixture": {
+    "export_presets.cfg": "820d89e530ca3cad631be623994dd7a8e6cd8df56942e634ab7fb3ec6e7d2d4a",
+    "main.tscn": "65f1aba4ca83094827b4df9e990505bf4ca4bfead8debae6d46ecd84237b3991",
+    "probe.gd": "eb1c6145f12f7e6dc29a6bcbe499f332b6cc3d54e044872625759523b17c105c",
+    "probe.gd.uid": "1dba4afbfab9e2853344079d5e3a869b6769346e63ec5d16fb34f29fa1a2588b",
+    "project.godot": "a7e21d8a9fbd60ccba9de142e5ed0bf3bbb63a5e7e17cfe8c15ce820f8051d4f",
+    "street.gd": "cac3e155e39d6746b3c2d11786a5d202e46a915ae02c8f520a4bcc4e33f2dde9",
+    "street.gd.uid": "8e40b4735d918f72043176c6b69f452735659eabc2d2974a495ad5fc865f9e10"
+  },
+  "percentiles": [
+    "p50",
+    "p95",
+    "p99",
+    "p99.9",
+    "max"
+  ],
+  "runs": [
+    {
+      "exit": 0,
+      "wall_s": 11.245,
+      "peak_working_set_bytes": 6713344,
+      "argv": [
+        "$OUT\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+        "--path",
+        "$OUT\\project",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "forward_plus",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\00-forward_plus-high\\engine.log",
+        "--",
+        "$OUT\\00-forward_plus-high",
+        "high"
+      ],
+      "name": "00-forward_plus-high",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15113, 42.81, 2535, P3",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15113, 45.88, 2820, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "forward_plus",
+        "msaa": 1,
+        "preset": "high",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          2560,
+          1440
+        ],
+        "source": true,
+        "ssao": true,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          1.376,
+          1.974,
+          2.055,
+          2.509,
+          2.716
+        ],
+        "pose_us": [
+          22.0,
+          55.0,
+          78.0,
+          115.0,
+          176.0
+        ],
+        "render_cpu_ms": [
+          0.145,
+          0.317,
+          0.403,
+          0.519,
+          0.739
+        ],
+        "setup_ms": [
+          0.009,
+          0.024,
+          0.036,
+          0.04,
+          0.051
+        ],
+        "gpu_ms": [
+          1.333,
+          1.956,
+          1.983,
+          2.088,
+          2.112
+        ],
+        "peak_video_bytes": 315809664,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        1.363,
+        1.974,
+        2.424,
+        2554.146,
+        2554.146
+      ],
+      "hashes": {
+        "engine.log": "07a06fd35c38609b975b07389d955ebab884de6e160db996ac6e687bf424695f",
+        "frame.png": "3d5c521e12425c080f2b1a9cb664df3f3e470a7706823c40ce3de5a55d7ef949",
+        "frames.csv": "d768ba18e82e0843f64de753c0d5bb99dff9de23757ccb25766caa2effb6f6c5",
+        "output.log": "82ef1d875ad7512d3bf7a60cfd660ce57e201de96200e8543dde77d5d7dd3941",
+        "run.json": "67a50ea73d997a7dd80aa6ae7e12686993e9865578c0668e6683f0fb8f05bc85",
+        "warm.csv": "15182ea74dda45841c1c0da9b48a1991f87b4281c37d6c026b314c4bcecadabf"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 5.835,
+      "peak_working_set_bytes": 571101184,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "forward_plus",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\01-forward_plus-high\\engine.log",
+        "--",
+        "$OUT\\01-forward_plus-high",
+        "high"
+      ],
+      "name": "01-forward_plus-high",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15113, 45.72, 2820, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15113, 46.95, 2820, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "forward_plus",
+        "msaa": 1,
+        "preset": "high",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          2560,
+          1440
+        ],
+        "source": false,
+        "ssao": true,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          1.372,
+          1.996,
+          2.211,
+          3.572,
+          3.897
+        ],
+        "pose_us": [
+          15.0,
+          25.0,
+          26.0,
+          49.0,
+          89.0
+        ],
+        "render_cpu_ms": [
+          0.112,
+          0.159,
+          0.186,
+          0.228,
+          0.333
+        ],
+        "setup_ms": [
+          0.006,
+          0.01,
+          0.011,
+          0.016,
+          0.032
+        ],
+        "gpu_ms": [
+          1.337,
+          1.967,
+          2.066,
+          2.168,
+          2.18
+        ],
+        "peak_video_bytes": 315805568,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        1.375,
+        2.613,
+        3.542,
+        66.43,
+        66.43
+      ],
+      "hashes": {
+        "engine.log": "07a06fd35c38609b975b07389d955ebab884de6e160db996ac6e687bf424695f",
+        "frame.png": "3d5c521e12425c080f2b1a9cb664df3f3e470a7706823c40ce3de5a55d7ef949",
+        "frames.csv": "52efa2b28b5763aae5619da31c1af139112e10bad6e7fe8ec97be3f7f5b28d2a",
+        "output.log": "82ef1d875ad7512d3bf7a60cfd660ce57e201de96200e8543dde77d5d7dd3941",
+        "run.json": "e2fbc98d45db51fa708585691db25d3773c2abf5bd5904e907e6fc284e54b3a8",
+        "warm.csv": "ac4010917aaf1b8dfb05a50b93c01dc8436de2e3551cef6871bfd1a29ac65989"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 4.036,
+      "peak_working_set_bytes": 553607168,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "forward_plus",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\02-forward_plus-common\\engine.log",
+        "--",
+        "$OUT\\02-forward_plus-common",
+        "common"
+      ],
+      "name": "02-forward_plus-common",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15113, 46.54, 2820, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15144, 47.04, 2812, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "forward_plus",
+        "msaa": 0,
+        "preset": "common",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          2560,
+          1440
+        ],
+        "source": false,
+        "ssao": false,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          0.834,
+          1.484,
+          2.339,
+          3.024,
+          3.079
+        ],
+        "pose_us": [
+          15.0,
+          24.0,
+          27.0,
+          55.0,
+          242.0
+        ],
+        "render_cpu_ms": [
+          0.086,
+          0.124,
+          0.152,
+          0.255,
+          0.289
+        ],
+        "setup_ms": [
+          0.006,
+          0.01,
+          0.012,
+          0.032,
+          0.057
+        ],
+        "gpu_ms": [
+          0.81,
+          1.449,
+          1.471,
+          1.721,
+          1.738
+        ],
+        "peak_video_bytes": 151539584,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        0.835,
+        1.472,
+        1.599,
+        57.878,
+        57.878
+      ],
+      "hashes": {
+        "engine.log": "07a06fd35c38609b975b07389d955ebab884de6e160db996ac6e687bf424695f",
+        "frame.png": "e5ab5e0540262a537d9fec00b5394e59ef7eea9eacee1938fdb5b2202fd79d90",
+        "frames.csv": "6b615cb9352c5f4375227d810fba076ae29512c8b9180d934870f1cc020b9301",
+        "output.log": "82ef1d875ad7512d3bf7a60cfd660ce57e201de96200e8543dde77d5d7dd3941",
+        "run.json": "7f571c71a1890a055a5605f73e26548f5ee03eec3c18a9005942a18286619825",
+        "warm.csv": "d080fed6d55ca74bdebae834a99daf93baa12ce934c7464af430aced4685459c"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 2.942,
+      "peak_working_set_bytes": 532475904,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "forward_plus",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\03-forward_plus-performance\\engine.log",
+        "--",
+        "$OUT\\03-forward_plus-performance",
+        "performance"
+      ],
+      "name": "03-forward_plus-performance",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15144, 47.04, 2812, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15128, 48.60, 2797, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "forward_plus",
+        "msaa": 0,
+        "preset": "performance",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          1920,
+          1080
+        ],
+        "source": false,
+        "ssao": false,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          0.557,
+          1.19,
+          1.214,
+          1.535,
+          1.594
+        ],
+        "pose_us": [
+          13.0,
+          20.0,
+          21.0,
+          32.0,
+          45.0
+        ],
+        "render_cpu_ms": [
+          0.063,
+          0.101,
+          0.116,
+          0.144,
+          0.198
+        ],
+        "setup_ms": [
+          0.005,
+          0.008,
+          0.009,
+          0.018,
+          0.026
+        ],
+        "gpu_ms": [
+          0.537,
+          1.174,
+          1.188,
+          1.517,
+          1.588
+        ],
+        "peak_video_bytes": 104322944,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        0.562,
+        1.188,
+        1.412,
+        51.296,
+        51.296
+      ],
+      "hashes": {
+        "engine.log": "07a06fd35c38609b975b07389d955ebab884de6e160db996ac6e687bf424695f",
+        "frame.png": "b041f83f99529224d997027e7e3acfab779bce942bec9be1d61d4cb4a2bfa43a",
+        "frames.csv": "6915114749954887ed97c987ca1ef6f9b089c13f505a9ad65bb36c6c2f5294f6",
+        "output.log": "82ef1d875ad7512d3bf7a60cfd660ce57e201de96200e8543dde77d5d7dd3941",
+        "run.json": "d34e9a88fa94f9b1f509fe4042e49bfc35231f94f2295fcc6b75e706c8cbdecf",
+        "warm.csv": "8a9404563ff71aac3a444f11ee2db258f6a226ff25455cdde81e6db94963d7b7"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 4.2,
+      "peak_working_set_bytes": 734179328,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "mobile",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\04-mobile-performance\\engine.log",
+        "--",
+        "$OUT\\04-mobile-performance",
+        "performance"
+      ],
+      "name": "04-mobile-performance",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15128, 45.94, 2812, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15130, 46.43, 2782, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 8,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "mobile",
+        "msaa": 0,
+        "preset": "performance",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          1920,
+          1080
+        ],
+        "source": false,
+        "ssao": false,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          0.515,
+          1.124,
+          1.159,
+          1.332,
+          1.563
+        ],
+        "pose_us": [
+          13.0,
+          21.0,
+          25.0,
+          40.0,
+          50.0
+        ],
+        "render_cpu_ms": [
+          0.053,
+          0.085,
+          0.102,
+          0.117,
+          0.174
+        ],
+        "setup_ms": [
+          0.007,
+          0.01,
+          0.012,
+          0.026,
+          0.072
+        ],
+        "gpu_ms": [
+          0.497,
+          1.123,
+          1.137,
+          1.299,
+          1.54
+        ],
+        "peak_video_bytes": 69671072,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          8
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        0.519,
+        1.128,
+        1.258,
+        920.417,
+        920.417
+      ],
+      "hashes": {
+        "engine.log": "ec807b2a64014e00350a936830f7182ba2d6eef12e5b3551a19694c75c7ecd78",
+        "frame.png": "fbf73f26c3ae5f9a1fc2a2ab2e2ea66326ea02bb3255b65c4a1adc6d6c63e0f1",
+        "frames.csv": "8b04b64c5c8946cdee3a2ae99261afc96fe251f9a43d605091fcca9b1a9954c7",
+        "output.log": "85998a20c4175152a3d1cfd28eb8e7f18c8648e1dd13f854c6abe759fb5ad890",
+        "run.json": "6e6a8675128445495dea6978afc2cd6f18046983da51d789994d8cafc8f6b5e2",
+        "warm.csv": "b867e2fa61a638f93a9f9e544f778dd2e99ee0a4d9636c1899e4753e3a44d045"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 4.443,
+      "peak_working_set_bytes": 233181184,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "gl_compatibility",
+        "--rendering-driver",
+        "opengl3",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\05-gl_compatibility-performance\\engine.log",
+        "--",
+        "$OUT\\05-gl_compatibility-performance",
+        "performance"
+      ],
+      "name": "05-gl_compatibility-performance",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15130, 46.43, 2782, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15125, 45.30, 2767, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "3.3.0 NVIDIA 621.24",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "opengl3",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "gl_compatibility",
+        "msaa": 0,
+        "preset": "performance",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          1920,
+          1080
+        ],
+        "source": false,
+        "ssao": false,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          0.367,
+          0.654,
+          0.948,
+          1.075,
+          1.091
+        ],
+        "pose_us": [
+          11.0,
+          16.0,
+          23.0,
+          74.0,
+          200.0
+        ],
+        "render_cpu_ms": [
+          0.148,
+          0.23,
+          0.303,
+          0.389,
+          0.432
+        ],
+        "setup_ms": [
+          0.007,
+          0.01,
+          0.016,
+          0.117,
+          0.524
+        ],
+        "gpu_ms": [
+          0.315,
+          0.848,
+          0.942,
+          0.958,
+          1.104
+        ],
+        "peak_video_bytes": 23392859,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        0.426,
+        0.766,
+        1.315,
+        1515.266,
+        1515.266
+      ],
+      "hashes": {
+        "engine.log": "72fa71e4990151e02551b1ba537a05adc47397611310af2cb67945caf898f201",
+        "frame.png": "0a6997a1185278645f7b124d24aeddc02f7f4fbbcf3f6a0378ef3e3e198d98cc",
+        "frames.csv": "45d35d57919eb2468388d6ac5d0fc712bf5c10bfc4b65c37e800e586134095c9",
+        "output.log": "3467eee3b0fc8ef6defe4a93309b82fb58fc09db893107a2b7738aab3ba13929",
+        "run.json": "6858d936bec46bfd0b6d7ade005c734e205d39793b8b69fbcca64eb0fd52b2f7",
+        "warm.csv": "5eb25a96e134e6031a419081d865d8da0a6c57c0fc7ab545f1239f2020ab7735"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 2.227,
+      "peak_working_set_bytes": 184352768,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "gl_compatibility",
+        "--rendering-driver",
+        "opengl3",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\06-gl_compatibility-performance\\engine.log",
+        "--",
+        "$OUT\\06-gl_compatibility-performance",
+        "performance"
+      ],
+      "name": "06-gl_compatibility-performance",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15125, 44.29, 2820, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15139, 45.09, 2767, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "3.3.0 NVIDIA 621.24",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "opengl3",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "gl_compatibility",
+        "msaa": 0,
+        "preset": "performance",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          1920,
+          1080
+        ],
+        "source": false,
+        "ssao": false,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          0.358,
+          0.764,
+          1.11,
+          1.561,
+          1.922
+        ],
+        "pose_us": [
+          11.0,
+          17.0,
+          37.0,
+          66.0,
+          77.0
+        ],
+        "render_cpu_ms": [
+          0.139,
+          0.231,
+          0.325,
+          0.64,
+          0.657
+        ],
+        "setup_ms": [
+          0.007,
+          0.011,
+          0.021,
+          0.054,
+          0.488
+        ],
+        "gpu_ms": [
+          0.315,
+          0.846,
+          0.946,
+          1.086,
+          1.169
+        ],
+        "peak_video_bytes": 23392859,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        0.385,
+        0.813,
+        1.033,
+        80.865,
+        80.865
+      ],
+      "hashes": {
+        "engine.log": "72fa71e4990151e02551b1ba537a05adc47397611310af2cb67945caf898f201",
+        "frame.png": "0a6997a1185278645f7b124d24aeddc02f7f4fbbcf3f6a0378ef3e3e198d98cc",
+        "frames.csv": "96a59a1ea06cec9acb5255a6a3033db90dda357e99722fa5314ff5b0bff0ce89",
+        "output.log": "3467eee3b0fc8ef6defe4a93309b82fb58fc09db893107a2b7738aab3ba13929",
+        "run.json": "6858d936bec46bfd0b6d7ade005c734e205d39793b8b69fbcca64eb0fd52b2f7",
+        "warm.csv": "15d66997092f470e3241e71acd6c73bc1f47448e55177068dc670fc2d0446c47"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 2.682,
+      "peak_working_set_bytes": 473206784,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "mobile",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\07-mobile-performance\\engine.log",
+        "--",
+        "$OUT\\07-mobile-performance",
+        "performance"
+      ],
+      "name": "07-mobile-performance",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15139, 45.09, 2767, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15138, 46.98, 2730, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 8,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "mobile",
+        "msaa": 0,
+        "preset": "performance",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          1920,
+          1080
+        ],
+        "source": false,
+        "ssao": false,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          0.516,
+          1.132,
+          1.166,
+          1.418,
+          2.721
+        ],
+        "pose_us": [
+          13.0,
+          21.0,
+          24.0,
+          28.0,
+          179.0
+        ],
+        "render_cpu_ms": [
+          0.054,
+          0.083,
+          0.095,
+          0.129,
+          0.218
+        ],
+        "setup_ms": [
+          0.007,
+          0.01,
+          0.012,
+          0.042,
+          0.107
+        ],
+        "gpu_ms": [
+          0.497,
+          1.123,
+          1.14,
+          1.361,
+          1.534
+        ],
+        "peak_video_bytes": 69671072,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          8
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        0.515,
+        1.128,
+        1.179,
+        46.978,
+        46.978
+      ],
+      "hashes": {
+        "engine.log": "ec807b2a64014e00350a936830f7182ba2d6eef12e5b3551a19694c75c7ecd78",
+        "frame.png": "fbf73f26c3ae5f9a1fc2a2ab2e2ea66326ea02bb3255b65c4a1adc6d6c63e0f1",
+        "frames.csv": "fa914a8966d59678e02b1bbb6c8f4efefe57a1fa4315497da52f1a61468a545d",
+        "output.log": "85998a20c4175152a3d1cfd28eb8e7f18c8648e1dd13f854c6abe759fb5ad890",
+        "run.json": "6e6a8675128445495dea6978afc2cd6f18046983da51d789994d8cafc8f6b5e2",
+        "warm.csv": "4a88a3c53eea77a07053ba535d6e43a44cf6b7bf4f326c23f81713bbff6b5c73"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 3.184,
+      "peak_working_set_bytes": 538509312,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "forward_plus",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\08-forward_plus-performance\\engine.log",
+        "--",
+        "$OUT\\08-forward_plus-performance",
+        "performance"
+      ],
+      "name": "08-forward_plus-performance",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15138, 45.45, 2812, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15127, 44.92, 2812, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "forward_plus",
+        "msaa": 0,
+        "preset": "performance",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          1920,
+          1080
+        ],
+        "source": false,
+        "ssao": false,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          0.559,
+          1.182,
+          1.221,
+          1.365,
+          1.559
+        ],
+        "pose_us": [
+          13.0,
+          21.0,
+          24.0,
+          42.0,
+          80.0
+        ],
+        "render_cpu_ms": [
+          0.069,
+          0.103,
+          0.128,
+          0.206,
+          0.219
+        ],
+        "setup_ms": [
+          0.006,
+          0.008,
+          0.009,
+          0.014,
+          0.017
+        ],
+        "gpu_ms": [
+          0.538,
+          1.17,
+          1.189,
+          1.354,
+          1.505
+        ],
+        "peak_video_bytes": 104322944,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        0.566,
+        1.169,
+        1.294,
+        65.476,
+        65.476
+      ],
+      "hashes": {
+        "engine.log": "07a06fd35c38609b975b07389d955ebab884de6e160db996ac6e687bf424695f",
+        "frame.png": "b041f83f99529224d997027e7e3acfab779bce942bec9be1d61d4cb4a2bfa43a",
+        "frames.csv": "0744e3b1adda91a89e465312e572d3423fa8c36639e1640c005819fd463d4fff",
+        "output.log": "82ef1d875ad7512d3bf7a60cfd660ce57e201de96200e8543dde77d5d7dd3941",
+        "run.json": "d34e9a88fa94f9b1f509fe4042e49bfc35231f94f2295fcc6b75e706c8cbdecf",
+        "warm.csv": "8ca16f3ec2d5a66491c1378cf7feb292b415cd42191999d69212ab44c6a14814"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 3.888,
+      "peak_working_set_bytes": 556359680,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "forward_plus",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\09-forward_plus-common\\engine.log",
+        "--",
+        "$OUT\\09-forward_plus-common",
+        "common"
+      ],
+      "name": "09-forward_plus-common",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15127, 44.92, 2812, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15122, 45.30, 2812, P1",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "forward_plus",
+        "msaa": 0,
+        "preset": "common",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          2560,
+          1440
+        ],
+        "source": false,
+        "ssao": false,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          0.836,
+          1.476,
+          1.601,
+          1.827,
+          2.001
+        ],
+        "pose_us": [
+          13.0,
+          21.0,
+          24.0,
+          41.0,
+          43.0
+        ],
+        "render_cpu_ms": [
+          0.065,
+          0.107,
+          0.123,
+          0.153,
+          0.168
+        ],
+        "setup_ms": [
+          0.006,
+          0.009,
+          0.01,
+          0.018,
+          0.027
+        ],
+        "gpu_ms": [
+          0.81,
+          1.453,
+          1.545,
+          1.795,
+          1.984
+        ],
+        "peak_video_bytes": 151539584,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        0.839,
+        1.48,
+        1.85,
+        54.954,
+        54.954
+      ],
+      "hashes": {
+        "engine.log": "07a06fd35c38609b975b07389d955ebab884de6e160db996ac6e687bf424695f",
+        "frame.png": "e5ab5e0540262a537d9fec00b5394e59ef7eea9eacee1938fdb5b2202fd79d90",
+        "frames.csv": "684ce05fce6936768619d0e8ab567ba3dc059b6ca5681d5b218cd7577da14125",
+        "output.log": "82ef1d875ad7512d3bf7a60cfd660ce57e201de96200e8543dde77d5d7dd3941",
+        "run.json": "7f571c71a1890a055a5605f73e26548f5ee03eec3c18a9005942a18286619825",
+        "warm.csv": "de23360581737e2fbcfef19b2af31229cb368070f5805a57d4c2e46f60c02c99"
+      }
+    },
+    {
+      "exit": 0,
+      "wall_s": 33.682,
+      "peak_working_set_bytes": 576794624,
+      "argv": [
+        "$OUT\\street.exe",
+        "--audio-driver",
+        "Dummy",
+        "--accessibility-driver",
+        "dummy",
+        "--rendering-method",
+        "forward_plus",
+        "--rendering-driver",
+        "vulkan",
+        "--gpu-index",
+        "0",
+        "--quit-after",
+        "3000",
+        "--log-file",
+        "$OUT\\10-forward_plus-high\\engine.log",
+        "--",
+        "$OUT\\10-forward_plus-high",
+        "high",
+        "motion"
+      ],
+      "name": "10-forward_plus-high",
+      "before": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15126, 45.30, 2812, P1",
+      "after": "NVIDIA GeForce RTX 5060 Ti, 621.24, 16311, 15133, 41.35, 2542, P3",
+      "meta": {
+        "adapter": "NVIDIA GeForce RTX 5060 Ti",
+        "api": "1.4.357",
+        "cap": 0,
+        "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+        "draws": 10,
+        "driver": "vulkan",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "method": "forward_plus",
+        "msaa": 1,
+        "preset": "high",
+        "preview": [
+          160,
+          90
+        ],
+        "primitives": 129756,
+        "proxies": 32,
+        "ram_bytes": 68340748288,
+        "scale": 1.0,
+        "size": [
+          2560,
+          1440
+        ],
+        "source": false,
+        "ssao": true,
+        "static": 2713,
+        "version": "4.7.2.stable.official.ed1daf0bf",
+        "vsync": 0
+      },
+      "measured": {
+        "n": 2160,
+        "frame_ms": [
+          1.37,
+          2.142,
+          2.317,
+          2.353,
+          2.55
+        ],
+        "pose_us": [
+          14.0,
+          22.0,
+          34.0,
+          65.0,
+          164.0
+        ],
+        "render_cpu_ms": [
+          0.095,
+          0.15,
+          0.215,
+          0.307,
+          0.331
+        ],
+        "setup_ms": [
+          0.006,
+          0.01,
+          0.018,
+          0.032,
+          0.124
+        ],
+        "gpu_ms": [
+          1.335,
+          2.114,
+          2.293,
+          2.343,
+          2.492
+        ],
+        "peak_video_bytes": 315805568,
+        "missing_gpu_samples": 0,
+        "over_100_ms": 0,
+        "draws": [
+          10
+        ],
+        "primitives": [
+          129756
+        ]
+      },
+      "preheat_ms": [
+        1.376,
+        2.133,
+        2.329,
+        58.844,
+        58.844
+      ],
+      "hashes": {
+        "000.png": "3d5c521e12425c080f2b1a9cb664df3f3e470a7706823c40ce3de5a55d7ef949",
+        "001.png": "374dc293281b269d9a2ab8c2deeec4dadd2f8cd8b25c80cac5310936c74f858e",
+        "002.png": "1d566065e96b32f8c5910632e7d20513db145ddc9ecf9ffecd6cc43059267b8b",
+        "003.png": "18506d364c49a1511d4ab8ce3271b8ecb45704fa2b67b7976f6c0acb3c2633ac",
+        "004.png": "442aa43f63e6dc56f89c5bd950782087dc8ed69c86d0307b1386b8b05a18a02b",
+        "005.png": "6b9d6e370b863c3c58c0eab966f2d93377051c1a0dcb9491791b200702109217",
+        "006.png": "d02e47cc8ae1b222bcbd85b36e040a1b18f4234f381d0316faf930ed338cff90",
+        "007.png": "1e937c78b499027d74be317defd424b8480c9e81a58c5f92b49a29625e542161",
+        "008.png": "24d18f97a87dd1dc960c28dc5dc78b944496a5964f152fc6d634edd6ec846a87",
+        "009.png": "c7afc6b55feadb43bdba8a08f44da4ece967d3e213807b89667a4feb9d189d03",
+        "010.png": "c20389f95b35ce4d3f7a21bac39039acdfa55b1196e103ffc7f0faab4a58ab95",
+        "011.png": "a034cadabeea7aeac5e8f1842c82cecf5362ec093acb4f70ff51cf6a701d9b11",
+        "012.png": "c2e3676103cfa3cd094d53fd5b15b5666fba20cc41fc0f1e12808caca3d1ab03",
+        "013.png": "b837887f242047b0f81fd43b8ef5792e8a2df6fee264be1a247eb9a2a4903d27",
+        "014.png": "68be5c04c0f3d8b07a2afc18d09c4b311f361f56b0ed40166bb0a74953022961",
+        "015.png": "5eef3896f9a8317c83b5b7d3a09e27b08c919d630564601326f3ecae890e6cea",
+        "016.png": "c4a8c8e50eeef067c1314c0726978201f056f2ace3b109f3584075d18fd8c06a",
+        "017.png": "667f35f43b730d29bf9b071a07bdebe6fe8b4529db99016b908f3e3d68f78751",
+        "018.png": "2bf272061eabc3012ed511a24cd2c6fe3247502cb3e92492e3e26acb5a2f4dc3",
+        "019.png": "a5e16421f9321d50d401896e38c9b790c05d081d8e97938e8b867f898008ad90",
+        "020.png": "ce878cf6ec378236b4a7e8bb84fecbff9e605da23d7e4ee9d3ecb3431a06ae6d",
+        "021.png": "26c0def688ba386351903c14355f6c42896c62aea452929889847e82e76b1550",
+        "022.png": "d12df19803ffae5ac0b694a4b6ed6c4305d144b32082adfa172dd6a62690170c",
+        "023.png": "9019242bef40b3f1bab056b7c82e5ab5b76c4b5caf27299e40d60ebc1fad9793",
+        "024.png": "92bc744315a3ba1866edf136996d929a1a32c48f9cc81c08bac5675092777b82",
+        "025.png": "87741d1c8d9777945a6e41ccd65ba951b314e9e9fd1cf8acb36542099de828ec",
+        "026.png": "08e9bacace7061bf096021e9e5d859f98cbe73f18101805af808338f9fbbb5f9",
+        "027.png": "069d5c8d2935ac2876995f6984b02ae16270a6d79a856f170b8f2f1ead72f9ce",
+        "028.png": "48b11b5d3d0908e7c028e81e7ab7e7f9920d3c342f91ed0dfb5dd680b1b7c87b",
+        "029.png": "abcacc54f0792205f052af4ea41628502a07575e9c8a2fab5b0cc1fd9fe3e6bf",
+        "030.png": "0ed22e0d19924f9012beeb43ba27d3be47a5ab4cb233b906c40da6f821073644",
+        "031.png": "a32d00c62a23bdc186018ea1b8653170c08ccafc896042c53bd87149dc1c4211",
+        "032.png": "d0ad2c6b4104d847e5576635f44f3312060b80417aa2a5429aa0b4a4661fcf38",
+        "033.png": "d03027a20c0106c2badc62daa6d5c522c4ecc7327ba0523c9e0124b27ac79bc7",
+        "034.png": "80b4079f8b8b2c33d96f5961d60d6ca4f20900003cce2409037afc248fa21926",
+        "035.png": "e84275a2bbb930d9089f5f9029b2a08832924adb70d93dde7d8494b1f917532b",
+        "036.png": "d4c7372ae41fc190e27e400dd0558ebb9b1bee4a2f2d6facf74f3461467091f1",
+        "037.png": "56201897ffd4a4b74b770e3ca6a85d6f387a61bffc6c8a7c57905976b7454d82",
+        "038.png": "d0722720b1caa58eff8e12d92883a3648527e61018a8c136b0a9dcb500618d6e",
+        "039.png": "7394f6bf5549e53014d43f46e896a6f79ba2317c53b809d47379e6ff9d557521",
+        "040.png": "2fab6580afa3d00ed938af584d1ef39a84815957bc9f8cf69e6873ad812d2dbd",
+        "041.png": "3116a0cb61ef861821ab87c7cb886b83881cdf6033a04cbee0fd49498eef0386",
+        "042.png": "48da399cb4257b10eea8a3d4e07adab4748baf025ff817df341dc66495cc322c",
+        "043.png": "25244b0749bf66910fd9efc21fbaf8e60155035f88e8af80d0f143224241327d",
+        "044.png": "af6fbf25ba97d3e491b3ddcbd264bbcb86abe019856b584799f60ae5239adece",
+        "045.png": "9b751d6e0fb7faa52cf87a25009a1cfe19dc714fb149a8f95ebf7b917e30e64d",
+        "046.png": "abc840c6bf19d95eb216a980334de7cc4abd9c8929befb94c97ad131525feed7",
+        "047.png": "2687cf2d7ecba3950f17a3fd49f70510c2300d5c76f60ee8bd0c27867d2f86ac",
+        "048.png": "6546fb73a6afff8d735f18d11c846b3e4db419296b3c0ff2bd69709f56df9a81",
+        "049.png": "4c2ee0911aad757958019ec6ff8116d6c9b37f0515c99fb316a113886e63359c",
+        "050.png": "9308629b99cf7993ff1bac73ce5eb14ca119a2806492881b21772a763040de13",
+        "051.png": "0de0672a54e6f227f6e5e670064c84b42f18469520e777356114e195ce4643de",
+        "052.png": "f0c6dd6bb746da13d4c6a4a57945773a4a39155ee6b332e5f8571d0f412e5d1a",
+        "053.png": "55a7936b7b19d2face70ddab669184627f0dd523fe49e4591bfdaf3ccedea2fe",
+        "054.png": "71f5e7b1ed46bf847ad4b3b2db706daee4fa8e571a588a4f87dd58f40746c675",
+        "055.png": "a990e53eb9214d584d70673ad30ab1aacbfb8286590f9659bb1d3da3721ce09a",
+        "056.png": "3ef28b845bd38e0736c09a05239261ff6102be829693ace774723796cbef9b8e",
+        "057.png": "e064f4efff43d37cc931da3524f743e8deace44acf79a8412f31906292db3b33",
+        "058.png": "9354d41c9243808fb16398de22eabe38a18b2c80381ecf9128bd09acaedaa87a",
+        "059.png": "fcf08f57489a848d873a770d9201b692fe4c71fa693a4d0dffa2fe57668bde84",
+        "060.png": "1296baf711642badcac6b884b962d58151757ae1cbe4a882d180bddd483e0ff8",
+        "061.png": "19b186748bc20455a1f182b52ae26c6ec8fe330798c66343cb48117527126a16",
+        "062.png": "2384194a4b9242858797df29e02c7c712b99cbdbfe2a3bb87c43d0da39079827",
+        "063.png": "c649b76d221f8b114449198554f96f0c0d95610898742de831c47ca6ae0b866b",
+        "064.png": "8893fe56ebe08f300072119306ffb32212052bcbae5016b227533024942fc930",
+        "065.png": "70fdf9f7d410256cc130c8edb72898c70a99c505188ad74089d7c9b2f7246b41",
+        "066.png": "7dbcf1593f95b7fae908473da9263692afeb49fa8b67c628d78f7940ef7349e1",
+        "067.png": "981039f33fcc82ad34a5457a119aa70a21ec0c45d970b56bf857b77d7515bec9",
+        "068.png": "ab30a169dac568a153c1ecea3bc143dbd4372f5ad68df791a661ff7992752548",
+        "069.png": "01b9e85b871bfe28df611e34dcc6d77f3cca17bda6fd5987a2a82cfbb9bb1f5d",
+        "070.png": "1d49cfe696a049c2e00ba46dfeca1584bf9464e814ab9db074e2524c44bd8c49",
+        "071.png": "36b5fd365e8842c752319bedbd2269d1637418c598b8e94cb666f8ab4bb9c1b9",
+        "072.png": "5c2063c31ecb7bce39f1f359531a835fcf2f10b71ff0fdb5f62eca46c10cfb56",
+        "073.png": "5ffc2b5b76b3a1a75a79fb383c47e4a5845cdcaf765be017259adfd35dbb4fad",
+        "074.png": "c3f70b7b2b10bbc7702e630856c78874f7abdedfe46b274bf46292a28ef02b24",
+        "075.png": "a971f83b9a6f7557506284993c0d3e5433336af36be6ebb56f915da9bc2ac2b4",
+        "076.png": "d766383da75f5ed1e5bbf8680266df3674299d52383a3400a3f68b1952e803ad",
+        "077.png": "1e360c7a48830c179f0dc2b907da1a82203a36760a017da7f7ce98ec34c26e7b",
+        "078.png": "c6c07fc21ec2914195e1569924666b3cf728d7d6293e4164d7e0ffe173b29913",
+        "079.png": "cdd56901fcd19e03fbec27d51f64b23918fc95a06ea15a68f95120d2744a01de",
+        "080.png": "a61398c9efcac5e6f7ad132fddc1b44514e1791d9499bacd1b9655da25c522b1",
+        "081.png": "44055a1d57fc497a6979791692704bd90350a0b76f13e136f62c9e855653ee49",
+        "082.png": "ed08df3c71b45126eae02b5e14e9e06e3a1f69ebafc1fa164da2dd9ba099f6ac",
+        "083.png": "bdf65de1b5bc451ea143a1d0625d77f847eb496886890be9572e62c9da192416",
+        "084.png": "c3eca4c2d55b2b71ee7ab9f75b78fe9f6dabbbc0bda896f1616da3bf44884501",
+        "085.png": "312e9842420dfa125c4f30a0c3ea57bdcae674aa002e4e584eaf867b118517d3",
+        "086.png": "69d5f00f56b2ba50d282378df150e7c528b3509fd201c5effb53f51b3aee2845",
+        "087.png": "d752b5cd89c20546a6dfda2d15a1466119f44739f22135e0f578dc539330a47f",
+        "088.png": "fbe2d2d92b46ab9187ed992be3cc0cc87548d138ded26c91f93796956c4801ca",
+        "089.png": "7426adffc858fbb396d055d82a5c3b2b1d346c8032e7f387ee0f2df435604a90",
+        "engine.log": "07a06fd35c38609b975b07389d955ebab884de6e160db996ac6e687bf424695f",
+        "frame.png": "3d5c521e12425c080f2b1a9cb664df3f3e470a7706823c40ce3de5a55d7ef949",
+        "frames.csv": "b7f5703afa381e92c0d8ceb22b8fad87db7a0e079370004489e961c0a0c3b0bc",
+        "output.log": "82ef1d875ad7512d3bf7a60cfd660ce57e201de96200e8543dde77d5d7dd3941",
+        "run.json": "e2fbc98d45db51fa708585691db25d3773c2abf5bd5904e907e6fc284e54b3a8",
+        "warm.csv": "e2c2c2772d9c1edc1c8c3826a787c34174282bcf6039e85732d6cbb112aa0937"
+      }
+    }
+  ],
+  "import": {
+    "exit": 0,
+    "wall_s": 5.162,
+    "peak_working_set_bytes": 7618560,
+    "argv": [
+      "$OUT\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "$OUT\\project",
+      "--import"
+    ]
+  },
+  "export": {
+    "exit": 0,
+    "wall_s": 6.355,
+    "peak_working_set_bytes": 6729728,
+    "argv": [
+      "$OUT\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "$OUT\\project",
+      "--export-release",
+      "Windows",
+      "$OUT\\street.exe"
+    ]
+  },
+  "release": {
+    "street.exe": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562",
+    "street.pck": "6d51597b28f4e099e9833d4bdd00e1d92285ce71fc5f330fe30721628424c970"
+  }
+}
