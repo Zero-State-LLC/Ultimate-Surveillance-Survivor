@@ -36,3 +36,7 @@ Shell is sole input owner. `InputAdapter.sample -> Command`, `RunController.star
 ## Native bridge candidate
 
 Prefer offline Rust world cooker or pure geometry crate behind CLI before a GDExtension. Optional native simulation exposes same kernel seam with batched arrays and explicit ownership; no per-agent FFI call, no GPU readback every tick, no raw object lifetime crossing. Native failures are typed, detected at load; unsupported targets use qualified GDScript fallback or are declared unsupported. No dual live authority. Version ABI and dependencies, test unload/reload, error paths, desktop exports and target matrix.
+
+## Candidate binding
+
+[Ultimate candidate 001](candidate-001.md) fixes the initial wire, numeric, recipe and registration conventions. [ADR 0005](../docs/adr/0005-implementation.md) selects GDScript and defers the optional native bridge.
