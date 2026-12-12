@@ -1,0 +1,104 @@
+{
+  "archive": {
+    "art-manifest.json": "c1f51d3be68a0fd2a446006259059aff1102bbca6d1b2e0676d4d4f4994960f5",
+    "members": 2408,
+    "sha256": "9e7717eb8bd8fb9fb25e2b7a4dc976df67dd418cd25fe959f36170e9efee5e1c"
+  },
+  "art": {
+    "signal": {
+      "runtime": 8,
+      "sources": 3,
+      "textures": 18
+    },
+    "sprites": 1164
+  },
+  "audio": {
+    "contributing_inputs": 35,
+    "historical_hash_matches": 3,
+    "legacy": 56,
+    "masters": 16,
+    "procedural": [
+      "charge",
+      "fogPulse",
+      "introLens",
+      "pursuit",
+      "receiptMine",
+      "sutroBolt"
+    ],
+    "receipt_hashes_checked": 5,
+    "signal": 7,
+    "subset": 33
+  },
+  "catalog": {
+    "decisions": {
+      "adaptedAdmitted": 37,
+      "excluded": 164,
+      "originalAccepted": 1201,
+      "rejected": 298,
+      "sfCandidate": 2
+    },
+    "sha256": "d1c577493fee87f4b59d3fd19127f5fd461e6dcd39d5b46dd0e047ac1dbce262"
+  },
+  "game": {
+    "changed_first": 16,
+    "counts": {
+      ".jpg": 3,
+      ".png": 41,
+      ".ttf": 3,
+      ".wav": 63
+    },
+    "index_sha256": "1851232dd6189d1ede97a1d2ddd67bfcda66bdd8705a3e5886c62431126176d0",
+    "missing_first": 9
+  },
+  "glb": 15,
+  "masters": {
+    "SS-godot/sources/art/Market.blend": "c40613c4f08b5345b8bea5720418d2a0f655481d8ac757d18e01a023921cff03",
+    "SS-godot/sources/art/Signal-Districts.blend": "398b3a76b1440c06e789007ff6b8f12113be0c1499ace675680d725085415eb6",
+    "SS-godot/sources/art/Signal-camera.blend": "4575d47b6e24566c204cea91ee7504740dc0ecfb94059163e49ad21207dae4f4",
+    "SS-godot/sources/art/Signal-player.blend": "cf472c6bcf7e51538d347e35fdceaf97598756cd6f1a2916d899475388c5956b",
+    "SS-runtime/art/camera/camera_master.blend": "a64beb19000102731afccc115b7160fa39b7265607791e80d0196904dbe972e4",
+    "SS-runtime/art/enemies/algorithmicModerate/algorithmicModerate_master.blend": "f42101bf6476e6a8dd1d835b715a809e39a04edbf994c98d756a94b4d4c8f83e",
+    "SS-runtime/art/enemies/autonomousInformant/autonomousInformant_master.blend": "86003ee9eb5ec764974d22b7c176e2015b69a5e4aebdb57ea90d8599efc8bd4f",
+    "SS-runtime/art/enemies/cableCarCorrelator/cableCarCorrelator_master.blend": "7a8207e0a592d0de1430116cf41a1790a8e8a776746ff245a6af3e889b4ff2e0",
+    "SS-runtime/art/enemies/fogAnalyticsCloud/fogAnalyticsCloud_master.blend": "8a86f6cbad92c9d56a274881a98a2af9ab1ba992be73c0d7ef0ab1c7e89ac160",
+    "SS-runtime/art/enemies/improperSearchDaemon/improperSearchDaemon_master.blend": "474af9f75bd114680cb8049db9a3e22629ab2293695280d2981dedf750305030",
+    "SS-runtime/art/enemies/sutroSignalWitch/sutroSignalWitch_master.blend": "000ab247e152826ce3cfd8dfc8c886f095632be6e880d1ac91678afe72e43bed",
+    "SS-runtime/art/enemies/victorianVendor/victorianVendor_master.blend": "bb2b98c1d65412c4a2d2f86742e37e2ee02be9b8cac8ef8d55c0f1b745365a33",
+    "SS-runtime/art/player/player_master.blend": "1a3e2477f8af346e75ee2a42ed1f1ada824660ae7e2c00fc9b82abdcd53169b4"
+  },
+  "optional_fonts": {
+    "Barlow-SemiBold.ttf": [
+      "Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)",
+      "Version 1.408",
+      "86577cb32f8abe3673db53ca0f4221e6856751a4f6730c867e00f720f8bb1fc5",
+      "barlow-OFL.txt",
+      "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+    ],
+    "BarlowCondensed-Bold.ttf": [
+      "Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)",
+      "Version 1.408",
+      "e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65",
+      "barlowcondensed-OFL.txt",
+      "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+    ],
+    "IBMPlexMono-SemiBold.ttf": [
+      "Copyright 2017 IBM Corp. All rights reserved.",
+      "Version 2.3",
+      "d3c38e55c78f5b0f28009fddba4834ec503278936a5986032424c9bd2d23aa46",
+      "ibmplexmono-OFL.txt",
+      "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d"
+    ]
+  },
+  "pins": {
+    "evidence/edition-assets.json": "6becad811d4bd441299eb7797e151bf0541c6b17841429acc7ee66e09dea56a1",
+    "licenses/Godot-AUTHORS.md": "6ca51d335b9de108ea53c5621e820c187d98c6faf92e14c8413ddb946b5e56cf",
+    "licenses/Godot-COPYRIGHT.txt": "cb1980c88089573bcacd7221d777c689bb8bbd778799f24c27fca0fe5f774d6d",
+    "licenses/Godot-LICENSE.txt": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80",
+    "sources/art/Signal-provenance.json": "cad8026e2b78c0f60dee37fe7f159311c63fa8a54cdb804ba1da2a5c08803f3f",
+    "sources/art/inputs.json": "7932ef345208db67e4558637545d9d5bb52b2cca24a240a737aaccf170a6c653",
+    "sources/sound/accepted/catalog.json": "a3055a9e833185e03af6241c438566b3cbf325061a4a839c3d988625505d70e8",
+    "sources/sound/cue-map.json": "1ccbb68e7740f52804e44c6b0c62acc9f6a35e57184bf1e6930fe3e0bb4a70d2",
+    "sources/sound/signal-edits.json": "166f48d9bff11aae7f2aa066bf6eab117de4c20189ec289e330175b2d3cefef8"
+  },
+  "registered_solids": 14
+}
