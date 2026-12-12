@@ -25,7 +25,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("large", "impact", "spatial"):
+    for script in ("large", "impact", "spatial", "daemon_view", "tour"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -77,6 +77,14 @@ def exercise_encounter(build, pack, linux_pack):
             ("status", "tests/access/status.gd", "PASS enlarged markers"),
             ("interruption", "tests/access/interrupt.gd", "PASS interrupted forecasts"),
             ("access", "tests/access/check.gd", "PASS settings"),
+            ("retire", "tests/access/retire.gd", "PASS caption retirement"),
+            ("spacing", "tests/access/spacing.gd", "PASS guidance spacing"),
+            ("daemon-view", "tests/daemon/view.gd", "PASS Daemon presentation"),
+            ("daemon-ties", "tests/daemon/ties.gd", "DAEMON_TIES_OK"),
+            ("daemon-late", "tests/daemon/late.gd", "PASS late ricochet"),
+            ("daemon-optional", "tests/daemon/optional.gd", "PASS four Court routes"),
+            ("daemon-model", "tests/daemon/model.gd", "DAEMON_MODEL_OK"),
+            ("daemon-run", "tests/daemon/run.gd", "PASS daemon "),
             ("contract-route", "tests/contracts/route.gd", "PASS contract route"),
             ("contract-hud", "tests/contracts/hud.gd", "PASS contract HUD"),
             ("contract-controls", "tests/contracts/menu.gd", "PASS contract controls"),

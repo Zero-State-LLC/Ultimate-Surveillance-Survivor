@@ -8,6 +8,8 @@ const Director := preload("res://director.gd")
 const Roles := preload("res://roles.gd")
 const Choices := preload("res://choices.gd")
 const Contracts := preload("res://contracts.gd")
+const Tribunal := preload("res://tribunal.gd")
+var _boss: Tribunal
 var _contracts: Contracts
 var _choices: Choices
 var _director: Director
@@ -63,9 +65,9 @@ func digest() -> String:
 	return JSON.stringify(_state).sha256_text()
 
 
-func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false) -> Dictionary:
+func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false, daemon := false) -> Dictionary:
 	if typeof(identity) != TYPE_DICTIONARY or identity.get("mode") != "standard" \
-			or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
+			or (daemon and not objectives) or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
 			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse")):
 		return {"ok":false, "error":"InvalidIdentity"}
 	var candidate: Movement = NetworkPractice.new() if network else Movement.new()
@@ -78,6 +80,7 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 	if goals and not goals.reset(recipe):
 		return {"ok":false,"error":"InvalidWorld"}
 	_contracts = goals
+	_boss = Tribunal.new(recipe,identity.difficulty) if daemon else null
 	_choices = Choices.new() if upgrades else null
 	_movement = candidate
 	_nodes = Nodes.new() if network else null
@@ -121,6 +124,11 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 		_state.study = "civic-contracts-001"
 		_state.contracts = _contracts.snapshot()
 		_state.checkpoint.queue = []
+	if daemon:
+		_state.study = "civic-daemon-001"
+		_arsenal.tribunal = _boss
+		_director.reserve_boss(_boss.relay.surface)
+		_state.director = _director.snapshot()
 	return {"ok":true, "snapshot":snapshot(), "events":[]}
 
 
@@ -145,6 +153,8 @@ func step(command: Variant, decision := "") -> Dictionary:
 				event.payload.surface = previous_surface
 				if "quickRecovery" in _state.build.perks:
 					_shorten(maxi(42,Movement.COOLDOWN-12))
+	if _boss and _state.contracts.core == "done":
+		_boss.begin(_state.tick,_state.player,_arsenal.live(),_director,events)
 	var action: bool = _nodes != null and command.interact and _nodes.in_range(_state.player)
 	if _director:
 		_director.coordinate(_state.tick,_state.player,_state.contact,_arsenal.live())
@@ -153,6 +163,8 @@ func step(command: Variant, decision := "") -> Dictionary:
 	if _roles:
 		var live := _arsenal.live()
 		_roles.step(_state.tick,_state.player,live,events)
+		if _boss:
+			_boss.resolve(_state.tick,_state.player,live,command,_roles,_director,events)
 		combat.dead = live.hp == 0
 		combat.hurt = live.lastDamage.get("tick",0) == _state.tick
 		fog = live.fogPulse
@@ -177,7 +189,10 @@ func step(command: Variant, decision := "") -> Dictionary:
 		build = _state.build.duplicate()
 		var active := _arsenal.live()
 		build.syncEligible = not active.sync and _state.tick >= active.grantReady
-	var sensing := _contact.step(_state.tick, _state.player, disabled, fog, build, events)
+	if _boss and _boss.facts:
+		_boss.flush(_state.tick,_state.player,_arsenal.live(),_roles,_director,events)
+	var release: bool = _boss != null and _boss.status == "defeated" and "daemon" not in _state.gates and not combat.dead
+	var sensing := _contact.step(_state.tick, _state.player, disabled, fog, build, events, release)
 	_state.contact = sensing.snapshot
 	if _nodes:
 		var integrity := {}
@@ -219,6 +234,10 @@ func step(command: Variant, decision := "") -> Dictionary:
 		_arsenal.sense(_state.player,_state.contact,events)
 	_pulse.settle(combat.focusGrant, _state.terminal != "", events)
 	_state.pulse = _pulse.snapshot()
+	if _boss and _state.contracts.core=="done":
+		_state.daemon = _boss.snapshot()
+		if _boss.warning:
+			_state.pulse.forecasts.append(_boss.warning.duplicate())
 	if _state.terminal != "":
 		_fact(events, "studyEnded", 10, {"result":_state.terminal})
 	# Preserve local order inside each phase. Keys must also be unique across modules.
@@ -262,6 +281,14 @@ func _progress(events: Array, decision: String):
 					(_movement as NetworkPractice).unlock("restore")
 					_state.gates = _movement.snapshot().gates
 				c.queue.append("optional")
+	if _boss and _boss.status == "defeated" and "daemon" not in _state.gates:
+		(_movement as NetworkPractice).unlock("daemon")
+		_state.gates = _movement.snapshot().gates
+		_roles._solids = _roles._solids.filter(func(wall): return wall.until != "daemon")
+		_arsenal._solids = _arsenal._solids.filter(func(wall): return wall.until != "daemon")
+		_fact(events,"courtUnlocked",9,{"exposure":700})
+		_state.checkpoint.clears += 1
+		c.queue.push_front("perk")
 	_offer_next(events)
 
 

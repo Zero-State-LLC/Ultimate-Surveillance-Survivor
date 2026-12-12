@@ -20,13 +20,16 @@ func workshop(seed: String, kit: String, difficulty: String) -> bool:
 func contracts(seed: String, kit: String, difficulty: String) -> bool:
 	return _start(seed,true,true,kit,difficulty,true,true)
 
-func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false) -> bool:
+func daemon(seed: String, kit: String, difficulty: String) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true,true)
+
+func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false, boss := false) -> bool:
 	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
 		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":"standard",
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false
-	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty), w.recipe, network,squads,upgrades,objectives)
+	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty), w.recipe, network,squads,upgrades,objectives,boss)
 	if not reply.ok:
 		return false
 	world = w

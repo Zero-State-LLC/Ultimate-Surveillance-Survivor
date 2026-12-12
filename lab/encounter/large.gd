@@ -114,7 +114,7 @@ func _network(state: Dictionary, text: Dictionary, pad: bool, muted: bool, capti
 	_line(970,54,text.get("checkpoint",text.summary),38,BLUE)
 	var action: String = text.action
 	var wait: int = state.nodes.ready - state.tick
-	if wait > 1:
+	if wait > 1 and not text.has("relay"):
 		action += "   •   %.1f s" % (ceilf(wait/6.0)/10.0)
 	_line(1024,56,action,40,MINT,0,1510)
 	_line(1024,56,"MUTED" if muted else ("X   Cycle" if pad else "Tab   Cycle"),38,BLUE,1510,410)

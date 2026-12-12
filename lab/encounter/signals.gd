@@ -147,7 +147,41 @@ func captions() -> Dictionary:
 			text.effect = "R3   Practice setup" if controller else "P   Practice setup"
 		var duration: int = net.get("suppressionTicks",Nodes.BASE_TICKS)
 		text.action = action.replace("Suppress","Suppress %d s" % (duration/60))
+	if state.get("daemon",{}):
+		_daemon(text,state.daemon)
 	return text
+
+const DISRUPT_TICKS := 30
+
+func _daemon(text: Dictionary, boss: Dictionary):
+	match boss.status:
+		"waiting":
+			text.checkpoint = "Approach the Improper Search Daemon within %d m" % Info.ENTRY_METRES
+		"defeated":
+			if state.tick < state.pulse.get("protectedUntil",0):
+				text.checkpoint = "Court unlocked   •   Protected %.1f s" % (ceilf((state.pulse.protectedUntil-state.tick)/6.0)/10.0)
+				return
+			text.checkpoint = "Daemon defeated   •   Authority Court unlocked"
+		"active":
+			text.target = "Daemon   •   Phase %d/3   •   %d/%d HP" % [boss.phase,boss.hp,boss.maxHp]
+			if state.tick < boss.transitionUntil:
+				text.checkpoint = "Phase %d in %.1f s   •   Damage blocked" % [
+					boss.phase+1,ceilf((boss.transitionUntil-state.tick)/6.0)/10.0]
+			elif state.tick < boss.vulnerableUntil:
+				text.checkpoint = "Vulnerable   •   %.1f s left" % (ceilf((boss.vulnerableUntil-state.tick)/6.0)/10.0)
+			elif boss.relayOpen:
+				text.checkpoint = "Relay open   •   Disrupt to expose the Daemon"
+			else:
+				text.checkpoint = "Auto-fire   •   Avoid the pulse rings"
+			if boss.relayOpen:
+				var offset := _point(state.player) - _point(boss.relay)
+				if state.player.surface == boss.relay.surface and Vector2(offset.x,offset.z).length() <= Contracts.RADIUS/256.0:
+					text.action = "Hold %s   •   Disrupt relay   %.1f s   •   %d%%" % [
+						"RB" if controller else "E",DISRUPT_TICKS/60.0,floori(100.0*boss.hold/DISRUPT_TICKS)]
+					text.relay = true
+				elif not selected:
+					text.action = "Move within %d m of the marked relay" % (Contracts.RADIUS/256)
+					text.relay = true
 
 func _point(node: Dictionary) -> Vector3:
 	return Vector3(node.x,node.y,node.z)/256.0
@@ -157,7 +191,11 @@ func marker(cam: Camera3D, node: Dictionary) -> Dictionary:
 	match node.status:
 		"destroyed": caption += "   DOWN"
 		"suppressed": caption += "   " + _timer(node)
-	return {"anchor":cam.unproject_position(_point(node)), "caption":caption}
+	var anchor := cam.unproject_position(_point(node))
+	var mark := {"anchor":anchor,"caption":caption}
+	if enlarged and _in_view(anchor):
+		mark.bounds = Info.node_panel(cam,state,anchor)
+	return mark
 
 const INK := Color("07131d")
 const PANEL := Color("07131df2")
@@ -177,10 +215,13 @@ func _label(center: Vector2, value: String, px: int, tint: Color):
 	var width := bold.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
 	draw_string(bold,center-Vector2(width/2,0),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
 
+func _in_view(at: Vector2) -> bool:
+	return (Info.LARGE_FIELD if enlarged else Rect2(32,205,1856,715)).has_point(at)
+
 func _mark(cam: Camera3D, node: Dictionary):
 	var mark := marker(cam,node)
 	var at: Vector2 = mark.anchor
-	if not Rect2(32,205,1856,715).has_point(at):
+	if not _in_view(at):
 		return
 	var tint := MINT if node.kind == "relay" else BLUE
 	if node.status == "destroyed":
@@ -190,7 +231,9 @@ func _mark(cam: Camera3D, node: Dictionary):
 	var locked: bool = state.nodes.targetId == node.id
 	var center := at + Vector2(0,62 if at.y < 265 else -62)
 	center.x = clampf(center.x,142,1778)
-	if locked:
+	if enlarged:
+		center = mark.bounds.get_center()
+	elif locked:
 		center.x += 160 if at.x >= 960 else -160
 	draw_line(at,center,INK,5,true)
 	draw_line(at,center,tint,2,true)
@@ -198,9 +241,7 @@ func _mark(cam: Camera3D, node: Dictionary):
 		draw_circle(at,18,INK)
 		draw_rect(Rect2(at-Vector2(8,8),Vector2(16,16)),tint,false,4)
 	if enlarged:
-		center.x = clampf(center.x,205,1715)
-		center.y = clampf(center.y,300,708)
-		draw_rect(Rect2(center-Vector2(190,35),Vector2(380,70)),PANEL)
+		draw_rect(mark.bounds,PANEL)
 		_label(center+Vector2(0,8),mark.caption,38,tint)
 	else:
 		draw_rect(Rect2(center-Vector2(103,24),Vector2(206,49)),PANEL)
@@ -218,40 +259,51 @@ func _mark(cam: Camera3D, node: Dictionary):
 		draw_polyline(arc,INK,5,true)
 		draw_polyline(arc,tint,2,true)
 
-func _world(cam: Camera3D):
+func nearest_guide(cam: Camera3D) -> Dictionary:
+	if state.has("contracts") or selected:
+		return {}
 	var best := INF
 	var goal := {}
 	var origin := _point(state.player)
 	for node in state.nodes.nodes:
 		var point := _point(node)
-		if node.surface == state.player.surface and not cam.is_position_behind(point):
-			_mark(cam,node)
-		if state.has("contracts") or selected or node.status != "active":
+		if node.status != "active":
 			continue
 		var distance := origin.distance_to(point)
 		if distance < best:
 			best = distance
 			goal = node
 	if not goal:
-		return
+		return {}
+	if not cam.is_position_behind(_point(goal)) and goal.surface == state.player.surface:
+		if _in_view(cam.unproject_position(_point(goal))):
+			return {}
+	if enlarged:
+		return Info.large_guide(cam,state,_point(goal),_name_of(goal))
 	var foot := cam.unproject_position(origin)
 	var direction := (cam.unproject_position(origin+origin.direction_to(_point(goal)))-foot).normalized()
 	var pin := foot + direction*minf(730/maxf(absf(direction.x),0.001),295/maxf(absf(direction.y),0.001))
-	if not cam.is_position_behind(_point(goal)) and goal.surface == state.player.surface:
-		if Rect2(32,205,1856,715).has_point(cam.unproject_position(_point(goal))):
-			return
+	return {"caption":"%s    %d m" % [_name_of(goal),ceili(best)],"direction":direction,"pin":pin}
+
+func _world(cam: Camera3D):
+	for node in state.nodes.nodes:
+		if node.surface == state.player.surface and not cam.is_position_behind(_point(node)):
+			_mark(cam,node)
+	var guide := nearest_guide(cam)
+	if not guide:
+		return
+	if enlarged:
+		Info.draw_guide(self,guide,bold,MINT)
+		return
+	var pin: Vector2 = guide.pin
+	var direction: Vector2 = guide.direction
 	var side := direction.orthogonal()
 	var tip := PackedVector2Array([pin+direction*19,pin-direction*10+side*15,pin-direction*10-side*15])
 	draw_colored_polygon(tip,MINT)
 	tip.append(tip[0])
 	draw_polyline(tip,INK,3,true)
-	if enlarged:
-		var center := Vector2(clampf(pin.x,244,1676),clampf(pin.y-72,305,690))
-		draw_rect(Rect2(center-Vector2(235,33),Vector2(470,66)),PANEL)
-		_label(center+Vector2(0,12),"%s   %d m" % [_name_of(goal),ceili(best)],40,MINT)
-		return
 	draw_rect(Rect2(pin-Vector2(111,66),Vector2(222,39)),PANEL)
-	_label(pin-Vector2(0,40),"%s    %d m" % [_name_of(goal),ceili(best)],20,MINT)
+	_label(pin-Vector2(0,40),guide.caption,20,MINT)
 
 func _draw():
 	if state.is_empty():
@@ -284,6 +336,6 @@ func _draw():
 	draw_rect(Rect2(440,958,1040,86),PANEL)
 	var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if controller else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
 	var wait_ticks: int = net.ready-state.tick
-	var cooldown := "     •     %.1f s" % (ceilf(wait_ticks/6.0)/10.0) if wait_ticks > 1 else ""
+	var cooldown := "     •     %.1f s" % (ceilf(wait_ticks/6.0)/10.0) if wait_ticks > 1 and not text.has("relay") else ""
 	_label(Vector2(960,992),text.action+cooldown,23,MINT)
 	_label(Vector2(960,1027),hints,20,WHITE)

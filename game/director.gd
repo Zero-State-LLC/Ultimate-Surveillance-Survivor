@@ -136,7 +136,9 @@ static func _distance(a: Dictionary, b: Dictionary) -> int:
 func _eligible(slot: Dictionary, p: Dictionary, s: Dictionary, wave := false) -> bool:
 	# The contract needs one free place even if all existing guards are on other pads.
 	var reserve := int(_state.get("reserveWave",false) and not wave)
-	if s.enemies.size() >= 160-reserve or p.surface != slot.surface or _distance(slot,p) < 64*U*U:
+	if _state.get("bossSlot","") == slot.surface:
+		reserve += 1
+	if s.enemies.size() >= 160-reserve-int(_state.has("bossSlot")) or p.surface != slot.surface or _distance(slot,p) < 64*U*U:
 		return false
 	var count := 0
 	for e in s.enemies:
@@ -227,6 +229,10 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 			_post(s,pending,pending.kind,tick)
 			if pending.has("wave"):
 				_engage(s.enemies.back(),p,tick)
+			elif pending.has("summoned"):
+				_state.summons -= 1
+				s.enemies.back().summoned = true
+				_accept(s.enemies.back(),p,tick,tick)
 			else:
 				budget.tokens -= pending.cost
 				budget.next = _draw()
@@ -242,6 +248,17 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 			_warn_wave(tick,p,s,events)
 		return
 	if not pad or _state.pending or tick < maxi(_state.ready,_state.respiteUntil):
+		return
+	if _state.has("arena") and p.surface == _state.arena:
+		if not _state.summons or tick < budget.ready or s.enemies.filter(func(e): return e.get("summoned",false)).size() >= 6:
+			return
+		for slot in pad.arrivals:
+			if _eligible(slot,p,s):
+				_state.pending = slot.duplicate()
+				_state.pending.merge({"kind":"autonomousInformant","dueTick":tick+slot.warningTicks,
+					"cost":0,"summoned":true},true)
+				_emit(events,tick,"arrivalWarning",_state.pending)
+				return
 		return
 	var cost: int = PROFILES[budget.next].cost
 	if tick < budget.ready or cost > budget.tokens:
@@ -300,6 +317,12 @@ func coordinate(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary):
 				_report(pad.id,packet)
 	for e in s.enemies:
 		var pad: Dictionary = _pads[e.surface]
+		if e.role == "boss":
+			if p.surface == e.surface and tick >= e.disruptedUntil:
+				e.goalX = p.x
+				e.goalZ = p.z
+				_move(e,pad,false,s.enemies)
+			continue
 		if not e.lostAt or tick >= e.lostAt + 180:
 			if e.mode != "patrol":
 				e.goalX = e.x
@@ -361,6 +384,8 @@ func _move(e: Dictionary, pad: Dictionary, relay_live: bool, squad: Array):
 			goal.z = e.goalZ
 	elif e.aware:
 		stop = 9*U
+		if e.role == "boss":
+			stop = 3*U
 		if e.role in ["pursuer","interceptor"]:
 			stop = U
 		elif e.role == "scout":
@@ -377,7 +402,7 @@ func _move(e: Dictionary, pad: Dictionary, relay_live: bool, squad: Array):
 		return
 	if not visible(e,goal,_solids):
 		goal = _detour(e,goal)
-	var carry: int = e.carry + PROFILES[e.kind].speed
+	var carry: int = e.carry + (460 if e.role=="boss" else PROFILES[e.kind].speed)
 	e.carry = carry % 60
 	var stride: int = carry / 60
 	if e.get("yieldLeft",0)>0:
@@ -454,3 +479,33 @@ func _detour(e: Dictionary, goal: Dictionary) -> Dictionary:
 					shortest = length
 					best = first if e[axis] != lane else second
 	return best
+
+
+func reserve_boss(surface: String):
+	_state.bossSlot = surface
+
+func start_boss(surface: String,tick: int,events: Array):
+	_state.erase("bossSlot")
+	_state.arena = surface
+	_state.summons = 0
+	if _state.pending:
+		_emit(events,tick,"arrivalCancelled",_state.pending)
+		_state.pending = {}
+
+func summon(count: int):
+	_state.summons = mini(6,_state.summons+count)
+
+func end_boss(tick: int,live: Dictionary,events: Array):
+	if _state.pending:
+		_emit(events,tick,"arrivalCancelled",_state.pending)
+	_state.erase("arena")
+	_state.erase("summons")
+	var ids := []
+	for e in live.enemies.duplicate():
+		if e.get("summoned",false):
+			ids.append(e.id)
+			_emit(events,tick,"withdrawn",e,e.id)
+			live.enemies.erase(e)
+	live.forecasts = live.forecasts.filter(func(f): return f.sourceId not in ids)
+	_solids = _solids.filter(func(wall): return wall.until != "daemon")
+	respite(tick)

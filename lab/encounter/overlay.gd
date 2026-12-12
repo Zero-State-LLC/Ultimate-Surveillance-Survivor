@@ -35,7 +35,7 @@ var cursor := 0
 const NAMES := ["Civic Pulse","Chorus","Afterimage","Arc Loom"]
 const TYPES := {"interceptorDrone":"Drone","autonomousInformant":"Informant",
 	"fogAnalyticsCloud":"Fog","victorianVendor":"Vendor","relayWarden":"Warden",
-	"sutroSignalWitch":"Witch","cableCarCorrelator":"Cable Car"}
+	"sutroSignalWitch":"Witch","cableCarCorrelator":"Cable Car","improperSearchDaemon":"Daemon"}
 const TRAITS := ["Land three consecutive hits on one target for +5 damage.",
 	"Echo 4 damage to a nearby foe or fold it into the first hit.",
 	"Escape a live field or dodge 3 m to prime the next shot.",
@@ -126,7 +126,7 @@ func _meter(x: float, y: float, w: float, fraction: float, color: Color):
 	draw_rect(Rect2(x,y,w,8),LINE)
 	draw_rect(Rect2(x,y,w*clampf(fraction,0,1),8),color)
 
-func _point(fact: Dictionary) -> Vector3:
+static func _point(fact: Dictionary) -> Vector3:
 	return Vector3(fact.x,fact.y,fact.z)/256.0
 
 func _outline(points: PackedVector2Array, tint: Color, width: float):
@@ -151,13 +151,104 @@ func _fields(cam: Camera3D):
 		if sensor.contact:
 			draw_dashed_line(pos,cam.unproject_position(_point(state.player)),SUN,3,12)
 
-func _guide(cam: Camera3D, goal: Vector3, caption: String, tint: Color):
+# Reserve the worst-case HUD rows (warnings, side job, perks and captions).
+# Keep arrow and distance together, even when the destination is below the HUD.
+const LARGE_FIELD := Rect2(8,320,1904,426)
+
+static func _actor_anchor(foot: Vector2) -> Vector2:
+	var side := 1 if foot.x>=960 else -1
+	return Vector2(clampf(foot.x+side*245,192,1728),clampf(foot.y-24,295,750))
+
+static func _protected(cam: Camera3D, frame: Dictionary) -> Array[Rect2]:
+	var player := cam.unproject_position(_point(frame.player))
+	var zones: Array[Rect2] = [Rect2(player-Vector2(90,125),Vector2(180,195))]
+	for enemy in frame.pulse.enemies:
+		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
+			continue
+		var foot := cam.unproject_position(_point(enemy))
+		zones.append(Rect2(foot-Vector2(65,145),Vector2(130,200)))
+		zones.append(Rect2(_actor_anchor(foot)-Vector2(196,46),Vector2(392,78)))
+	for f in frame.pulse.forecasts:
+		if f.get("spent",false) or cam.is_position_behind(_point(f)):
+			continue
+		# Conservative projected envelope, including the advancing line's front.
+		var point := _point(f)
+		var area := Rect2(cam.unproject_position(point),Vector2.ZERO)
+		var start := Vector3(f.get("frontX",f.x),f.y,f.get("frontZ",f.z))/256.0
+		for end in [point,start]:
+			for x in [-1,1]:
+				for z in [-1,1]:
+					area = area.expand(cam.unproject_position(end+Vector3(x,0,z)*f.radius/256.0))
+		zones.append(area.grow(8))
+	return zones
+
+# Prefer the first clear position. When combat fills every candidate, retain
+# the information and minimize overlap instead of losing the guide entirely.
+static func _place(cam: Camera3D, frame: Dictionary, candidates: Array[Rect2]) -> Rect2:
+	var zones := _protected(cam,frame)
+	var best := INF
+	var panel := Rect2()
+	for candidate in candidates:
+		var overlap := 0.0
+		for zone in zones:
+			overlap += candidate.intersection(zone).get_area()
+		if overlap < best:
+			best = overlap
+			panel = candidate
+		if best == 0:
+			break
+	return panel
+
+static func node_panel(cam: Camera3D, frame: Dictionary, at: Vector2) -> Rect2:
+	# Leave the first and last rows for distance and inbound indicators.
+	var candidates: Array[Rect2] = []
+	var first := 1 if at.x>=960 else -1
+	for side in [first,-first]:
+		var x := clampf(at.x+side*295,205,1715)
+		for y in [clampf(at.y-62,445,625),445,535,625]:
+			candidates.append(Rect2(x-190,y-35,380,70))
+	# If both local positions overlap combat, try the outer margins.
+	for x in [15,1525]:
+		for y in [410,500,590]:
+			candidates.append(Rect2(x,y,380,70))
+	return _place(cam,frame,candidates)
+
+static func large_guide(cam: Camera3D, frame: Dictionary, goal: Vector3, caption: String, inbound := false) -> Dictionary:
+	var origin := _point(frame.player)
+	var center := cam.unproject_position(origin)
+	var direction := (cam.unproject_position(origin+origin.direction_to(goal))-center).normalized()
+	# The two margins leave the courier and central damage captions clear.
+	var first := 1440 if direction.x>=0 else 10
+	var candidates: Array[Rect2] = []
+	for x in [first,1450-first]:
+		candidates.append(Rect2(x,680 if inbound else 320,470,66))
+	if not inbound:
+		for x in [490,970]:
+			candidates.append(Rect2(x,320,470,66))
+	var panel := _place(cam,frame,candidates)
+	var text := "%s   %d m" % [caption,ceili(origin.distance_to(goal))]
+	return {"caption":text,"direction":direction,"bounds":panel,"pin":panel.position+Vector2(36,33)}
+
+static func draw_guide(canvas: Control, guide: Dictionary, font: Font, tint: Color):
+	var panel: Rect2 = guide.bounds
+	canvas.draw_rect(panel,SHADOW)
+	canvas.draw_string(font,panel.position+Vector2(64,46),guide.caption,HORIZONTAL_ALIGNMENT_CENTER,400,40,tint)
+	var pin: Vector2 = guide.pin
+	var direction: Vector2 = guide.direction
+	var side := direction.orthogonal()
+	canvas.draw_colored_polygon(PackedVector2Array([pin+direction*19,pin-direction*10+side*15,
+		pin-direction*10-side*15]),tint)
+
+func _guide(cam: Camera3D, goal: Vector3, caption: String, tint: Color, inbound := false):
 	var center := cam.unproject_position(_point(state.player))
 	var delta := goal-_point(state.player)
-	var direction := (cam.unproject_position(_point(state.player)+delta.normalized())-center).normalized()
 	var dist := delta.length()
 	if dist < 2.1:
 		return
+	if enlarged:
+		draw_guide(self,large_guide(cam,state,goal,caption,inbound),bold,tint)
+		return
+	var direction := (cam.unproject_position(_point(state.player)+delta.normalized())-center).normalized()
 	var reach := minf(777/maxf(0.001,absf(direction.x)),300/maxf(0.001,absf(direction.y)))
 	var pin := center + direction*reach
 	if not cam.is_position_behind(goal):
@@ -166,12 +257,6 @@ func _guide(cam: Camera3D, goal: Vector3, caption: String, tint: Color):
 	var arrow := PackedVector2Array([pin+direction*17,pin-direction*10+side*14,pin-direction*10-side*14])
 	draw_colored_polygon(arrow,tint)
 	_outline(arrow,tint,2)
-	if enlarged:
-		pin.x = clampf(pin.x,200,1720)
-		var y := clampf(pin.y-100,315 if state.has("contracts") else 270,690)
-		_panel(pin.x-195,y,390,64)
-		_label(pin.x-195,y+45,"%s   %d m" % [caption,ceili(dist)],38,tint,true,HORIZONTAL_ALIGNMENT_CENTER,390)
-		return
 	var label := pin-Vector2(88,70)
 	_panel(label.x,label.y,176,38)
 	_label(label.x,label.y+26,"%s   %d m" % [caption,ceili(dist)],19,tint,true,HORIZONTAL_ALIGNMENT_CENTER,176)
@@ -212,9 +297,20 @@ static func wave_guard(snapshot: Dictionary) -> Dictionary:
 			return enemy
 	return {}
 
+const ENTRY_METRES := 5
+
 func contract_goal() -> Dictionary:
 	var c: Dictionary = state.contracts
 	var goal: Dictionary = c.sideTarget if c.side and c.sideState == "active" else c.target
+	if goal.is_empty() and state.get("daemon",{}):
+		var boss: Dictionary = state.daemon
+		if boss.status == "active":
+			if not boss.relayOpen:
+				return {} if boss.relay.surface == state.player.surface else _ramp_to(boss.relay.surface)
+			goal = boss.relay.duplicate()
+			goal.kind = "relay"
+		else:
+			goal = boss.target
 	if goal.is_empty():
 		return {}
 	if goal.surface == state.player.surface:
@@ -258,10 +354,11 @@ func _contract_marker(cam: Camera3D):
 	var point := _point(goal)
 	if goal.kind == "wave" and point.distance_to(_point(state.player)) < 8:
 		return
-	if goal.kind not in ["ramp","wave"] and not cam.is_position_behind(point) and point.distance_to(_point(state.player)) < 20:
-		goal.radius = Contracts.RADIUS
+	if goal.kind not in ["ramp","wave","moderate"] and not cam.is_position_behind(point) and point.distance_to(_point(state.player)) < 20:
+		goal.radius = ENTRY_METRES*256 if goal.kind == "daemon" else Contracts.RADIUS
 		_outline(forecast_polygon(cam,goal),MINT,4)
-	_guide(cam,point,"RELAY" if goal.kind == "disrupt" else goal.kind.to_upper(),MINT)
+	var title: String = {"disrupt":"RELAY","moderate":"COURT"}.get(goal.kind,goal.kind.to_upper())
+	_guide(cam,point,title,MINT)
 
 func _objective(cam: Camera3D, remaining: int):
 	if state.traceTicks < Study.TRACE_TICKS:
@@ -299,7 +396,7 @@ func _combat(cam: Camera3D):
 		incoming.radius = 256
 		if not cam.is_position_behind(_point(incoming)):
 			_outline(forecast_polygon(cam,incoming),SUN,4)
-		_guide(cam,_point(incoming),"INBOUND",SUN)
+		_guide(cam,_point(incoming),"INBOUND",SUN,true)
 	var stack := 0
 	for f in state.pulse.forecasts:
 		if f.get("spent",false) or cam.is_position_behind(_point(f)):
@@ -329,8 +426,7 @@ func _combat(cam: Camera3D):
 		if enemy.get("disruptedUntil",0) > state.tick:
 			tint = MINT
 		if enlarged:
-			var side := 1 if foot.x>=960 else -1
-			var anchor := Vector2(clampf(foot.x+side*245,192,1728),clampf(foot.y-24,295,750))
+			var anchor := _actor_anchor(foot)
 			draw_line(foot,anchor,tint,2,true)
 			_panel(anchor.x-188,anchor.y-38,376,62)
 			_label(anchor.x-188,anchor.y-3,label,32,tint,true,HORIZONTAL_ALIGNMENT_CENTER,376)

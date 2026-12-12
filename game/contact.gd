@@ -149,7 +149,7 @@ func _finish_dodge(tick: int, id: String, build: Dictionary, events: Array):
 
 @warning_ignore("integer_division")
 func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0,
-		build: Dictionary = {}, facts: Array = []) -> Dictionary:
+		build: Dictionary = {}, facts: Array = [], release := false) -> Dictionary:
 	var events := []
 	var gain := 0
 	var lost := []
@@ -223,9 +223,12 @@ func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0,
 		delay = maxi(18,delay-12)
 	if _state.clearTicks > delay and exposure > _state.recoveryFloor:
 		exposure = maxi(_state.recoveryFloor, exposure - (4 if short_memory else 3))
+	if release:
+		exposure = 700
+		_state.clearTicks = 0
 	_state.exposure = mini(1000, exposure)
 	var next := _detection(_state.exposure)
-	if _state.detection != "lockdown" and next != _state.detection:
+	if (release or _state.detection != "lockdown") and next != _state.detection:
 		events.append({"phase":8, "tick":tick, "ordinal":events.size(), "eventType":"detectionChanged",
 			"primaryId":player.id, "secondaryId":player.id, "insertionSeq":events.size(),
 			"payload":{"from":_state.detection, "to":next, "exposure":_state.exposure}})

@@ -46,7 +46,7 @@ func _warn(tick: int, e: Dictionary, p: Dictionary, s: Dictionary, events: Array
 		while travel*travel*128*128 < _dist(e,p):
 			travel += 1
 		f.endTick += travel - 1
-	if f.shape == "ring":
+	if f.shape == "ring" and f.kind=="fogAnalyticsCloud":
 		f.innerRadius = 128
 		var span := maxi(256, maxi(absi(p.x-e.x), absi(p.z-e.z)))
 		f.x -= (p.x-e.x)*256/span
@@ -64,6 +64,9 @@ func _warn(tick: int, e: Dictionary, p: Dictionary, s: Dictionary, events: Array
 
 
 func _hit(tick: int, f: Dictionary, s: Dictionary, events: Array):
+	if tick < s.get("protectedUntil",0):
+		_emit(events,tick,5,"guarded",f)
+		return
 	if tick < s.get("guardedUntil",0):
 		s.guardedUntil = 0
 		_emit(events,tick,5,"guarded",f)
@@ -73,7 +76,7 @@ func _hit(tick: int, f: Dictionary, s: Dictionary, events: Array):
 	s.lastDamage = {"sourceId":f.sourceId, "tick":tick, "amount":amount,
 		"kind":f.kind, "attempted":f.damage, "id":f.id}
 	_emit(events,tick,5,"damage",s.lastDamage)
-	if f.shape == "ring":
+	if f.shape == "ring" and f.kind=="fogAnalyticsCloud":
 		s.fogPulse += 20
 		_emit(events,tick,5,"fogPulse",{"sourceId":f.sourceId, "id":f.id, "amount":20})
 
@@ -126,6 +129,8 @@ func step(tick: int, p: Dictionary, s: Dictionary, events: Array) -> void:
 	var live := {}
 	for e in s.enemies:
 		live[e.id] = e
+		if e.get("role","") == "boss":
+			continue
 		if not e.aware or tick < e.ready or tick < e.disruptedUntil:
 			continue
 		var reach: int = PROFILES[e.kind].get("reach",4096)

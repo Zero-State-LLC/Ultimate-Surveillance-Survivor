@@ -11,6 +11,8 @@ var _counter_feat := ""
 var _cadence := CADENCE
 
 
+var tribunal: RefCounted
+
 func apply_build(build: Dictionary):
 	_cadence = 26 if _s.loadout == "afterimage" else CADENCE
 	if "kineticCadence" in build.perks:
@@ -127,6 +129,10 @@ func _hit_enemy(shot: Dictionary, enemy: Dictionary, damage: int, events: Array,
 		damage += bonus
 		_emit(events,5,"markedSpent",PLAYER,enemy.id,{"id":shot.id})
 	var amount := mini(enemy.hp, damage)
+	if enemy.kind == "improperSearchDaemon":
+		var base := damage
+		damage = tribunal.model.damage_at(_s.tick,base)
+		amount = tribunal.hit(_s.tick,base)
 	enemy.hp -= amount
 	var payload := {"amount":amount, "attempted":damage, "kind":_s.loadout, "focus":focus,
 		"id":shot.id, "sync":shot.sync, "secondary":shot.targetId != enemy.id}
@@ -136,12 +142,14 @@ func _hit_enemy(shot: Dictionary, enemy: Dictionary, damage: int, events: Array,
 		payload.originX = origin.x
 		payload.originZ = origin.z
 	_emit(events,5,"damage",PLAYER,enemy.id,payload)
-	if enemy.hp and payload.kind == "arcLoom":
+	if enemy.hp and amount and payload.kind == "arcLoom":
 		enemy.disruptedUntil = maxi(enemy.disruptedUntil, _s.tick + 60)
 		_emit(events,5,"disrupted",PLAYER,enemy.id,{"id":shot.id, "until":enemy.disruptedUntil})
 		if shot.sync and enemy.id != shot.targetId:
 			enemy.markedUntil = _s.tick + 180
 			_emit(events,5,"marked",PLAYER,enemy.id,{"id":shot.id, "until":enemy.markedUntil})
+	if not amount:
+		return false
 	if not enemy.hp:
 		_emit(events,5,"defeated",PLAYER,enemy.id)
 		_s.enemies.erase(enemy)
@@ -196,7 +204,10 @@ func _impact(shot: Dictionary, e: Dictionary, events: Array) -> bool:
 	# Determine lethality before reservation. A missing echo cannot cause
 	# the very kill that would have reserved its recipient.
 	var bounce := {}
-	if _closed_circuit or damage + _marked_bonus(e) >= e.hp:
+	var projected := damage + _marked_bonus(e)
+	if e.kind == "improperSearchDaemon":
+		projected = tribunal.model.damage_at(_s.tick,projected)
+	if _closed_circuit or projected >= e.hp:
 		bounce = _bounce(e)
 		if bounce:
 			recipients.erase(bounce)

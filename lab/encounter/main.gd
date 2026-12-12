@@ -103,7 +103,7 @@ func reset() -> bool:
 	cursor = 0
 	var admitted := false
 	if contracts:
-		admitted = course.contracts(SEED,KITS[kit],LEVELS[difficulty])
+		admitted = course.daemon(SEED,KITS[kit],LEVELS[difficulty])
 	elif workshop:
 		admitted = course.workshop(SEED,KITS[kit],LEVELS[difficulty])
 	elif patrol:
@@ -141,6 +141,8 @@ func _show_state():
 			model.rotation.y = atan2(dx,dz)
 			if not reduced and enemy.kind in ["fogAnalyticsCloud","interceptorDrone"]:
 				model.position.y += 0.13 * sin(course.clock()*0.07 + int(enemy.id))
+		if enemy.kind == "improperSearchDaemon":
+			model.present(course.state,reduced)
 		model.visible = enemy.hp > 0
 	impact.present(course.state,vendors,reduced,reduced)
 	info.reduced = reduced
@@ -539,6 +541,25 @@ func _cards(folder: String):
 	await _picture(folder,1401)
 	enlarged = true
 	await _picture(folder,1402)
+	enlarged = false
+	if not reset():
+		return
+	var tour := preload("res://tour.gd").new()
+	while course.clock() < 8460:
+		var before := course.state
+		if not tour.advance(course):
+			get_tree().quit(12)
+			return
+		if course.clock() < 7260:
+			continue
+		impact.consume(before,course.state,course.events)
+		info.consume(course.events,before)
+		if before.tick != course.clock() and course.clock() in [7330,7640,7740,8180,8460]:
+			await _picture(folder,course.clock())
+			print("DAEMON ",course.clock()," ",course.kernel.digest())
+	if "daemon" not in course.state.gates:
+		get_tree().quit(13)
+		return
 	close_lab()
 
 func _review(folder: String):
@@ -610,6 +631,10 @@ func _vendor() -> Node3D:
 
 # Distinct toy-scale enamel silhouettes. All dimensions in metres.
 func _actor(kind: String) -> Node3D:
+	if kind == "improperSearchDaemon":
+		var bell := preload("res://daemon_view.gd").new()
+		add_child(bell)
+		return bell
 	var body := Node3D.new()
 	add_child(body)
 	var ink := Color("182039")

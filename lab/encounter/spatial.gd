@@ -123,15 +123,16 @@ func shutdown():
 	reset()
 	_listener.clear_current()
 
-func _announce(tick: int, key: String, label: String, position: Vector3, priority: int, forecast := ""):
+func _announce(tick: int, key: String, label: String, position: Vector3, priority: int, forecast := "", camera := ""):
 	_play(key,position,priority)
 	var text := label + _direction(position-_listener.position)
-	_captions = _captions.filter(func(entry): return entry.text != text)
+	_captions = _captions.filter(func(entry): return entry.text != text and (not camera or entry.camera != camera))
 	# Newest wins ties. Never replace a warning with routine feedback.
 	var slot := 0
 	while slot < _captions.size() and priority < _captions[slot].priority:
 		slot += 1
-	_captions.insert(slot,{"text":text,"priority":priority,"until":tick+66,"forecast":forecast})
+	_captions.insert(slot,{"text":text,"priority":priority,"until":tick+66,
+		"label":label,"origin":position,"forecast":forecast,"camera":camera})
 	if _captions.size() > 2:
 		_captions.pop_back()
 
@@ -142,7 +143,14 @@ func present(before: Dictionary, state: Dictionary, events: Array):
 		if not forecast.get("spent",false):
 			active[forecast.id] = true
 	_captions = _captions.filter(func(entry):
+		# Checkpoint respite can clear the sole pending arrival without a cancellation event.
+		if entry.label == "ARRIVAL" and state.has("director") and not state.director.pending:
+			return false
 		return state.tick < entry.until and (not entry.forecast or active.has(entry.forecast)))
+	# Active warnings follow the listener. Past impacts retain the bearing at hit time.
+	for entry in _captions:
+		if entry.forecast or entry.camera or entry.label == "ARRIVAL":
+			entry.text = entry.label + _direction(entry.origin-_listener.position)
 	for event in events:
 		# Accepted batches are ordered. A choice may append to the same tick.
 		if event.has("ordinal"):
@@ -157,7 +165,7 @@ func present(before: Dictionary, state: Dictionary, events: Array):
 				var origin := _source(before,state,event.primaryId)
 				_announce(state.tick,"warning",event.payload.get("shape","disk").to_upper(),origin,4,event.payload.get("id",""))
 			"cameraContact":
-				_announce(state.tick,"contact","CONTACT" if event.payload.contact else "LOST",_source(before,state,event.primaryId),3)
+				_announce(state.tick,"contact","CONTACT" if event.payload.contact else "LOST",_source(before,state,event.primaryId),3,"",event.primaryId)
 			"damage":
 				if event.secondaryId == state.player.id:
 					var source := _source(before,state,event.primaryId)
@@ -176,6 +184,8 @@ func present(before: Dictionary, state: Dictionary, events: Array):
 			"syncSpent":
 				_captions = _captions.filter(func(entry): return entry.text != "SYNC READY")
 				_announce(state.tick,"status","SYNC USED",_listener.position,2)
+			"arrivalCancelled","reinforcement":
+				_captions = _captions.filter(func(entry): return entry.label != "ARRIVAL")
 			"arrivalWarning":
 				_announce(state.tick,"warning","ARRIVAL",_point(event.payload),3)
 			"alertDelivered":
@@ -196,4 +206,6 @@ func present(before: Dictionary, state: Dictionary, events: Array):
 				elif NETWORK.has(kind):
 					_announce(state.tick,"alert",NETWORK[kind],_source(before,state,event.primaryId),2)
 				elif REWARD.has(kind):
+					if kind == "choicePicked":
+						_captions = _captions.filter(func(entry): return entry.text != "CHOOSE")
 					_announce(state.tick,"tag",REWARD[kind],_listener.position,2)
