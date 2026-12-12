@@ -2,6 +2,10 @@
 
 Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbook.md), specs, source pins, [Wayfinder decisions](wayfinder/MAP.md) and [candidate 001](contracts/candidate-001.md). Execute the complete private project goal. Daniel delegated design and architecture choices. Upgrade all mechanics under the versioned contracts and pursue the Earth Online visual benchmark through real-time Godot 3D.
 
+## Residential trace
+
+Read the [current study and evidence](docs/residential-trace.md) for #14 and #16, including the corrected settlement and pack checks. Check the latest run of PR #35 and live assignments before taking a lane. The original movement course, title and district review remain separate.
+
 ## Resume the live project
 
 1. Use the [resume guide](docs/agents/resume.md). Verify the public origin `Zero-State-LLC/Ultimate-Surveillance-Survivor`, the clean integration tip and [draft PR #35](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/35). Publication is complete. Keep the historical comparison packs and unapproved media private. Skip the PowerShell bootstrap and leave main intact.

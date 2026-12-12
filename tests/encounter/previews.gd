@@ -1,0 +1,24 @@
+extends SceneTree
+## Small visual review copies for text-only CI clients. Preserve native PNGs separately.
+func _initialize():
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 1:
+		quit(1)
+		return
+	for frame in [0,20,82,150]:
+		var picture := Image.new()
+		var file := args[0].path_join("stop-%04d.png" % frame)
+		if picture.load(file) != OK or picture.get_size() != Vector2i(1920,1080):
+			printerr("FAIL missing 1080p frame ", frame)
+			quit(1)
+			return
+		picture.resize(960,540,Image.INTERPOLATE_BILINEAR)
+		var data := Marshalls.raw_to_base64(picture.save_jpg_to_buffer(0.78))
+		if data.is_empty():
+			quit(1)
+			return
+		print("::group::View ", frame)
+		for i in range(0, data.length(), 2000):
+			print("VIEW ", frame, " ", i, " ", data.substr(i,2000))
+		print("::endgroup::")
+	quit(0)

@@ -66,6 +66,7 @@ def exercise_encounter(build, pack, linux_pack):
             ("pulse", "tests/pulse/check_pulse.gd", "pulse failures=0"),
             ("trace", "tests/encounter/check.gd", "PASS encounter"),
             ("settlement", "tests/encounter/settlement.gd", "PASS settlement"),
+            ("registration", "tests/encounter/registration.gd", "PASS registration 100"),
             ("controls", "tests/relay/test_controls.gd", "PASS relay controls"),
             ("view", "lab/encounter/test_view.gd", "PASS encounter projection"),
         ]:

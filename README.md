@@ -20,6 +20,8 @@ Use the [Linux and Windows resume guide](docs/agents/resume.md) and [Codex instr
 
 ## Developer builds
 
+**[Play Civic Pulse](docs/residential-trace.md)** to try the isolated Residential trace. Take a signal from a Camera field, survive two Vendors and get home Hidden.
+
 **[Play Civic Relay](docs/civic-relay.md)** to try the current movement model on five connected districts. This opt-in engineering course has a separate profile, original sound cues and no historical game dependency. Hold the district expansion gate for human review.
 
 | Component | What works | What still needs evidence |
