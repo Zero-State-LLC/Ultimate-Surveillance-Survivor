@@ -12,6 +12,10 @@ Ultimate is a standalone evolution of Surveillance Survivor: Signal & Noise. Ret
 4. Use the canonical [task graph](plan.json), individual [implementation tickets](.scratch/ultimate/issues/), and [agent runbook](docs/agents/runbook.md). The local ticket tree is the bootstrap tracker; once published, GitHub Issues is the operational tracker and `plan.json` remains the initial dependency manifest.
 5. Run `python scripts/validate_plan.py` before publishing or implementation. Run `python scripts/bootstrap.py --dry-run` for the bootstrap plan. With authenticated `gh` and configured Git, `python scripts/bootstrap.py --publish` initializes and publishes the **new private repo** and issue graph. No existing SS repo is modified. Read [bootstrap instructions](docs/bootstrap.md).
 
+## Developer build
+
+See the [pinned oracle and isolated desktop shell](docs/u01-oracle-and-shell.md) for verification, export commands and the current scope. The private issue graph is live. Use the existing checkout for development and skip the original publication launcher.
+
 ## Scope in one sentence
 
 A complete offline desktop-first, controller-friendly top-down 3D run through a fictionalized seven-district San Francisco, featuring a living surveillance network, escalating enforcement, branching builds and objectives, multiple viable extraction paths, seeded daily and standard runs, and a measurable quality/performance floor. Mobile is a separate feasibility and admission track.
