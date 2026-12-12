@@ -1,0 +1,338 @@
+{
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "pins": {
+    "Godot_v4.7.2-stable_win64_console.exe": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643",
+    "Godot_v4.7.2-stable_win64.exe": "ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424",
+    "editor_data/export_templates/4.7.2.stable/windows_release_x86_64_console.exe": "52bdcae9068e8d23b840e5c63b0c1798ffe2cb66144e5c4bc7af11fb8c8600df",
+    "editor_data/export_templates/4.7.2.stable/windows_release_x86_64.exe": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562",
+    "editor_data/export_templates/4.7.2.stable/version.txt": "38885c88f75abbc797a1db7559719800279a00cfb9fa8b2e2868a7f6f84bad2e"
+  },
+  "rust_on_path": {
+    "cargo": false,
+    "rustc": false
+  },
+  "seed": 20261212,
+  "build_us": {
+    "256": 600,
+    "2713": 1491,
+    "100000": 49721
+  },
+  "processes": [
+    {
+      "name": "import",
+      "exit": 0,
+      "argv": [
+        "$OUT\\tools\\Godot_v4.7.2-stable_win64_console.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\import.log",
+        "--path",
+        "$OUT\\fixture",
+        "--import"
+      ],
+      "log_sha256": "9360944179ec1d645336321d7780b84657ba6c62f717599cd8f022bf553d9f42"
+    },
+    {
+      "name": "export",
+      "exit": 0,
+      "argv": [
+        "$OUT\\tools\\Godot_v4.7.2-stable_win64_console.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\export.log",
+        "--path",
+        "$OUT\\fixture",
+        "--export-release",
+        "Windows",
+        "$OUT\\bench.exe"
+      ],
+      "log_sha256": "23a0d6276c63b6ce9a2d8205f2a338ef3fba7add41d062e00e66405fc4c8785a"
+    },
+    {
+      "name": "source0",
+      "exit": 0,
+      "argv": [
+        "$OUT\\tools\\Godot_v4.7.2-stable_win64_console.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\source0.log",
+        "--path",
+        "$OUT\\fixture",
+        "--quit-after",
+        "20",
+        "--",
+        "$OUT\\source0.json",
+        "55568c3e4243911a176e87dbc5a08f2604b44a45799bce523430992cde4afa26",
+        "eff5020bcdff55f91fd2bda73cb28f529e9d31b08c2e0754df4c2b4822745513",
+        "a9fcf7567dece2fc508c9223bbb3abe08502096c7f51e1c3764c1cf2bedab9ae"
+      ],
+      "log_sha256": "b81a22b4dfa38a7e4c18c261a549da48848c62d68f1ff643af3782ee138c7306"
+    },
+    {
+      "name": "release0",
+      "exit": 0,
+      "argv": [
+        "$OUT\\bench.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\release0.log",
+        "--quit-after",
+        "20",
+        "--",
+        "$OUT\\release0.json",
+        "55568c3e4243911a176e87dbc5a08f2604b44a45799bce523430992cde4afa26",
+        "eff5020bcdff55f91fd2bda73cb28f529e9d31b08c2e0754df4c2b4822745513",
+        "a9fcf7567dece2fc508c9223bbb3abe08502096c7f51e1c3764c1cf2bedab9ae"
+      ],
+      "log_sha256": "b81a22b4dfa38a7e4c18c261a549da48848c62d68f1ff643af3782ee138c7306"
+    },
+    {
+      "name": "release1",
+      "exit": 0,
+      "argv": [
+        "$OUT\\bench.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\release1.log",
+        "--quit-after",
+        "20",
+        "--",
+        "$OUT\\release1.json",
+        "55568c3e4243911a176e87dbc5a08f2604b44a45799bce523430992cde4afa26",
+        "eff5020bcdff55f91fd2bda73cb28f529e9d31b08c2e0754df4c2b4822745513",
+        "a9fcf7567dece2fc508c9223bbb3abe08502096c7f51e1c3764c1cf2bedab9ae"
+      ],
+      "log_sha256": "b81a22b4dfa38a7e4c18c261a549da48848c62d68f1ff643af3782ee138c7306"
+    },
+    {
+      "name": "source1",
+      "exit": 0,
+      "argv": [
+        "$OUT\\tools\\Godot_v4.7.2-stable_win64_console.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\source1.log",
+        "--path",
+        "$OUT\\fixture",
+        "--quit-after",
+        "20",
+        "--",
+        "$OUT\\source1.json",
+        "55568c3e4243911a176e87dbc5a08f2604b44a45799bce523430992cde4afa26",
+        "eff5020bcdff55f91fd2bda73cb28f529e9d31b08c2e0754df4c2b4822745513",
+        "a9fcf7567dece2fc508c9223bbb3abe08502096c7f51e1c3764c1cf2bedab9ae"
+      ],
+      "log_sha256": "b81a22b4dfa38a7e4c18c261a549da48848c62d68f1ff643af3782ee138c7306"
+    },
+    {
+      "name": "source2",
+      "exit": 0,
+      "argv": [
+        "$OUT\\tools\\Godot_v4.7.2-stable_win64_console.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\source2.log",
+        "--path",
+        "$OUT\\fixture",
+        "--quit-after",
+        "20",
+        "--",
+        "$OUT\\source2.json",
+        "55568c3e4243911a176e87dbc5a08f2604b44a45799bce523430992cde4afa26",
+        "eff5020bcdff55f91fd2bda73cb28f529e9d31b08c2e0754df4c2b4822745513",
+        "a9fcf7567dece2fc508c9223bbb3abe08502096c7f51e1c3764c1cf2bedab9ae"
+      ],
+      "log_sha256": "b81a22b4dfa38a7e4c18c261a549da48848c62d68f1ff643af3782ee138c7306"
+    },
+    {
+      "name": "release2",
+      "exit": 0,
+      "argv": [
+        "$OUT\\bench.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\release2.log",
+        "--quit-after",
+        "20",
+        "--",
+        "$OUT\\release2.json",
+        "55568c3e4243911a176e87dbc5a08f2604b44a45799bce523430992cde4afa26",
+        "eff5020bcdff55f91fd2bda73cb28f529e9d31b08c2e0754df4c2b4822745513",
+        "a9fcf7567dece2fc508c9223bbb3abe08502096c7f51e1c3764c1cf2bedab9ae"
+      ],
+      "log_sha256": "b81a22b4dfa38a7e4c18c261a549da48848c62d68f1ff643af3782ee138c7306"
+    },
+    {
+      "name": "negative",
+      "exit": 9,
+      "argv": [
+        "$OUT\\bench.exe",
+        "--headless",
+        "--log-file",
+        "$OUT\\negative.log",
+        "--quit-after",
+        "20",
+        "--",
+        "$OUT\\bad.json",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "eff5020bcdff55f91fd2bda73cb28f529e9d31b08c2e0754df4c2b4822745513",
+        "a9fcf7567dece2fc508c9223bbb3abe08502096c7f51e1c3764c1cf2bedab9ae"
+      ],
+      "log_sha256": "d8428c979c52e848684cef1be173a76da579a3db16cb49e9556f946ccd13c6e0"
+    }
+  ],
+  "runs": [
+    {
+      "name": "source0",
+      "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "display": "headless",
+      "ram_bytes": 68340748288,
+      "revision": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "seed": 20261212,
+      "source": true
+    },
+    {
+      "name": "release0",
+      "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "display": "headless",
+      "ram_bytes": 68340748288,
+      "revision": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "seed": 20261212,
+      "source": false
+    },
+    {
+      "name": "release1",
+      "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "display": "headless",
+      "ram_bytes": 68340748288,
+      "revision": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "seed": 20261212,
+      "source": false
+    },
+    {
+      "name": "source1",
+      "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "display": "headless",
+      "ram_bytes": 68340748288,
+      "revision": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "seed": 20261212,
+      "source": true
+    },
+    {
+      "name": "source2",
+      "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "display": "headless",
+      "ram_bytes": 68340748288,
+      "revision": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "seed": 20261212,
+      "source": true
+    },
+    {
+      "name": "release2",
+      "cpu": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "display": "headless",
+      "ram_bytes": 68340748288,
+      "revision": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "seed": 20261212,
+      "source": false
+    }
+  ],
+  "stats": {
+    "source_256_build": [
+      61,
+      94,
+      117,
+      117
+    ],
+    "source_256_load": [
+      215,
+      502,
+      620,
+      620
+    ],
+    "source_2713_build": [
+      634,
+      840,
+      927,
+      927
+    ],
+    "source_2713_load": [
+      400,
+      699,
+      1023,
+      1023
+    ],
+    "source_100000_build": [
+      24786,
+      27016,
+      28906,
+      28906
+    ],
+    "source_100000_load": [
+      8035,
+      9207,
+      10145,
+      10145
+    ],
+    "release_256_build": [
+      47,
+      69,
+      142,
+      142
+    ],
+    "release_256_load": [
+      134,
+      225,
+      240,
+      240
+    ],
+    "release_2713_build": [
+      481,
+      551,
+      737,
+      737
+    ],
+    "release_2713_load": [
+      294,
+      441,
+      500,
+      500
+    ],
+    "release_100000_build": [
+      19419,
+      21945,
+      24634,
+      24634
+    ],
+    "release_100000_load": [
+      8086,
+      9968,
+      12174,
+      12174
+    ]
+  },
+  "units": "us",
+  "percentiles": [
+    "p50",
+    "p95",
+    "p99",
+    "max"
+  ],
+  "inputs_sha256": {
+    "100000.bin": "a9fcf7567dece2fc508c9223bbb3abe08502096c7f51e1c3764c1cf2bedab9ae",
+    "256.bin": "55568c3e4243911a176e87dbc5a08f2604b44a45799bce523430992cde4afa26",
+    "2713.bin": "eff5020bcdff55f91fd2bda73cb28f529e9d31b08c2e0754df4c2b4822745513",
+    "export_presets.cfg": "32b8ab8f6ead305fa1c91b2007643b961430422078cd8c1ba02a47c89b20f840",
+    "main.tscn": "6a65447b5adc4af7c07fb1f23265ca01f5d677a4038fc4eff546b14c70705720",
+    "probe.gd": "526fe151b041f68a8b2b5edd95278857b50289a49b4d20232cb767438865374b",
+    "probe.gd.uid": "09fbf031f11ff281e8f9e27d4f46d9a6c27992b5aa3d6236536caddf6c041c6d",
+    "project.godot": "ad02ae0afb5d74dacdb9aa4144ec34dfe5971b25b2d6c8ba6af83bc05a411798"
+  },
+  "runner_sha256": "e60277c5631a4c670478587069a53bd760fbbf6308de9e9ce20a123136be107f",
+  "release_sha256": {
+    "bench.exe": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562",
+    "bench.pck": "51e72bc797993e75fa80482d5aef20baef6eecb374b7afe07852b83fd9535739"
+  },
+  "timings_sha256": "b6a3d2212f38cd72540c34fca23430662872191bf4bf9dd9687c186e1c8d9103"
+}
