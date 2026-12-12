@@ -78,3 +78,5 @@ jobs:
         run: |
           python -B scripts/check_platforms.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/platforms"
           grep -F "Completed load for: 'res://main.tscn'" "$RUNNER_TEMP/platforms/linux-engine.log"
+      - name: Build and run the isolated Civic Relay course without any legacy pack
+        run: python -B scripts/verify_relay.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/relay"

@@ -20,13 +20,18 @@ Use the [Linux and Windows resume guide](docs/agents/resume.md) and [Codex instr
 
 ## Developer builds
 
+**[Play Civic Relay](docs/civic-relay.md)** to try the current movement model on five connected districts. This opt-in engineering course has a separate profile, original sound cues and no historical game dependency. Hold the district expansion gate for human review.
+
 | Component | What works | What still needs evidence |
 | --- | --- | --- |
 | [Historical reference and title](docs/u01-oracle-and-shell.md) | Reproduce 117 historical records and run the isolated Ultimate title | New rules and end-to-end gameplay |
 | [Residential Wedge](docs/u02-run.md) | Play one legacy seed on a 3D street using the private reference pack | Human review, physical controls and sustained timing |
-| [Seeded city compiler](docs/u03-recipe.md) | Compile and validate seven connected districts in three modes | Traversal and presentation on the new geometry |
+| [Seeded city compiler](docs/u03-recipe.md) | Compile and validate seven connected districts in three modes | Full gameplay integration |
+| [Movement](docs/u04-movement.md) | Sweep, slide and dodge across ramps, tested on 100 seeds per mode | Physical controller and combat integration |
+| [District views](docs/u15-districts.md) | Stream seven isolated studies and follow a courier through five | Independent visual scoring, sustained loads and expansion decision |
+| [Platform assessment](docs/u23-platforms.md) | Windows and Linux headless launch, unsigned macOS cross-export | Native graphical and mobile qualification |
 
-These components remain separate. The gameplay overhaul is in progress.
+The title, comparison and relay are separate executables. The gameplay overhaul is in progress.
 
 ## Scope in one sentence
 

@@ -6,6 +6,8 @@ Use the [kernel](../contracts/interfaces.md) and [candidate 001](../contracts/ca
 
 ## Runtime
 
+The opt-in [Civic Relay course](civic-relay.md) exercises this movement code on a fresh seeded city with the district presenter, keyboard and gamepad mapping, visual cues, sound and a five-stop timer. It remains outside the title project.
+
 [Movement](../game/movement.gd) owns the phase-three projection of the kernel. Call `WorldRecipe.compile(request)`, then `m.reset(Movement.identity_for(world), world.recipe)`. The convenience constructor defaults to civicPulse and normal difficulty. Reset independently validates the recipe and every identity field before replacing state. A rejected reset or step leaves the old state and digest intact. Snapshot data is detached. Rendering converts XYZ from Q8 to metres only at the presentation boundary. The existing title and historical replay lab stay separate.
 
 - Call `step(command)` once for the next accepted tick. All seven fields in the [command contract](../contracts/interfaces.md) are mandatory. The result carries `ok`, `snapshot` and `events`. Rejections carry `ok=false` plus InvalidWorld, InvalidIdentity or InvalidCommand. The traversal slice has no pending upgrades, so choiceId must be null. Interact and targetCycle are reserved for their owning phases.
