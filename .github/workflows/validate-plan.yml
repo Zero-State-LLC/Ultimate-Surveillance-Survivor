@@ -64,3 +64,5 @@ jobs:
         run: python -B scripts/verify_build.py shell --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/shell"
       - name: Compare all 300 seeded recipes in source and pack
         run: python -B tests/world/check.py "$RUNNER_TEMP/shell"
+      - name: Check Linux standalone startup and cross-export the unsigned desktop title
+        run: python -B scripts/check_platforms.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/platforms"
