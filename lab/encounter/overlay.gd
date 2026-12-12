@@ -1,0 +1,297 @@
+extends Control
+const Study := preload("res://encounter.gd")
+## Read-only projection. All world positions are kernel Q8, including field edges.
+func field_polygon(cam: Camera3D, rect: Dictionary, y: int) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for v in [Vector3(rect.x0,y,rect.z0), Vector3(rect.x1,y,rect.z0),
+			Vector3(rect.x1,y,rect.z1), Vector3(rect.x0,y,rect.z1)]:
+		points.append(cam.unproject_position(v / 256.0))
+	return points
+
+func forecast_polygon(cam: Camera3D, f: Dictionary) -> PackedVector2Array:
+	var ring := PackedVector2Array()
+	for i in 64:
+		var angle := TAU * i / 64.0
+		var edge: Vector3 = Vector3(f.x,f.y,f.z) + Vector3(cos(angle),0,sin(angle)) * f.radius
+		ring.append(cam.unproject_position(edge / 256.0))
+	return ring
+const SUN := Color("ffca51")
+const MINT := Color("72ffdc")
+const WHITE := Color("f0f6f5")
+const BLUE := Color("a0bcca")
+const SHADOW := Color("07131df0")
+const LINE := Color("33505c")
+const INK := Color("07131d")
+const ROSE := Color("ff627c")
+var state := {}
+var area := ""
+var stopped := false
+var silent := false
+var pad := false
+var impacts := {}
+var wounds := {}
+var bold := FontVariation.new()
+
+func _ready():
+	bold.base_font = ThemeDB.fallback_font
+	bold.variation_embolden = 0.7
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func set_view(snapshot: Dictionary, district: String, paused: bool, muted: bool, controller: bool):
+	state = snapshot
+	area = district
+	stopped = paused
+	silent = muted
+	pad = controller
+
+func _process(_dt):
+	queue_redraw()
+
+func clear_feedback():
+	impacts.clear()
+	wounds.clear()
+
+func consume(events: Array, before: Dictionary):
+	for event in events:
+		if event.eventType == "damage":
+			if event.secondaryId == before.player.id:
+				wounds[event.primaryId] = event
+			else:
+				# A defeated Vendor has already left the new snapshot.
+				for enemy in before.pulse.enemies:
+					if enemy.id == event.secondaryId:
+						impacts[enemy.id] = {"point":_point(enemy),"event":event}
+						break
+
+func hit_labels(cam: Camera3D) -> Array:
+	var labels := []
+	for impact in impacts.values():
+		var event: Dictionary = impact.event
+		var age: int = state.tick-event.tick
+		var head: Vector3 = impact.point+Vector3.UP*2.3
+		if age >= 0 and age < 18 and not cam.is_position_behind(head):
+			var prefix := "SYNC " if event.payload.sync else ""
+			labels.append({"anchor":cam.unproject_position(head),"age":age,
+				"text":prefix+"−%d" % event.payload.amount,"sync":event.payload.sync})
+	return labels
+
+func _label(x: float, y: float, value: String, size_px: int, color := WHITE, weight := false, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0):
+	draw_string(bold if weight else ThemeDB.fallback_font,Vector2(x,y),value,align,width,size_px,color)
+
+func _panel(x: float, y: float, w: float, h: float, col := SHADOW):
+	draw_colored_polygon(PackedVector2Array([Vector2(x,y),Vector2(x+w,y),Vector2(x+w,y+h-12),Vector2(x+w-12,y+h),Vector2(x,y+h)]),col)
+
+func _meter(x: float, y: float, w: float, fraction: float, color: Color):
+	draw_rect(Rect2(x,y,w,8),LINE)
+	draw_rect(Rect2(x,y,w*clampf(fraction,0,1),8),color)
+
+func _point(fact: Dictionary) -> Vector3:
+	return Vector3(fact.x,fact.y,fact.z)/256.0
+
+func _outline(points: PackedVector2Array, tint: Color, width: float):
+	var path := points.duplicate()
+	path.append(points[0])
+	draw_polyline(path,INK,width+3,true)
+	draw_polyline(path,tint,width,true)
+
+func _fields(cam: Camera3D):
+	for sensor in state.contact.cameras:
+		if sensor.surface != state.player.surface or sensor.field.is_empty():
+			continue
+		var tint := SUN if sensor.contact else Color("73d5ff")
+		for rect in sensor.field:
+			var polygon := field_polygon(cam,rect,sensor.y)
+			draw_colored_polygon(polygon,Color(tint,0.21))
+			_outline(polygon,tint,2)
+		var pos := cam.unproject_position(_point(sensor))
+		draw_circle(pos,21,INK)
+		draw_circle(pos,15,tint,false,3,true)
+		draw_circle(pos,7,tint)
+		if sensor.contact:
+			draw_dashed_line(pos,cam.unproject_position(_point(state.player)),SUN,3,12)
+
+func _guide(cam: Camera3D, goal: Vector3, caption: String, tint: Color):
+	var center := cam.unproject_position(_point(state.player))
+	var delta := goal-_point(state.player)
+	var direction := (cam.unproject_position(_point(state.player)+delta.normalized())-center).normalized()
+	var dist := delta.length()
+	if dist < 2.1:
+		return
+	var reach := minf(777/maxf(0.001,absf(direction.x)),300/maxf(0.001,absf(direction.y)))
+	var pin := center + direction*reach
+	if not cam.is_position_behind(goal):
+		pin = center+(cam.unproject_position(goal)-center).limit_length(reach)
+	var side := direction.orthogonal()
+	var arrow := PackedVector2Array([pin+direction*17,pin-direction*10+side*14,pin-direction*10-side*14])
+	draw_colored_polygon(arrow,tint)
+	_outline(arrow,tint,2)
+	var label := pin-Vector2(88,70)
+	_panel(label.x,label.y,176,38)
+	_label(label.x,label.y+26,"%s   %d m" % [caption,ceili(dist)],19,tint,true,HORIZONTAL_ALIGNMENT_CENTER,176)
+
+func _objective(cam: Camera3D, remaining: int):
+	if state.traceTicks < Study.TRACE_TICKS:
+		var distance := INF
+		var goal := Vector3.ZERO
+		for sensor in state.contact.cameras:
+			for r in sensor.field:
+				var center := Vector3((r.x0+r.x1)*0.5,sensor.y,(r.z0+r.z1)*0.5)/256.0
+				var d := center.distance_to(_point(state.player))
+				if d < distance:
+					distance = d
+					goal = center
+		if not state.traceTicks and distance < INF:
+			_guide(cam,goal,"SIGNAL",SUN)
+	elif remaining == 0:
+		var home := _point(state.home)
+		if home.distance_to(_point(state.player)) < 20:
+			var zone: Dictionary = state.home.duplicate()
+			zone.radius = Study.HOME_RADIUS
+			_outline(forecast_polygon(cam,zone),MINT,4)
+		_guide(cam,home,"HOME",MINT)
+	else:
+		for enemy in state.pulse.enemies:
+			if enemy.hp > 0 and _point(enemy).distance_to(_point(state.player)) > Study.Pulse.REACH / 256.0:
+				_guide(cam,_point(enemy),"VENDOR",ROSE)
+				break
+
+func _combat(cam: Camera3D):
+	var center := cam.unproject_position(_point(state.player))
+	var stack := 0
+	for f in state.pulse.forecasts:
+		if cam.is_position_behind(_point(f)):
+			continue
+		var ring := forecast_polygon(cam,f)
+		draw_colored_polygon(ring,Color(ROSE,0.26))
+		_outline(ring,ROSE,5)
+		var pos := cam.unproject_position(_point(f)) + Vector2(0,125+stack*45)
+		_panel(pos.x-152,pos.y,304,43)
+		var warning := "V %s    −%d HP    %.2f s" % [f.sourceId,f.damage,(f.hitTick-state.tick)/60.0]
+		_label(pos.x-152,pos.y+29,warning,21,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,304)
+		stack += 1
+	for enemy in state.pulse.enemies:
+		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
+			continue
+		var locked: bool = enemy.id == state.pulse.targetId
+		var tint := SUN if locked else ROSE
+		var foot := cam.unproject_position(_point(enemy))
+		var pos := cam.unproject_position(_point(enemy)+Vector3.UP*2.3)
+		if locked:
+			draw_arc(foot,37,0.25,PI-0.25,28,SUN,4,true)
+			draw_arc(foot,37,PI+0.25,TAU-0.25,28,SUN,4,true)
+		_panel(pos.x-58,pos.y-42,116,43)
+		_label(pos.x-58,pos.y-19,("◆ " if locked else "")+"V "+enemy.id,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,116)
+		_meter(pos.x-46,pos.y-13,92,float(enemy.hp)/enemy.maxHp,tint)
+	for hit in hit_labels(cam):
+		_label(hit.anchor.x-90,hit.anchor.y-52-hit.age,hit.text,26,SUN if hit.sync else MINT,true,HORIZONTAL_ALIGNMENT_CENTER,180)
+	for shot in state.pulse.projectiles:
+		if not cam.is_position_behind(_point(shot)):
+			var pos := cam.unproject_position(_point(shot))
+			var tint := SUN if shot.sync else MINT
+			draw_circle(pos,18,Color(tint,0.28))
+			draw_circle(pos,10,INK)
+			draw_circle(pos,8,tint)
+			draw_circle(pos,4,WHITE)
+	if state.player.invulnerableTicks:
+		draw_arc(center,49,0,TAU,48,MINT,4,true)
+	var row := 0
+	for hit in wounds.values():
+		if state.tick-hit.tick < 50:
+			if row == 0:
+				draw_rect(Rect2(Vector2.ZERO,size),ROSE,false,10)
+			var y := 876-row*54
+			_panel(745,y,430,52)
+			_label(745,y+34,"VENDOR %s    /    −%d HP" % [hit.primaryId,hit.payload.amount],24,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,430)
+			row += 1
+
+func _draw():
+	if state.is_empty():
+		return
+	var cam := get_viewport().get_camera_3d()
+	var p: Dictionary = state.pulse
+	var c: Dictionary = state.contact
+	var remaining: int = p.enemies.size()
+	if cam:
+		_fields(cam)
+		_objective(cam,remaining)
+		_combat(cam)
+	_panel(36,32,450,147)
+	draw_rect(Rect2(36,32,5,147),MINT)
+	_label(61,69,"C I V I C    P U L S E",21,MINT,true)
+	_label(345,69,"%d HP" % p.hp,25,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,113)
+	_meter(61,86,397,p.hp/100.0,MINT if p.hp>30 else ROSE)
+	_label(61,122,"FOCUS    %d" % p.focus,18,WHITE,true)
+	_label(212,122,"SYNC   READY" if p.sync else "SYNC   —",18,SUN if p.sync else BLUE,true)
+	_label(61,157,"TARGET    "+("Vendor "+p.targetId if p.targetId else "Searching"),20,WHITE,true)
+	_panel(1434,32,450,147)
+	var sensor := {}
+	for row in c.cameras:
+		if row.contact or sensor.is_empty() or (not sensor.contact and row.confidence > sensor.confidence):
+			sensor = row
+	var tint := SUN if sensor.contact else MINT
+	_label(1458,69,c.detection.to_upper(),24,ROSE if c.exposure >= Study.Contact.HUNTED else tint,true)
+	_label(1658,69,"EXPOSURE    %d" % c.exposure,19,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,200)
+	_meter(1458,86,400,c.exposure/1000.0,SUN)
+	draw_rect(Rect2(1818,82,3,16),ROSE)
+	var active: String = ("CAM "+sensor.id) if sensor.contact else ("LOST "+sensor.id if sensor.confidence else "CLEAR")
+	_label(1458,129,active,19,tint,true)
+	_label(1610,129,"CONFIDENCE    %d" % sensor.confidence,19,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,248)
+	_meter(1458,146,400,sensor.confidence/1000.0,tint)
+	_panel(617,32,686,116)
+	_label(617,71,"%s    /    SIGNAL  %d/%d    •    VENDORS  %d/2" % [area.to_upper(),state.traceTicks,Study.TRACE_TICKS,2-remaining],18,BLUE,true,HORIZONTAL_ALIGNMENT_CENTER,686)
+	var instruction := "Stay in a Camera field for half a second"
+	if state.traceTicks >= Study.TRACE_TICKS:
+		instruction = "Close in on the Vendors to auto-fire" if remaining else "Return home while Hidden"
+		if sensor.contact:
+			instruction = "Signal acquired   /   Leave the field"
+		elif not remaining and c.detection != "hidden":
+			instruction = "Stay clear until Hidden"
+	_label(617,118,instruction,26,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,686)
+	_panel(36,958,376,86)
+	var cooldown: int = state.player.cooldownTicks
+	_label(61,998,"»   DODGE",24,MINT,true)
+	var key := "A" if pad else "SPACE / RMB"
+	_label(230,998,"%.1f s" % (cooldown/60.0) if cooldown else key,21,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,153)
+	_meter(61,1016,322,1.0-float(cooldown)/Study.Movement.COOLDOWN,MINT)
+	_panel(536,966,848,70)
+	var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if pad else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
+	_label(536,1010,hints,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,848)
+	_panel(1510,958,374,86)
+	_label(1535,995,"AUDIO OFF" if silent else "CIVIC SEAM   /   STUDY",18,BLUE,true)
+	_label(1535,1026,"LOCKDOWN AT %d" % Study.Contact.LOCKDOWN,20,ROSE,true)
+	if stopped or state.terminal != "":
+		_result()
+
+func _result():
+	draw_rect(Rect2(Vector2.ZERO,size),Color("04152187"))
+	_panel(504,315,912,450)
+	var title := "Run paused"
+	var help := "Release movement before resuming."
+	var detail := "Keep moving to avoid red attack circles."
+	var tint := SUN
+	match state.terminal:
+		"clear":
+			title = "Signal delivered"
+			help = "Both Vendors defeated. You returned Hidden."
+			detail = "Time   %.2f seconds" % (state.tick/60.0)
+			tint = MINT
+		"death":
+			title = "Courier down"
+			var hit: Dictionary = state.pulse.lastDamage
+			help = "Vendor %s dealt the final %d damage." % [hit.sourceId,hit.amount]
+			detail = "Leave the red circle before the timer expires."
+			tint = ROSE
+		"lockdown":
+			title = "Lockdown"
+			help = "Exposure reached %d." % state.contact.exposure
+			detail = "Leave the field after half a second to recover."
+			tint = ROSE
+	draw_rect(Rect2(504,315,912,5),tint)
+	_label(560,388,"C I V I C    P U L S E",20,tint,true)
+	_label(560,475,title,58,WHITE,true)
+	_label(560,541,help,27,WHITE)
+	_label(560,589,detail,24,BLUE)
+	var actions := "Y   Retry      BACK   Sound      B   Quit" if pad else "R   Retry       M   Sound       Q   Quit"
+	if state.terminal == "":
+		actions = ("START   Resume      " if pad else "ESC   Resume      ")+actions
+	_label(560,705,actions,23,MINT,true)

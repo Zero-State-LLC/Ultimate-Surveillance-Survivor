@@ -100,7 +100,12 @@ def unpack_oracle(archive, project):
             extract(source, item, path)
 
 
-def admitted_game_files():
+STUDY_FILES = frozenset(name + ext for name in ("contact", "pulse", "encounter")
+                        for ext in (".gd", ".gd.uid"))
+
+
+def admitted_game_files(*, study=False):
+    """Validate the full tree. The title and legacy Relay omit study modules."""
     def require_local(path):
         meta = path.lstat()
         if (stat.S_ISLNK(meta.st_mode)
@@ -119,7 +124,8 @@ def admitted_game_files():
         if path.name not in pending or not path.is_file():
             raise ValueError(f"Unapproved game file: {path.name}")
         pending.remove(path.name)
-        approved.append(path)
+        if study or path.name not in STUDY_FILES:
+            approved.append(path)
     if pending:
         raise ValueError(f"Missing game files: {sorted(pending)}")
     return approved

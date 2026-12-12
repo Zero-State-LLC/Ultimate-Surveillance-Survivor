@@ -1,0 +1,140 @@
+"""Build and verify the opt-in Residential study with locked desktop templates."""
+import argparse
+import json
+from pathlib import Path
+import platform
+import re
+import shutil
+import sys
+import zipfile
+
+if __package__:
+    from . import verify_relay as relay
+else:
+    import verify_relay as relay
+
+vb = relay.vb
+ROOT = vb.ROOT
+
+
+def stage(game):
+    sources = relay.stage(game)
+    extra = [p for p in vb.admitted_game_files(study=True) if p.name in vb.STUDY_FILES]
+    for name in ("main.gd", "route.gd", "overlay.gd", "project.godot"):
+        # Keep the scene and its stable script UIDs. Only the study replaces the view.
+        del sources["lab/relay/" + name]
+        extra.append(ROOT / "lab/encounter" / name)
+    for path in extra:
+        if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
+            raise ValueError(f"Unexpected study input for {path.name}")
+        sources[path.relative_to(ROOT).as_posix()] = vb.digest(path)
+        shutil.copyfile(path, game / path.name)
+    return sources
+
+
+def evidence(task, marker, output):
+    lines = output.splitlines()
+    summary = [line for line in lines if line.startswith(marker)]
+    if len(summary) != 1 or "FAIL " in output:
+        raise ValueError(f"Missing {task} proof")
+    prefix = {"contact": "Replay", "pulse": "A12 seed 0 standard", "trace": "Trace"}.get(task)
+    if task == "settlement":
+        routes = [line for line in lines if line.startswith("Lockdown ")]
+        if len(routes) != 2 or not all(re.fullmatch(f"Lockdown {i} [a-f0-9]{{64}}", line)
+                                       for i, line in enumerate(routes, 480)):
+            raise ValueError("Incomplete terminal proof")
+        return summary + routes
+    if not prefix:
+        return summary
+    trials = [line for line in lines if line.startswith(prefix + " ")]
+    if len(trials) != 3:
+        raise ValueError(f"Incomplete {task} replay")
+    digest = trials[0].split()[-1]
+    if not re.fullmatch("[a-f0-9]{64}", digest) or trials != [f"{prefix} {i} {digest}" for i in range(3)]:
+        raise ValueError(f"Invalid or divergent {task} replay")
+    return summary + trials
+
+
+def exercise_encounter(build, pack, linux_pack):
+    if vb.digest(pack) != vb.digest(linux_pack):
+        raise ValueError("Encounter pack mismatch")
+    checks = {}
+    for label, args in (("source", ("--path", build.game)), ("windows", ("--main-pack", pack)),
+                        ("linux", ("--main-pack", linux_pack))):
+        for task, test, marker in [
+            ("contact", "tests/contact/check.gd", "Contact failures 0"),
+            ("pulse", "tests/pulse/check_pulse.gd", "pulse failures=0"),
+            ("trace", "tests/encounter/check.gd", "PASS encounter"),
+            ("settlement", "tests/encounter/settlement.gd", "PASS settlement"),
+            ("controls", "tests/relay/test_controls.gd", "PASS relay controls"),
+            ("view", "lab/encounter/test_view.gd", "PASS encounter projection"),
+        ]:
+            name = f"{label}-{task}"
+            log = build.out / f"{name}-engine.log"
+            output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
+                               "--script", ROOT / test, engine_log=log, timeout=60)
+            lines = evidence(task, marker, output)
+            if checks.get("source-" + task, lines) != lines:
+                raise ValueError(f"Missing or divergent {label} proof for {task}")
+            checks[name] = lines
+    return checks
+
+
+def build_encounter(cache, out):
+    host = {"win32": "windows", "linux": "linux"}.get(sys.platform)
+    if not host or platform.machine().lower() not in {"x86_64", "amd64"}:
+        raise ValueError("Requires a Windows or Linux x86_64 host")
+    if out.is_relative_to(cache) or out.is_relative_to(ROOT / "game") or out.is_relative_to(ROOT / "lab"):
+        raise ValueError("Keep the build outside input directories")
+    if out.exists():
+        raise ValueError("Choose a new build directory")
+    vb.inspect_interpreter()
+    engine = vb.ENGINE
+    for key in (host, "exports"):
+        vb.verify(cache / engine[key], engine["archives_sha512"][engine[key]])
+    out.mkdir(parents=True)
+    editor = vb.portable_engine(cache, out, host)
+    build = vb.Build(out, editor)
+    if build.run("version", editor, "--version").strip() != engine["version"]:
+        raise ValueError("Wrong Godot version")
+    templates = editor.parent / "editor_data/export_templates" / engine["templates"]
+    template = templates / "linux_release.x86_64"
+    with zipfile.ZipFile(cache / engine["exports"]) as z:
+        vb.extract(z, "templates/linux_release.x86_64", template)
+    if host == "linux":
+        template.chmod(0o700)
+    name = "CivicPulse"
+    sources = stage(build.game)
+    pack = build.export(name)
+    linux = out / "Linux" / (name + ".x86_64")
+    linux.parent.mkdir()
+    build.run("export-linux", editor, "--headless", "--path", build.game,
+              "--export-release", "Linux", linux, timeout=120)
+    vb.verify(linux, vb.digest(template))
+    other = linux.with_suffix(".pck")
+    checks = exercise_encounter(build, pack, other)
+    native = linux if host == "linux" else pack.with_suffix(".exe")
+    log = out / "standalone-engine.log"
+    build.run("standalone", native, "--headless", "--verbose", "--log-file", log,
+              "--quit-after", "25", timeout=45, engine_log=log)
+    native_log = log.read_text(encoding="utf8")
+    ready = "READY Civic Pulse "
+    if ready not in native_log or "Completed load for: 'res://main.tscn'" not in native_log:
+        raise ValueError("Native study scene did not load")
+    for rel, digest in sources.items():
+        vb.verify(ROOT / rel, digest)
+        if Path(rel).name != "export_presets.cfg":
+            vb.verify(build.game / Path(rel).name, digest)
+    report = dict(host=host, godot=engine["version"], sources=sources,
+                  driver=vb.digest(Path(__file__)), windows=vb.digest(pack), linux=vb.digest(other),
+                  native_binary=vb.digest(native), standalone_title=True, tests=checks)
+    (out / "encounter.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8", newline="\n")
+    print("PASS", name, "source, Windows PCK, Linux PCK and standalone", host, report["windows"], report["linux"])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", required=True, type=Path, help="Directory with the two locked archives")
+    parser.add_argument("--out", required=True, type=Path, help="Fresh staging directory")
+    args = parser.parse_args()
+    build_encounter(args.engine.resolve(), args.out.resolve())

@@ -1,0 +1,43 @@
+extends RefCounted
+## This developer challenge is an isolated encounter. No ranked run or save state.
+const Kernel := preload("res://encounter.gd")
+const Source := preload("res://world_source.gd")
+const World := preload("res://world_recipe.gd")
+var kernel := Kernel.new()
+var world: Dictionary
+var state: Dictionary
+var events := []
+
+func begin(seed: String) -> bool:
+	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
+		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":"standard",
+		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
+	if not w.ok:
+		return false
+	var reply := kernel.reset(Kernel.identity_for(w), w.recipe)
+	if not reply.ok:
+		return false
+	world = w
+	state = reply.snapshot
+	events.clear()
+	return true
+
+func clock() -> int:
+	return state.tick
+
+func complete() -> bool:
+	return state.terminal != ""
+
+func move(command: Dictionary) -> bool:
+	events = []
+	if complete() or (clock() == 0 and not (command.moveX or command.moveZ or command.dodge or command.targetCycle)):
+		return false
+	var input := command.duplicate()
+	input["tick"] = clock()+1
+	var reply := kernel.step(input)
+	if not reply.ok:
+		push_error("Encounter rejected input " + str(reply.error))
+		return false
+	state = reply.snapshot
+	events = reply.events
+	return true

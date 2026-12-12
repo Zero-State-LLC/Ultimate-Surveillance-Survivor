@@ -5,6 +5,10 @@
     "dll_sha256": "d8a06cc6ca3348925ea29e343e1c5c5895fe0bb433ff913e1cee44caf358aa6a"
   },
   "game_files": [
+    "contact.gd",
+    "contact.gd.uid",
+    "encounter.gd",
+    "encounter.gd.uid",
     "export_presets.cfg",
     "main.gd",
     "main.gd.uid",
@@ -14,6 +18,8 @@
     "movement_input.gd",
     "movement_input.gd.uid",
     "project.godot",
+    "pulse.gd",
+    "pulse.gd.uid",
     "traversal.gd",
     "traversal.gd.uid",
     "world_geometry.gd",

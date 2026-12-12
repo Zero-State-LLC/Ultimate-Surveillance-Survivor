@@ -105,3 +105,23 @@ jobs:
                   raise SystemExit("Relay pack differs across builds. Compare the member hashes above.")
           print("PASS relay cross-host pack", actual)
           PY
+      - name: Verify Residential trace source, desktop packs and native startup
+        run: python -B scripts/verify_encounter.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/trace"
+      - name: Capture the playable Residential trace with software Vulkan
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/cards"
+          timeout 180 xvfb-run -a -s "-screen 0 1920x1080x24" \
+            "$RUNNER_TEMP/trace/Linux/CivicPulse.x86_64" --audio-driver Dummy \
+            --rendering-driver vulkan -- --cards "$RUNNER_TEMP/cards"
+          for frame in 0000 0020 0082 0150; do
+            test -s "$RUNNER_TEMP/cards/stop-$frame.png"
+          done
+      - name: Retain engineering views and test receipt for inspection
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: residential-trace
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/cards/stop-*.png
+            ${{ runner.temp }}/trace/encounter.json
