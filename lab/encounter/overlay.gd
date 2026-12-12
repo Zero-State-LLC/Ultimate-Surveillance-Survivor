@@ -235,7 +235,8 @@ func _draw():
 	var remaining: int = p.enemies.size()
 	if cam:
 		_fields(cam)
-		_objective(cam,remaining)
+		if not state.has("nodes"):
+			_objective(cam,remaining)
 		_combat(cam)
 	_panel(36,32,450,147)
 	draw_rect(Rect2(36,32,5,147),MINT)
@@ -259,21 +260,25 @@ func _draw():
 	_label(1458,129,active,19,tint,true)
 	_label(1610,129,"CONFIDENCE    %d" % sensor.confidence,19,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,248)
 	_meter(1458,146,400,sensor.confidence/1000.0,tint)
-	_panel(617,32,686,116)
-	_label(617,71,"%s    /    SIGNAL  %d/%d    •    VENDORS  %d/2" % [area.to_upper(),state.traceTicks,Study.TRACE_TICKS,2-remaining],18,BLUE,true,HORIZONTAL_ALIGNMENT_CENTER,686)
-	var instruction := guidance(sensor.contact)
-	_label(617,118,instruction,26,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,686)
+	if not state.has("nodes"):
+		_panel(617,32,686,116)
+		_label(617,71,"%s    /    SIGNAL  %d/%d    •    VENDORS  %d/2" % [area.to_upper(),state.traceTicks,Study.TRACE_TICKS,2-remaining],18,BLUE,true,HORIZONTAL_ALIGNMENT_CENTER,686)
+		var instruction := guidance(sensor.contact)
+		_label(617,118,instruction,26,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,686)
 	_panel(36,958,376,86)
 	var cooldown: int = state.player.cooldownTicks
 	_label(61,998,"»   DODGE",24,MINT,true)
 	var key := "A" if pad else "SPACE / RMB"
 	_label(230,998,"%.1f s" % (ceilf(cooldown/6.0)/10.0) if cooldown else key,21,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,153)
 	_meter(61,1016,322,1.0-float(cooldown)/Study.Movement.COOLDOWN,MINT)
-	_panel(536,966,848,70)
-	var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if pad else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
-	_label(536,1010,hints,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,848)
+	if not state.has("nodes"):
+		_panel(536,966,848,70)
+		var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if pad else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
+		_label(536,1010,hints,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,848)
 	_panel(1510,958,374,86)
-	_label(1535,995,"AUDIO OFF" if silent else "CIVIC SEAM   /   STUDY",18,BLUE,true)
+	var mode_hint := "LB" if pad else "N"
+	mode_hint += "    Trace" if state.has("nodes") else "    Network"
+	_label(1535,995,mode_hint if state.tick == 0 else ("AUDIO OFF" if silent else "CIVIC SEAM   /   STUDY"),18,BLUE,true)
 	_label(1535,1026,"LOCKDOWN AT %d" % Study.Contact.LOCKDOWN,20,ROSE,true)
 	if stopped or state.terminal != "":
 		_result()
@@ -311,3 +316,4 @@ func _result():
 	if state.terminal == "":
 		actions = ("START   Resume      " if pad else "ESC   Resume      ")+actions
 	_label(560,705,actions,23,MINT,true)
+	_label(560,656,("LB" if pad else "N") + ("   Start Residential trace" if state.has("nodes") else "   Start network practice"),21,BLUE,true)

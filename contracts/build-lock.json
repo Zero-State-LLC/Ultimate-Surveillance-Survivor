@@ -5,6 +5,8 @@
     "dll_sha256": "d8a06cc6ca3348925ea29e343e1c5c5895fe0bb433ff913e1cee44caf358aa6a"
   },
   "game_files": [
+    "alerts.gd",
+    "alerts.gd.uid",
     "contact.gd",
     "contact.gd.uid",
     "encounter.gd",
@@ -17,6 +19,8 @@
     "movement.gd.uid",
     "movement_input.gd",
     "movement_input.gd.uid",
+    "nodes.gd",
+    "nodes.gd.uid",
     "project.godot",
     "pulse.gd",
     "pulse.gd.uid",

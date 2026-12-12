@@ -1,8 +1,11 @@
 extends RefCounted
 ## Fixed Camera contact for admitted Civic Seam 001 recipes.
 const U := preload("res://world_source.gd").TUNING.unit
+const CONFIDENCE_GAIN := 12
 const HUNTED := 700
 const LOCKDOWN := 900
+const Alerts := preload("res://alerts.gd")
+var _alerts: Alerts
 var _state := {}
 var _fields := {}
 
@@ -25,8 +28,11 @@ static func _field(socket: Dictionary, pad: Dictionary, mount: Dictionary) -> Ar
 	return field
 
 
-func reset(recipe: Dictionary) -> Dictionary:
+func reset(recipe: Dictionary, network := false) -> Dictionary:
 	_state = {"cameras":[], "exposure":0, "detection":"hidden", "clearTicks":0, "recoveryFloor":0}
+	_alerts = Alerts.new(recipe) if network else null
+	if network:
+		_state.alerts = _alerts.state
 	_fields.clear()
 	var by_id := {}
 	for row in recipe.surfaces + recipe.solids:
@@ -68,7 +74,7 @@ static func _detection(score: int) -> String:
 
 func step(tick: int, player: Dictionary, disabled: Dictionary) -> Dictionary:
 	var events := []
-	var direct := 0
+	var gain := 0
 	var lost := []
 	for camera in _state.cameras:
 		if camera.alive:
@@ -88,18 +94,23 @@ func step(tick: int, player: Dictionary, disabled: Dictionary) -> Dictionary:
 		if not camera.alive:
 			continue
 		if seen:
-			camera.confidence = mini(1000, camera.confidence + 12)
-			direct += 2
+			camera.confidence = mini(1000, camera.confidence + CONFIDENCE_GAIN)
+			gain += 2
 		else:
 			camera.confidence = maxi(0, camera.confidence - 6)
-	var exposure: int = _state.exposure + mini(24, direct)
+	if _alerts:
+		gain += _alerts.advance(tick, disabled, events)
+		for camera in _state.cameras:
+			if camera.contact:
+				_alerts.emit(tick, camera, player, CONFIDENCE_GAIN, events)
+	var exposure: int = _state.exposure + mini(24, gain)
 	for id in lost:
 		exposure += 150
 		_state.recoveryFloor = mini(500, _state.recoveryFloor + 50)
 		events.append({"phase":8, "tick":tick, "ordinal":events.size(), "eventType":"tamperSpike",
 			"primaryId":id, "secondaryId":player.id, "insertionSeq":events.size(),
 			"payload":{"amount":150}})
-	_state.clearTicks = 0 if direct or lost else _state.clearTicks + 1
+	_state.clearTicks = 0 if gain or lost else _state.clearTicks + 1
 	if _state.clearTicks > 60 and exposure > _state.recoveryFloor:
 		exposure = maxi(_state.recoveryFloor, exposure - 3)
 	_state.exposure = mini(1000, exposure)

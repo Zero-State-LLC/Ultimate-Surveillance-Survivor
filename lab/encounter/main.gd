@@ -22,13 +22,17 @@ var vendors := {}
 var quality := "performance"
 var gamepad := false
 var shooting := false
+var network := false
+var signals := preload("res://signals.gd").new()
 var _retry := false
+var _switch_mode := false
 var leaving := false
 
 func _ready():
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
 	shooting = args.has("--cards")
+	network = args.has("--network")
 	if args.has("--high"):
 		quality = "high"
 	add_child(city)
@@ -40,6 +44,10 @@ func _ready():
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	ui.add_child(info)
+	ui.add_child(signals)
+	signals.hide()
+	signals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	signals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not reset():
 		return
@@ -50,7 +58,9 @@ func _ready():
 	if shooting:
 		get_window().set_flag(Window.FLAG_NO_FOCUS,true)
 		set_physics_process(false)
-		_cards(args[args.find("--cards")+1])
+		network = false
+		if reset():
+			_cards(args[args.find("--cards")+1])
 
 func reset() -> bool:
 	generation += 1
@@ -63,7 +73,8 @@ func reset() -> bool:
 		model.free()
 	vendors.clear()
 	info.clear_feedback()
-	if not course.begin(SEED) or not city.reset(course.world.recipe, generation):
+	signals.hide()
+	if not course.begin(SEED,network) or not city.reset(course.world.recipe, generation):
 		push_error("Could not load encounter study")
 		get_tree().quit(1)
 		return false
@@ -83,6 +94,8 @@ func _show_state():
 		model.rotation.y = course.clock() * 0.012
 		model.visible = enemy.hp > 0
 	info.set_view(course.state, report.district, gate.paused, cues.muted, gamepad)
+	if network:
+		signals.present(course.state,course.events,gamepad,gate.paused)
 
 func _notification(what):
 	if not is_node_ready() or leaving:
@@ -98,6 +111,8 @@ func _notification(what):
 		cycle = false
 		acknowledge = false
 		_retry = false
+		_switch_mode = false
+		signals.hide()
 		info.stopped = true
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focused = true
@@ -128,6 +143,7 @@ func _input(event):
 			KEY_Q: close_lab()
 			KEY_ESCAPE, KEY_ENTER: acknowledge = true
 			KEY_R: _retry = true
+			KEY_N: _switch_mode = true
 			KEY_M: cues.toggle()
 			KEY_SPACE: dash = true
 			KEY_TAB: cycle = true
@@ -143,6 +159,7 @@ func _input(event):
 			JOY_BUTTON_A: dash = true
 			JOY_BUTTON_X: cycle = true
 			JOY_BUTTON_Y: _retry = true
+			JOY_BUTTON_LEFT_SHOULDER: _switch_mode = true
 			JOY_BUTTON_BACK: cues.toggle()
 			JOY_BUTTON_B:
 				if gate.paused or course.complete():
@@ -179,6 +196,13 @@ func _physics_process(_delta):
 	if shooting or not focused:
 		return
 	var axes := _axes()
+	if _switch_mode:
+		_switch_mode = false
+		if gate.paused or course.clock() == 0 or course.complete():
+			network = not network
+			_retry = false
+			reset()
+			return
 	if _retry:
 		_retry = false
 		if not reset():
@@ -190,8 +214,14 @@ func _physics_process(_delta):
 	# events directly so taps on adjacent ticks each produce a single command.
 	var held_dash := dash or _held(KEY_SPACE, MOUSE_BUTTON_RIGHT, JOY_BUTTON_A)
 	var held_cycle := cycle or _held(KEY_TAB, MOUSE_BUTTON_LEFT, JOY_BUTTON_X)
+	var interact := network and Input.is_physical_key_pressed(KEY_E)
+	if network:
+		for id in Input.get_connected_joypads():
+			if Input.is_joy_button_pressed(id, JOY_BUTTON_RIGHT_SHOULDER):
+				interact = true
+				gamepad = true
 	var sample := gate.sample({"moveX":axes.x,"moveZ":axes.y,"dodge":held_dash,
-		"targetCycle":held_cycle,"interact":false,"choiceId":null},focused,acknowledge)
+		"targetCycle":held_cycle,"interact":interact,"choiceId":null},focused,acknowledge)
 	if not sample.is_empty() and not course.complete():
 		sample.dodge = dash
 		sample.targetCycle = cycle
@@ -211,7 +241,11 @@ func _advance(command: Dictionary):
 			"warning": cues.cue("warning")
 			"damage": cues.cue("hurt" if event.secondaryId == course.state.player.id else "hit")
 			"syncGranted", "traceAcquired": cues.cue("tag")
-			"detectionChanged": cues.cue("scan")
+			"detectionChanged", "alertDelivered": cues.cue("scan")
+			"nodeHit": cues.cue("hit")
+			"nodeDestroyed", "tamperSpike": cues.cue("warning")
+			"nodeSuppressed", "alertDropped": cues.cue("tag")
+			"networkBlackout": cues.cue("finish")
 	if course.state.terminal == "clear":
 		cues.cue("finish")
 	var p: Dictionary = course.state.player
@@ -247,6 +281,21 @@ func _cards(folder: String):
 	if course.state.terminal != "clear" or course.state.contact.exposure != 199:
 		push_error("Unexpected recovery outcome")
 		get_tree().quit(4)
+		return
+	network = true
+	if not reset():
+		return
+	for frame in range(1,584):
+		_advance({"moveX":-127 if frame <= 107 else 0,
+			"moveZ":-127 if frame > 107 and frame <= 294 else 0,
+			"dodge":false,"interact":frame > 294 and frame <= 354 or frame in [535,559,583],
+			"targetCycle":frame in [535,559,583],"choiceId":null})
+		if frame in [333,355,583]:
+			await _picture(folder,frame)
+			print("NETWORK ",course.clock()," ",course.state.contact.exposure," ",course.kernel.digest())
+	if course.state.nodes.destroyedCameras != 1 or course.state.contact.recoveryFloor != 50:
+		push_error("Unexpected network outcome")
+		get_tree().quit(5)
 		return
 	close_lab()
 

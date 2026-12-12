@@ -24,7 +24,7 @@ def stage(game):
         # Keep the scene and its stable script UIDs. Only the study replaces the view.
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
-    extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid"))
+    extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
             raise ValueError(f"Unexpected study input for {path.name}")
@@ -38,7 +38,8 @@ def evidence(task, marker, output):
     summary = [line for line in lines if line.startswith(marker)]
     if len(summary) != 1 or "FAIL " in output:
         raise ValueError(f"Missing {task} proof")
-    prefix = {"contact": "Replay", "pulse": "A12 seed 0 standard", "trace": "Trace"}.get(task)
+    prefix = {"contact": "Replay", "pulse": "A12 seed 0 standard", "trace": "Trace",
+              "alerts": "Alerts", "nodes": "Nodes", "network": "Network"}.get(task)
     if task == "settlement":
         routes = [line for line in lines if line.startswith("Lockdown ")]
         if len(routes) != 2 or not all(re.fullmatch(f"Lockdown {i} [a-f0-9]{{64}}", line)
@@ -68,6 +69,13 @@ def exercise_encounter(build, pack, linux_pack):
             ("trace", "tests/encounter/check.gd", "PASS encounter"),
             ("settlement", "tests/encounter/settlement.gd", "PASS settlement"),
             ("registration", "tests/encounter/registration.gd", "PASS registration 100"),
+            ("alerts", "tests/alerts/check.gd", "PASS alerts"),
+            ("nodes", "tests/nodes/check.gd", "PASS nodes"),
+            ("network", "tests/network/check.gd", "PASS network"),
+            ("blackout", "tests/network/blackout.gd", "PASS blackout "),
+            ("intent", "tests/network/intent.gd", "PASS intent"),
+            ("network-controls", "tests/network/controls.gd", "PASS network controls"),
+            ("signals", "tests/signals/check.gd", "PASS signals"),
             ("street", "tests/encounter/street.gd", "PASS street"),
             ("queued", "tests/encounter/controls.gd", "PASS queued controls"),
             ("controls", "tests/relay/test_controls.gd", "PASS relay controls"),
@@ -75,8 +83,9 @@ def exercise_encounter(build, pack, linux_pack):
         ]:
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
+            flags = ("--", "--network") if task == "network-controls" else ()
             output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
-                               "--script", ROOT / test, engine_log=log, timeout=60)
+                               "--script", ROOT / test, *flags, engine_log=log, timeout=60)
             lines = evidence(task, marker, output)
             if checks.get("source-" + task, lines) != lines:
                 raise ValueError(f"Missing or divergent {label} proof for {task}")

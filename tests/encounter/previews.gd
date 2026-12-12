@@ -5,7 +5,7 @@ func _initialize():
 	if args.size() != 1:
 		quit(1)
 		return
-	for frame in [0,20,82,150,65,205,289,291]:
+	for frame in [0,20,82,150,65,205,289,291,333,355,583]:
 		var picture := Image.new()
 		var file := args[0].path_join("stop-%04d.png" % frame)
 		if picture.load(file) != OK or picture.get_size() != Vector2i(1920,1080):

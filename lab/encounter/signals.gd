@@ -1,0 +1,181 @@
+extends Control
+## U06. Read-only captions and Q8 world marks for the network study.
+const Nodes := preload("res://nodes.gd")
+var controller := false
+var packet := ""
+var packet_expiry := 0
+var disruption := ""
+var disruption_expiry := 0
+var state := {}
+var selected := {}
+
+func present(snapshot: Dictionary, events: Array, pad: bool, paused: bool):
+	if snapshot.tick == 0 or snapshot.tick < state.get("tick",0):
+		packet_expiry = 0
+		disruption_expiry = 0
+	controller = pad
+	for event in events:
+		if event.eventType in ["alertDelivered","alertDropped"]:
+			var verb := "Delivered" if event.eventType == "alertDelivered" else "Dropped"
+			packet = "%s  %s → %s" % [verb,event.primaryId,event.secondaryId]
+			packet_expiry = event.tick + 90
+		match event.eventType:
+			"tamperSpike":
+				disruption = "%s   Tamper  +%d Exposure" % [event.primaryId,event.payload.amount]
+			"nodeHit":
+				disruption = "%s   Hit   /   %d left" % [event.primaryId,event.payload.integrity]
+			"nodeSuppressed","nodeDestroyed","nodeRestored":
+				disruption = event.primaryId + "   " + event.eventType.trim_prefix("node")
+			_:
+				continue
+		disruption_expiry = event.tick + 90
+	state = snapshot
+	selected = {}
+	for node in state.nodes.nodes:
+		if node.id == state.nodes.targetId:
+			selected = node
+	visible = not paused and state.terminal == ""
+	queue_redraw()
+
+func _name_of(node: Dictionary) -> String:
+	return ("CAM " if node.kind == "camera" else "RELAY ") + node.id
+
+func _timer(node: Dictionary) -> String:
+	return "%.1f s" % (ceilf((node.until-state.tick)/6.0)/10.0)
+
+func captions() -> Dictionary:
+	var net: Dictionary = state.nodes
+	var summary := "NETWORK BLACKOUT" if net.blackout else "CAMERAS    %d/%d LIVE    •    %d DESTROYED" % [
+		net.activeCameras,net.totalCameras,net.destroyedCameras]
+	var target := "Move within 2 m of a marked node"
+	if not selected and net.nodes.all(func(node): return node.status == "destroyed"):
+		target = "All nodes destroyed   •   Free exploration"
+	if selected:
+		target = "%s    /    %d/%d" % [_name_of(selected),selected.integrity,selected.maxIntegrity]
+		if selected.status == "suppressed":
+			target += "    /    Suppressed " + _timer(selected)
+		elif net.holdTicks:
+			target += "    /    Suppressing %d%%" % floori(100.0*net.holdTicks/Nodes.HOLD_TICKS)
+	var action := "Hold RB  1 s   Suppress      RB + X   Fire at node" if controller else "Hold E  1 s   Suppress      E + TAB / LMB   Fire at node"
+	var pending: Array = state.contact.alerts.pending
+	var traffic := "Alerts in transit    %d" % pending.size()
+	if state.tick < packet_expiry:
+		traffic = packet
+	var feedback := "Camera loss raises Exposure"
+	if state.tick < disruption_expiry:
+		feedback = disruption
+	return {"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
+
+func _point(node: Dictionary) -> Vector3:
+	return Vector3(node.x,node.y,node.z)/256.0
+
+func marker(cam: Camera3D, node: Dictionary) -> Dictionary:
+	var caption := _name_of(node)
+	match node.status:
+		"destroyed": caption += "   DOWN"
+		"suppressed": caption += "   " + _timer(node)
+	return {"anchor":cam.unproject_position(_point(node)), "caption":caption}
+
+const INK := Color("07131d")
+const PANEL := Color("07131df2")
+const MINT := Color("72ffdc")
+const BLUE := Color("89dfff")
+const WHITE := Color("f0f6f5")
+const GOLD := Color("ffca51")
+const MUTED := Color("a0bcca")
+var bold := FontVariation.new()
+
+func _ready():
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bold.base_font = ThemeDB.fallback_font
+	bold.variation_embolden = 0.7
+
+func _label(center: Vector2, value: String, px: int, tint: Color):
+	var width := bold.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	draw_string(bold,center-Vector2(width/2,0),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
+
+func _mark(cam: Camera3D, node: Dictionary):
+	var mark := marker(cam,node)
+	var at: Vector2 = mark.anchor
+	if not Rect2(32,205,1856,715).has_point(at):
+		return
+	var tint := MINT if node.kind == "relay" else BLUE
+	if node.status == "destroyed":
+		tint = MUTED
+	elif node.status == "suppressed":
+		tint = GOLD
+	var locked: bool = state.nodes.targetId == node.id
+	var center := at + Vector2(0,62 if at.y < 265 else -62)
+	center.x = clampf(center.x,142,1778)
+	if locked:
+		center.x += 160 if at.x >= 960 else -160
+	draw_line(at,center,INK,5,true)
+	draw_line(at,center,tint,2,true)
+	if node.kind == "relay" or node.status != "active":
+		draw_circle(at,18,INK)
+		draw_rect(Rect2(at-Vector2(8,8),Vector2(16,16)),tint,false,4)
+	draw_rect(Rect2(center-Vector2(103,24),Vector2(206,49)),PANEL)
+	_label(center+Vector2(0,3),mark.caption,19,tint)
+	var step: float = 174.0/node.maxIntegrity
+	for i in node.maxIntegrity:
+		draw_rect(Rect2(center.x-85+i*step,center.y+11,step-4,6),tint if i<node.integrity else Color("395163"))
+	if locked:
+		draw_rect(Rect2(center-Vector2(103,24),Vector2(206,49)),WHITE,false,2)
+		var arc: PackedVector2Array = []
+		for i in 49:
+			var theta := TAU*i/48.0
+			arc.append(cam.unproject_position(_point(node)+Vector3(cos(theta),0,sin(theta))*Nodes.RADIUS/256.0))
+		draw_polyline(arc,INK,5,true)
+		draw_polyline(arc,tint,2,true)
+
+func _world(cam: Camera3D):
+	var best := INF
+	var goal := {}
+	var origin := _point(state.player)
+	for node in state.nodes.nodes:
+		var point := _point(node)
+		if node.surface == state.player.surface and not cam.is_position_behind(point):
+			_mark(cam,node)
+		if selected or node.status != "active":
+			continue
+		var distance := origin.distance_to(point)
+		if distance < best:
+			best = distance
+			goal = node
+	if not goal:
+		return
+	var foot := cam.unproject_position(origin)
+	var direction := (cam.unproject_position(origin+origin.direction_to(_point(goal)))-foot).normalized()
+	var pin := foot + direction*minf(730/maxf(absf(direction.x),0.001),295/maxf(absf(direction.y),0.001))
+	if not cam.is_position_behind(_point(goal)) and goal.surface == state.player.surface:
+		if Rect2(32,205,1856,715).has_point(cam.unproject_position(_point(goal))):
+			return
+	var side := direction.orthogonal()
+	var tip := PackedVector2Array([pin+direction*19,pin-direction*10+side*15,pin-direction*10-side*15])
+	draw_colored_polygon(tip,MINT)
+	tip.append(tip[0])
+	draw_polyline(tip,INK,3,true)
+	draw_rect(Rect2(pin-Vector2(111,66),Vector2(222,39)),PANEL)
+	_label(pin-Vector2(0,40),"%s    %d m" % [_name_of(goal),ceili(best)],20,MINT)
+
+func _draw():
+	if state.is_empty():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		_world(cam)
+	var text := captions()
+	draw_rect(Rect2(617,32,686,116),PANEL)
+	_label(Vector2(960,61),text.summary,19,MINT)
+	_label(Vector2(960,98),text.target,26,WHITE)
+	_label(Vector2(790,130),text.packet,19,GOLD if state.tick<packet_expiry else MUTED)
+	_label(Vector2(1120,130),text.feedback,19,GOLD if state.tick<disruption_expiry else MUTED)
+	var net: Dictionary = state.nodes
+	if net.holdTicks:
+		draw_rect(Rect2(617,142,686.0*net.holdTicks/Nodes.HOLD_TICKS,6),MINT)
+	draw_rect(Rect2(440,958,1040,86),PANEL)
+	var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if controller else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
+	var wait_ticks: int = net.ready-state.tick
+	var cooldown := "     •     %.1f s" % (ceilf(wait_ticks/6.0)/10.0) if wait_ticks > 1 else ""
+	_label(Vector2(960,992),text.action+cooldown,23,MINT)
+	_label(Vector2(960,1027),hints,20,WHITE)

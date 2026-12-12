@@ -1,5 +1,6 @@
 extends RefCounted
 ## Residential encounter for an admitted Normal Civic Pulse run.
+const CADENCE := 24
 const REACH := 12 * 256
 const PLAYER := "124"
 const VENDOR := "victorianVendor"
@@ -91,7 +92,7 @@ func _launch(p: Dictionary, e: Dictionary, events: Array):
 		"y":p.y + 256, "vx":_velocity(e.x-p.x,squared), "vz":_velocity(e.z-p.z,squared),
 		"carryX":0, "carryZ":0, "launched":_s.tick}
 	_s.projectiles.append(shot)
-	_s.ready = _s.tick + 24
+	_s.ready = _s.tick + CADENCE
 	_emit(events,4,"launch",PLAYER,e.id,shot)
 	if _s.sync:
 		_s.sync = false
@@ -216,7 +217,7 @@ func step(tick: int, player: Dictionary, command: Dictionary) -> Dictionary:
 	return {"snapshot":snapshot(), "events":events}
 
 
-func resolve(tick: int, player: Dictionary, command: Dictionary, events: Array) -> Dictionary:
+func resolve(tick: int, player: Dictionary, command: Dictionary, events: Array, interacting := false) -> Dictionary:
 	if not _s.hp:
 		return {"dead":true, "cleared":false, "focusGrant":false}
 	_s.tick = tick
@@ -224,16 +225,22 @@ func resolve(tick: int, player: Dictionary, command: Dictionary, events: Array) 
 		_s.sync = false
 	if tick > _s.focusUntil:
 		_clear_focus()
-	_select(player, command.targetCycle)
+	_select(player, command.targetCycle and not interacting)
 	if _s.targetId and _s.targetId != _s.focusId:
 		_clear_focus()
 	for enemy in _s.enemies:
 		_warn(enemy,player,events)
-		if enemy.id == _s.targetId and tick >= _s.ready:
+		if not interacting and enemy.id == _s.targetId and tick >= _s.ready:
 			_launch(player,enemy,events)
 	var feat := _sweep(events)
 	_resolve_disks(player,events)
-	return {"dead":not _s.hp, "cleared":_s.enemies.is_empty(), "focusGrant":feat}
+	return {"dead":not _s.hp, "cleared":_s.enemies.is_empty(), "focusGrant":feat,
+		"hurt":_s.lastDamage.get("tick",0) == tick, "ready":_s.ready}
+
+
+func commit_node_shot():
+	_clear_focus()
+	_s.ready = _s.tick + CADENCE
 
 
 func settle(focus_grant: bool, terminal: bool, events: Array):

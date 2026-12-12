@@ -8,13 +8,13 @@ var world: Dictionary
 var state: Dictionary
 var events := []
 
-func begin(seed: String) -> bool:
+func begin(seed: String, network := false) -> bool:
 	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
 		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":"standard",
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false
-	var reply := kernel.reset(Kernel.identity_for(w), w.recipe)
+	var reply := kernel.reset(Kernel.identity_for(w), w.recipe, network)
 	if not reply.ok:
 		return false
 	world = w
@@ -30,7 +30,7 @@ func complete() -> bool:
 
 func move(command: Dictionary) -> bool:
 	events = []
-	if complete() or (clock() == 0 and not (command.moveX or command.moveZ or command.dodge or command.targetCycle)):
+	if complete() or (clock() == 0 and not (command.moveX or command.moveZ or command.dodge or command.interact or command.targetCycle)):
 		return false
 	var input := command.duplicate()
 	input["tick"] = clock()+1
