@@ -1,0 +1,4 @@
+name, driver_version, memory.used [MiB], memory.total [MiB], utilization.gpu [%], temperature.gpu
+NVIDIA GeForce RTX 5060 Ti, 621.24, 13147 MiB, 16311 MiB, 5 %, 41.82
+name, driver_version, memory.used [MiB], memory.total [MiB], utilization.gpu [%], temperature.gpu
+NVIDIA GeForce RTX 5060 Ti, 621.24, 13138 MiB, 16311 MiB, 9 %, 40.61

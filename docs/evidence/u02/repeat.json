@@ -1,0 +1,23 @@
+{
+  "adapter": "NVIDIA GeForce RTX 5060 Ti",
+  "interval_ms": {
+    "p50": 2.054,
+    "p95": 2.661,
+    "p99": 3.122,
+    "p100": 25.596
+  },
+  "sha256": {
+    "frame.png": "426289a3bf78aef681224d9a8a9148818b85a07476f48db139e929898388327c",
+    "approach.png": "c00d129475cc53cfb2b7055d2e2051e9b332c20f124d0ae7fc8f5a1f30a6c273",
+    "warning.png": "e51920c17521e27f044037e873e58bf5bafdbf08dd951b0d48289eb823d04109",
+    "before.png": "096bd336f777a5b3cc544e7f9615e44a6df3f6ccba335ac3751921acea8f8848",
+    "contact.png": "fed773c14e760de62bb4b00b9d1ce7fab3abd5e9e9cb26d49ab59f136f7cdf2a",
+    "inside.png": "745b35e55c8a9fc72b05332c149d951cce6184043602cec44a7ee10a27854cf9",
+    "clear.png": "c63f51a4995015c6de69deffc657b03c5843096b31ee3bb55037ac9f778338a0",
+    "choice-1.png": "f921ff2aa3ea2babc018dbc8f6f30d3d4a214967312eb435af7372f8a4e08b12",
+    "choice-2.png": "531b2fe99b201f3e3a3f1f12cd4416b53eff6a7d0f399342423ae28798d306c2",
+    "pre-hit.png": "aea8e8b100211a6c081212dc3710c3126f3725ba01acec2e67f59dadf339e612",
+    "hit.png": "e6d097500aeaa47f5b28fc752b6e79c4d9088f1f87dc290d4d979ed6f2adc529",
+    "success.png": "4fba7dfb68de653bf164ca3b802ca84cb6cf1e7e4d7a2608818ce8d015ba5a5f"
+  }
+}
