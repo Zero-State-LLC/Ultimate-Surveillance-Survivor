@@ -1,0 +1,589 @@
+{
+  "schema": 1,
+  "repo": "Zero-State-LLC/Ultimate-Surveillance-Survivor",
+  "visibility": "private",
+  "wayfinder": [
+    {
+      "id": "WF-01",
+      "title": "Reproduce and inventory the SS-godot baseline",
+      "blocked_by": [],
+      "acceptance": [
+        "A12",
+        "A17",
+        "A18"
+      ],
+      "question": "Pin checkout, toolchain, local source and exported pack; reproduce available replay and evidence; map gameplay/asset differences to SS-specs and SS-runtime; record failures and unavailable inputs. Decide which baseline is admitted.",
+      "type": "research",
+      "status": "open"
+    },
+    {
+      "id": "WF-02",
+      "title": "Determine Earth Online reuse and provenance",
+      "blocked_by": [],
+      "acceptance": [
+        "A16",
+        "A18"
+      ],
+      "question": "Inspect pinned crate APIs, dependencies, vendored code and licenses; classify each as reuse/adapt/reference/reject; test minimal offline geometry output and compare integration complexity. No copied assets without provenance.",
+      "type": "research",
+      "status": "open"
+    },
+    {
+      "id": "WF-03",
+      "title": "Qualify Godot rendering and platform profile",
+      "blocked_by": [
+        "WF-01"
+      ],
+      "acceptance": [
+        "A14",
+        "A15",
+        "A19"
+      ],
+      "question": "Measure actual engine/backend support on reference machine; test Forward+, alternate quality and native exports. Decide renderer/profile with measured tradeoffs; no claim of mobile support without device evidence.",
+      "type": "research",
+      "status": "open"
+    },
+    {
+      "id": "WF-04",
+      "title": "Decide whether native Rust is justified",
+      "blocked_by": [
+        "WF-01",
+        "WF-02",
+        "WF-03"
+      ],
+      "acceptance": [
+        "A12",
+        "A15",
+        "A18"
+      ],
+      "question": "Benchmark isolated world cooker and optional batched FFI seam versus Godot-only path; verify ABI, deterministic parity and export support; choose simpler option if benefit unproven.",
+      "type": "research",
+      "status": "open"
+    },
+    {
+      "id": "WF-05",
+      "title": "Validate visual and performance qualification protocol",
+      "blocked_by": [
+        "WF-01"
+      ],
+      "acceptance": [
+        "A14",
+        "A15",
+        "A20"
+      ],
+      "question": "Confirm representative corridor/camera, reference hardware, repeatable capture, raw timing/quality measurement, review availability and scope. Record actual constraints; human acceptance remains separate.",
+      "type": "research",
+      "status": "open"
+    },
+    {
+      "id": "WF-06",
+      "title": "Establish asset admission and build inputs",
+      "blocked_by": [
+        "WF-01",
+        "WF-02"
+      ],
+      "acceptance": [
+        "A16",
+        "A17"
+      ],
+      "question": "Inventory private Blender source/LFS and upstream licenses; decide permitted candidate assets and build recipe. Quarantine unknown rights. No paid generation or public distribution.",
+      "type": "research",
+      "status": "open"
+    },
+    {
+      "id": "WF-07",
+      "title": "Lock implementation seams and versioned rules candidate",
+      "blocked_by": [
+        "WF-04",
+        "WF-05",
+        "WF-06"
+      ],
+      "acceptance": [
+        "A03",
+        "A04",
+        "A12",
+        "A18"
+      ],
+      "question": "Reconcile evidence, settle seams and recipe/rules contracts, update ADRs and acceptance traceability. Confirm design delegation covers changes; do not certify human/device gates. Decide ready frontier.",
+      "type": "task",
+      "status": "open"
+    }
+  ],
+  "implementation": [
+    {
+      "id": "U-01",
+      "title": "Build a runnable pinned oracle and Ultimate shell",
+      "blocked_by": [
+        "WF-01"
+      ],
+      "acceptance": [
+        "A12",
+        "A17",
+        "A18"
+      ],
+      "delivery": "A developer can run baseline tapes against an isolated oracle and launch an empty Ultimate shell with separate save namespace.",
+      "checks": "Exact pin + clean headless build; historical fixture digests preserved; no original repository mutation; toolchain verified; missing inputs reported.",
+      "lane": "L0",
+      "status": "open"
+    },
+    {
+      "id": "U-02",
+      "title": "Trace a legacy run through the 3D hero corridor",
+      "blocked_by": [
+        "U-01",
+        "WF-03",
+        "WF-05",
+        "WF-06"
+      ],
+      "acceptance": [
+        "A03",
+        "A04",
+        "A05",
+        "A12",
+        "A14"
+      ],
+      "delivery": "One playable street corridor renders baseline snapshots in 3D with registered cover, player, Camera, attacks, UI and terminal feedback.",
+      "checks": "Matched legacy tape digest; native capture of field and wall alignment; collision/occlusion truth; frame samples; preliminary review labeled candidate.",
+      "lane": "L3",
+      "status": "open"
+    },
+    {
+      "id": "U-03",
+      "title": "Compile and validate a seeded connected city recipe",
+      "blocked_by": [
+        "U-01",
+        "WF-04",
+        "WF-07"
+      ],
+      "acceptance": [
+        "A04",
+        "A12",
+        "A16",
+        "A18"
+      ],
+      "delivery": "A new run resolves deterministic world/geometry/objective slots for the seven-district topology and rejects invalid recipes before tick 1.",
+      "checks": "100 seeds/mode; identical recipe hashes; route/solid/height/spawn/exit validation; bounded retries; source asset provenance.",
+      "lane": "L2",
+      "status": "open"
+    },
+    {
+      "id": "U-04",
+      "title": "Move and dodge through true 3D cover",
+      "blocked_by": [
+        "U-02",
+        "U-03"
+      ],
+      "acceptance": [
+        "A02",
+        "A04",
+        "A05",
+        "A12"
+      ],
+      "delivery": "Player traverses the new recipe through legal surfaces and ramps with projected collision and predictable dodge.",
+      "checks": "Quantized axes/diagonals, dodge cooldown and invulnerability, solid sweep, height-link tie, focus/choice pause, source/export digest.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-05",
+      "title": "Observe and break Camera contact",
+      "blocked_by": [
+        "U-04"
+      ],
+      "acceptance": [
+        "A03",
+        "A05",
+        "A07",
+        "A12"
+      ],
+      "delivery": "Player sees accurate fields, Confidence and Exposure changes, can break contact and recover, and sees authoritative detection transitions.",
+      "checks": "Threshold boundaries, clear delay, cover, suppression/destroy contacts, no double final transition; native cues match exact fields.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-06",
+      "title": "Disrupt a network relay and see consequences",
+      "blocked_by": [
+        "U-05"
+      ],
+      "acceptance": [
+        "A03",
+        "A07",
+        "A08",
+        "A12"
+      ],
+      "delivery": "Player can temporarily suppress or destroy a fictional node, changing network propagation, pressure and live coverage.",
+      "checks": "Stable alert TTL/dedup/fan-out, queue drop on edge disable, tamper once, blackout eligibility and recovery; visible state and no soft-lock.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-07",
+      "title": "Fight with Civic Pulse and a truthful damage loop",
+      "blocked_by": [
+        "U-04"
+      ],
+      "acceptance": [
+        "A05",
+        "A06",
+        "A12"
+      ],
+      "delivery": "Player automatically targets, fires, earns Focus/Sync, dodges enemy attack and sees damage provenance.",
+      "checks": "Stable target ties, projectile sweep, Focus expiry, Sync once, invalid target, lethal precedence, forecast versus hit geometry.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-08",
+      "title": "Play Chorus, Afterimage and Arc Loom distinctly",
+      "blocked_by": [
+        "U-06",
+        "U-07"
+      ],
+      "acceptance": [
+        "A05",
+        "A06",
+        "A08",
+        "A12"
+      ],
+      "delivery": "Player can select all four distinct loadouts and use their named Sync actions and status interactions.",
+      "checks": "All weapons have independent golden expected vectors, duplicate target prevention, status refresh/consumption, Arc Loom unlock/practice handling.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-09",
+      "title": "Choose and specialize a countermeasure",
+      "blocked_by": [
+        "U-08"
+      ],
+      "acceptance": [
+        "A02",
+        "A06",
+        "A08",
+        "A12"
+      ],
+      "delivery": "Player reaches a safe choice, chooses one of three branches and one specialization, resumes only on fresh input.",
+      "checks": "Six specialization paths; deterministic choice offers, cancel/invalid choice, no duplicate perk, no tick advance while choosing; clear effect UI.",
+      "lane": "L4",
+      "status": "open"
+    },
+    {
+      "id": "U-10",
+      "title": "Complete optional objectives and choose rewards",
+      "blocked_by": [
+        "U-09",
+        "U-03"
+      ],
+      "acceptance": [
+        "A06",
+        "A08",
+        "A09",
+        "A12"
+      ],
+      "delivery": "Player can take or decline a side contract and receive deterministic meaningful reward offers; failure does not block core progression.",
+      "checks": "Core/side state machine, reachable objective slots, reward cap and no duplicates, failure/resume/replay tests.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-11",
+      "title": "Survive coordinated squads and escalating enforcement",
+      "blocked_by": [
+        "U-06",
+        "U-07",
+        "U-03"
+      ],
+      "acceptance": [
+        "A05",
+        "A08",
+        "A12"
+      ],
+      "delivery": "Enemy roles coordinate from bounded fictional alerts, lose contact and react to director pressure without overwhelming or unfair spawns.",
+      "checks": "Role coverage, cap/tokens/TTL, spawn geometry and visibility, respite, deterministic route tie, 100-seed stress sample.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-12",
+      "title": "Defeat the Daemon and unlock the Court",
+      "blocked_by": [
+        "U-10",
+        "U-11"
+      ],
+      "acceptance": [
+        "A03",
+        "A05",
+        "A09",
+        "A12"
+      ],
+      "delivery": "Player completes required contracts, faces three Daemon phases and receives truthful Lockdown release and Court access.",
+      "checks": "All phase transitions, interruptible relay, exposure release 700, hazard cleanup, dead-player priority, no optional objective lockout.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-13",
+      "title": "Defeat the Algorithmic Moderate",
+      "blocked_by": [
+        "U-12"
+      ],
+      "acceptance": [
+        "A05",
+        "A09",
+        "A12",
+        "A14"
+      ],
+      "delivery": "Player completes a three-phase boss with announced policy changes, vulnerable windows and visible attacks.",
+      "checks": "Phase/tie/damage and policy cue tests; all loadouts viable; native motion capture and no hidden lethal event.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-14",
+      "title": "Choose and complete alternate Extraction",
+      "blocked_by": [
+        "U-13"
+      ],
+      "acceptance": [
+        "A09",
+        "A10",
+        "A12"
+      ],
+      "delivery": "Player chooses from legal extraction routes after required objectives and holds while surviving announced pressure.",
+      "checks": "Primary + both alternate candidates reachable when eligible; countdown reset/switch; death outranks success; exactly one terminal event; zero/all cameras viable.",
+      "lane": "L1",
+      "status": "open"
+    },
+    {
+      "id": "U-15",
+      "title": "Stream and light the seven districts",
+      "blocked_by": [
+        "U-02",
+        "U-03",
+        "WF-04",
+        "WF-06"
+      ],
+      "acceptance": [
+        "A04",
+        "A14",
+        "A15",
+        "A16"
+      ],
+      "delivery": "Player moves across chunk boundaries through distinct 3D districts with grounded actors, materials, weather and readable cover.",
+      "checks": "All seven matched scene cards; chunk edge/async stale-result/culling/LOD tests; no authority unload; measured memory and render evidence; provenance records.",
+      "lane": "L2",
+      "status": "open"
+    },
+    {
+      "id": "U-16",
+      "title": "Present combat and network cues with spatial sound",
+      "blocked_by": [
+        "U-06",
+        "U-08",
+        "U-02"
+      ],
+      "acceptance": [
+        "A02",
+        "A03",
+        "A05",
+        "A14"
+      ],
+      "delivery": "Player reads attacks, local sensing, Sync, status and damage through coherent UI, animation, VFX, spatial audio and accessible alternatives.",
+      "checks": "Native captures low/high, audio priority/captions/mute, reduced motion/flashes, 200% UI, critical cues always present, no simulation mutation.",
+      "lane": "L3",
+      "status": "open"
+    },
+    {
+      "id": "U-17",
+      "title": "Run Quick, Standard and Daily end to end",
+      "blocked_by": [
+        "U-10",
+        "U-14",
+        "U-15"
+      ],
+      "acceptance": [
+        "A01",
+        "A06",
+        "A09",
+        "A10",
+        "A13"
+      ],
+      "delivery": "Player launches each mode, completes a valid seeded route, sees the outcome and can retry same seed/loadout.",
+      "checks": "Each mode completes twice; duration distributions, required graph, UTC rollover and same-date retry; no duplicated mode logic.",
+      "lane": "L4",
+      "status": "open"
+    },
+    {
+      "id": "U-18",
+      "title": "Save, verify and replay a complete run",
+      "blocked_by": [
+        "U-17"
+      ],
+      "acceptance": [
+        "A11",
+        "A12",
+        "A13"
+      ],
+      "delivery": "Player keeps private receipts, bests, compatible ghosts and safe Court rehearsal without changing historical profiles.",
+      "checks": "Corrupt primary/backup, interrupted write, stale ghost, cross-version rejection, 50 results, tape cap, private share allowlist, rehearsal unranked.",
+      "lane": "L4",
+      "status": "open"
+    },
+    {
+      "id": "U-19",
+      "title": "Ship an accessible tutorial and complete controls",
+      "blocked_by": [
+        "U-16",
+        "U-17"
+      ],
+      "acceptance": [
+        "A01",
+        "A02",
+        "A20"
+      ],
+      "delivery": "New player learns sensing, movement, dodge, Sync, choice and extraction through a playable tutorial and full keyboard/pad flow.",
+      "checks": "Native hardware pad and keyboard menu-to-exit, remapping, focus/neutral edges, accessibility matrix; human study remains U-24.",
+      "lane": "L4",
+      "status": "open"
+    },
+    {
+      "id": "U-20",
+      "title": "Qualify representative load and optimize bottlenecks",
+      "blocked_by": [
+        "U-15",
+        "U-16",
+        "U-17",
+        "U-18"
+      ],
+      "acceptance": [
+        "A12",
+        "A15",
+        "A18"
+      ],
+      "delivery": "Player can traverse and fight through peak scenes without unbounded growth or critical cue loss; performance evidence is reproducible.",
+      "checks": "3 runs, 30min soak, raw p95/p99 and CPU/GPU/memory, 100k static/1k simulation separate stress; matched quality and replays; targets met or explicit open defect.",
+      "lane": "L6",
+      "status": "open"
+    },
+    {
+      "id": "U-21",
+      "title": "Balance all loadouts, builds and route strategies",
+      "blocked_by": [
+        "U-14",
+        "U-17",
+        "U-18"
+      ],
+      "acceptance": [
+        "A06",
+        "A08",
+        "A09",
+        "A10",
+        "A12"
+      ],
+      "delivery": "Every build has viable quiet and disruption paths, and pacing supports Quick/Standard targets.",
+      "checks": "7200 Standard attempts: 100 seeds×24 builds×3 policies, zero/all Cameras; report distribution/failures, not only win rate; tune versioned content; re-run fixtures.",
+      "lane": "L5",
+      "status": "open"
+    },
+    {
+      "id": "U-22",
+      "title": "Qualify assets and reproducible private package",
+      "blocked_by": [
+        "U-15",
+        "U-16",
+        "U-18",
+        "U-19",
+        "U-20",
+        "U-21"
+      ],
+      "acceptance": [
+        "A11",
+        "A12",
+        "A16",
+        "A17",
+        "A18"
+      ],
+      "delivery": "Developer creates a private Windows ZIP with complete game and notices and verifies clean offline launch, replay and rollback.",
+      "checks": "Asset manifest/license/digests, lockfiles, clean export and source/pack parity, fresh Unicode path, no secrets, archive verification and artifact SHA.",
+      "lane": "L0",
+      "status": "open"
+    },
+    {
+      "id": "U-23",
+      "title": "Assess mobile and additional desktop targets",
+      "blocked_by": [
+        "U-02",
+        "WF-03"
+      ],
+      "acceptance": [
+        "A02",
+        "A15",
+        "A19"
+      ],
+      "delivery": "Developer has an evidence-based support matrix and a viable mobile/other-platform plan without affecting Windows delivery.",
+      "checks": "Native build/export proof where possible, iPhone thermal/touch/interruption/renderer evidence if device available; explicitly unsupported if missing; no false signing.",
+      "lane": "L6",
+      "status": "open"
+    },
+    {
+      "id": "U-24",
+      "title": "Run independent visual and player qualification",
+      "blocked_by": [
+        "U-19",
+        "U-20",
+        "U-21",
+        "U-22"
+      ],
+      "acceptance": [
+        "A14",
+        "A20"
+      ],
+      "delivery": "Independent reviewers and players assess the actual packaged candidate and usability; defects routed to relevant lane.",
+      "checks": "At least five actual independent reviews, score >=85/100 critical >=4/5; 4/5 comprehension; raw anonymized notes and motion captures; if unavailable keep open.",
+      "lane": "L6",
+      "status": "open"
+    },
+    {
+      "id": "U-25",
+      "title": "Converge and prepare the private release candidate",
+      "blocked_by": [
+        "U-22",
+        "U-24"
+      ],
+      "acceptance": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09",
+        "A10",
+        "A11",
+        "A12",
+        "A13",
+        "A14",
+        "A15",
+        "A16",
+        "A17",
+        "A18",
+        "A20"
+      ],
+      "delivery": "Private integrated candidate meets all desktop release gates with traceable evidence and handoff; no public release.",
+      "checks": "Independent architecture/security review, all desktop gates traceable to actual evidence, final SHA/artifact hashes, rollback, known platform limits; no unqualified claim.",
+      "lane": "L0",
+      "status": "open"
+    }
+  ],
+  "source_pins": {
+    "ss_godot": "5cde476fc50e22828631e03174d700b4691ab15b",
+    "earth_online": "1f224e74359c9cd189a8b968c1f23434897ff290",
+    "pocock": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
+    "ss_specs_reference": "9fb5a91ae204a4125d0db6c05cc9a12f349a7518",
+    "ss_runtime_reference": "0cf84724744c17a4b1c0935eae32dc876d369e12"
+  }
+}

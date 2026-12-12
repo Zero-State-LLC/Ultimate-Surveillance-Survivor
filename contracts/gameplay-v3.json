@@ -1,0 +1,403 @@
+{
+  "schema_version": "uss-design-001",
+  "status": "proposed-initial-tuning",
+  "identity": {
+    "ruleset": "uss-rules-001",
+    "content": "uss-content-001",
+    "arena": "uss-civic-seam-001",
+    "generator": "uss-worldgen-001",
+    "commands": "uss-command-001",
+    "replay": "uss-replay-001",
+    "save": "uss-save-001",
+    "receipt": "uss-receipt-001"
+  },
+  "simulation": {
+    "tick_hz": 60,
+    "position_units_per_m": 256,
+    "rng": "xoshiro256**/SplitMix64",
+    "max_tape_ticks": 216000,
+    "history_limit": 50
+  },
+  "modes": {
+    "quick": {
+      "target_minutes": [
+        5,
+        8
+      ],
+      "required_contracts": 3,
+      "perks": 1
+    },
+    "standard": {
+      "target_minutes": [
+        12,
+        18
+      ],
+      "required_contracts": 3,
+      "perks": 2
+    },
+    "daily": {
+      "profile": "standard",
+      "difficulty": "normal",
+      "date_basis": "UTC",
+      "perks": 2
+    }
+  },
+  "player": {
+    "hp": 100,
+    "move_m_per_s": 4.5,
+    "dodge_ticks": 18,
+    "dodge_cooldown_ticks": 75,
+    "dodge_invulnerable_ticks": 10
+  },
+  "surveillance": {
+    "exposure_max": 1000,
+    "thresholds": {
+      "hidden": 0,
+      "observed": 200,
+      "tracked": 400,
+      "hunted": 700,
+      "lockdown": 900
+    },
+    "confidence_max": 1000,
+    "confidence_gain_per_contact_tick": 12,
+    "confidence_decay_per_clear_tick": 6,
+    "alert_thresholds": [
+      400,
+      700,
+      900
+    ],
+    "alert_ttl_ticks": 180,
+    "relay_delay_ticks": 12,
+    "relay_max_hops": 4,
+    "contact_exposure_per_tick": 2,
+    "alert_exposure_per_delivery": 12,
+    "exposure_gain_cap_per_tick": 24,
+    "clear_delay_ticks": 60,
+    "recovery_per_tick": 3,
+    "tamper_spike": 150,
+    "daemon_release_exposure": 700,
+    "designated_camera_range": [
+      8,
+      16
+    ],
+    "camera_integrity": 3,
+    "relay_integrity": 4,
+    "suppression_ticks": 180,
+    "recovery_floor_per_destroyed_camera": 50,
+    "recovery_floor_cap": 500,
+    "interaction_hold_ticks": 60,
+    "base_camera_range_m": 14,
+    "mobile_sensor_range_m": 9,
+    "relay_field_range_m": 12,
+    "max_live_mobile_sensors": 8,
+    "alert_max_fanout": 4
+  },
+  "weapons": {
+    "civicPulse": {
+      "damage": 10,
+      "cadence_ticks": 24,
+      "focus_hits": 3,
+      "sync_bonus": 5,
+      "focus_bonus": 5,
+      "signature": "third consecutive enemy hit",
+      "range_m": 12
+    },
+    "chorus": {
+      "damage": 8,
+      "cadence_ticks": 24,
+      "echo_damage": 4,
+      "sync_bonus": 4,
+      "range_m": 11,
+      "echo_range_m": 4,
+      "base_echo_targets": 1,
+      "sync_echo_targets": 2
+    },
+    "afterimage": {
+      "damage": 10,
+      "cadence_ticks": 26,
+      "sync_bonus": 4,
+      "range_m": 12,
+      "prime_bonus": 4
+    },
+    "arcLoom": {
+      "damage": 7,
+      "cadence_ticks": 24,
+      "max_chain_targets": 3,
+      "sync_bonus": 4,
+      "range_m": 8,
+      "chain_range_m": 3,
+      "chain_damage": 3,
+      "disruption_ticks": 60
+    }
+  },
+  "sync": {
+    "window_ticks": 180,
+    "focus_timeout_ticks": 180,
+    "grant_lock_ticks": 120,
+    "consume": "enemy_directed_launch",
+    "afterimage_raw_contact_streak_ticks": 12,
+    "afterimage_charge_ticks": 90,
+    "afterimage_min_net_dodge_q8": 768,
+    "afterimage_reearn_lock_ticks": 120,
+    "chorus_feat_distinct_hits": 3,
+    "arc_loom_feat_distinct_hits": 3
+  },
+  "statuses": {
+    "disrupted": {
+      "duration_ticks": 180,
+      "stack": "refresh"
+    },
+    "marked": {
+      "duration_ticks": 180,
+      "bonus_damage": 3,
+      "stack": "consume_once"
+    },
+    "slowed": {
+      "duration_ticks": 90,
+      "speed_percent": 70,
+      "stack": "refresh"
+    },
+    "guarded": {
+      "duration_ticks": 180,
+      "absorbed_hits": 1,
+      "stack": "consume_once"
+    }
+  },
+  "director": {
+    "max_live_enemies": 160,
+    "max_sector_enemies": 40,
+    "stress_enemy_count": 1000,
+    "budget_max": 120,
+    "respite_ticks": 120,
+    "ai_interval_ticks": 6,
+    "income_interval_ticks": 60,
+    "income_by_detection": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "max_wave_group": 6,
+    "min_spawn_distance_m": 8,
+    "investigate_ticks": 180,
+    "alert_memory_ticks": 300,
+    "min_group_interval_ticks": 90,
+    "sector_cooldown_ticks": 120
+  },
+  "extraction": {
+    "hold_ticks": {
+      "phoenixSteps": 300,
+      "serviceGate": 360,
+      "transitExit": 420
+    }
+  },
+  "quality": {
+    "reference_gpu": "RTX 5060 Ti 16GB",
+    "desktop_1440p_p95_ms": 16.67,
+    "desktop_1440p_p99_ms": 22.22,
+    "desktop_1080p_perf_p95_ms": 8.33,
+    "desktop_1080p_perf_p99_ms": 12.5,
+    "stream_chunk_m": 128,
+    "target_vram_gib": 12,
+    "target_ram_gib": 16,
+    "stress_static_instances": 100000,
+    "stress_only_not_release_density": true
+  },
+  "projectiles": {
+    "speed_m_per_s": 36,
+    "max_life_ticks": 30,
+    "max_root_targets": 4,
+    "wall_wins_exact_tie": true
+  },
+  "countermeasures": {
+    "signalJammer": {
+      "contact_attenuation_percent": 35,
+      "pulse_attenuation_percent": 25,
+      "sync_attenuation_points": 12,
+      "interact_suppression_ticks": 180,
+      "specializations": {
+        "deadAir": {
+          "dodge_cancel_pulse_ticks": 36,
+          "extra_suppression_ticks": 60
+        },
+        "shortMemory": {
+          "clear_delay_ticks": 30,
+          "recovery_per_tick": 4
+        }
+      }
+    },
+    "ricochetPulse": {
+      "bounce_range_m": 5,
+      "bounce_damage": 5,
+      "max_continuations": 1,
+      "specializations": {
+        "longWire": {
+          "bounce_range_m": 8
+        },
+        "closedCircuit": {
+          "allows_nonlethal_enemy_hit": true
+        }
+      }
+    },
+    "ghostStep": {
+      "concealment_ticks": 30,
+      "qualifying_crossing_rebate_ticks": 0,
+      "specializations": {
+        "longFade": {
+          "concealment_ticks": 48,
+          "decoy_ticks": 60
+        },
+        "slipstream": {
+          "qualifying_crossing_cooldown_ticks": 54
+        }
+      }
+    }
+  },
+  "perks": {
+    "vitality": {
+      "max_hp_add": 20,
+      "heal_on_pick": 20
+    },
+    "quickRecovery": {
+      "dodge_cooldown_reduction_ticks": 12,
+      "min_cooldown_ticks": 42
+    },
+    "fieldDiscipline": {
+      "clear_delay_reduction_ticks": 12,
+      "min_clear_delay_ticks": 18
+    },
+    "kineticCadence": {
+      "cadence_reduction_ticks": 3,
+      "min_cadence_ticks": 18
+    },
+    "breachGuard": {
+      "guarded_at_contract_clear_ticks": 180
+    },
+    "tacticalReserve": {
+      "heal_on_contract_clear": 12
+    }
+  },
+  "difficulty": {
+    "assist": {
+      "enemy_health_percent": 85,
+      "enemy_damage_percent": 75,
+      "director_income_percent": 75,
+      "daily_eligible": false
+    },
+    "normal": {
+      "enemy_health_percent": 100,
+      "enemy_damage_percent": 100,
+      "director_income_percent": 100,
+      "daily_eligible": true
+    },
+    "hard": {
+      "enemy_health_percent": 125,
+      "enemy_damage_percent": 125,
+      "director_income_percent": 125,
+      "daily_eligible": false
+    }
+  },
+  "enemies": {
+    "fogAnalyticsCloud": {
+      "hp": 48,
+      "damage": 8,
+      "cost": 6,
+      "speed_m_per_s": 2.2,
+      "windup_ticks": 48,
+      "cooldown_ticks": 150,
+      "role": "artillery"
+    },
+    "cableCarCorrelator": {
+      "hp": 60,
+      "damage": 14,
+      "cost": 8,
+      "speed_m_per_s": 3.1,
+      "windup_ticks": 42,
+      "cooldown_ticks": 120,
+      "role": "interceptor"
+    },
+    "sutroSignalWitch": {
+      "hp": 40,
+      "damage": 10,
+      "cost": 6,
+      "speed_m_per_s": 2.4,
+      "windup_ticks": 36,
+      "cooldown_ticks": 120,
+      "role": "artillery"
+    },
+    "victorianVendor": {
+      "hp": 46,
+      "damage": 10,
+      "cost": 6,
+      "speed_m_per_s": 2.0,
+      "windup_ticks": 48,
+      "cooldown_ticks": 150,
+      "role": "artillery"
+    },
+    "autonomousInformant": {
+      "hp": 32,
+      "damage": 7,
+      "cost": 3,
+      "speed_m_per_s": 3.3,
+      "windup_ticks": 24,
+      "cooldown_ticks": 90,
+      "role": "pursuer"
+    },
+    "interceptorDrone": {
+      "hp": 34,
+      "damage": 9,
+      "cost": 5,
+      "speed_m_per_s": 3.8,
+      "windup_ticks": 30,
+      "cooldown_ticks": 100,
+      "role": "scout"
+    },
+    "relayWarden": {
+      "hp": 70,
+      "damage": 12,
+      "cost": 9,
+      "speed_m_per_s": 2.0,
+      "windup_ticks": 48,
+      "cooldown_ticks": 150,
+      "role": "warden"
+    }
+  },
+  "objectives": {
+    "signal_cache_hold_ticks": 240,
+    "sector_pulse_wave_count": 3,
+    "sector_pulse_wave_interval_ticks": 180,
+    "relay_disrupt_hold_ticks": 120,
+    "optional_timeout_ticks": 1200,
+    "reward_heal": 20,
+    "required_min_slots_per_seed": 3
+  },
+  "bosses": {
+    "improperSearchDaemon": {
+      "hp": 650,
+      "phase_threshold_percent": [
+        70,
+        35
+      ],
+      "phase_transition_ticks": 90,
+      "attack_windup_ticks": 60,
+      "attack_cooldown_ticks": 120,
+      "vulnerability_ticks": 120,
+      "max_adds": 6,
+      "pulse_damage": 16
+    },
+    "algorithmicModerate": {
+      "hp": 1000,
+      "phase_threshold_percent": [
+        70,
+        35
+      ],
+      "phase_transition_ticks": 90,
+      "attack_windup_ticks": 60,
+      "attack_cooldown_ticks": 105,
+      "vulnerability_ticks": 150,
+      "max_adds": 8,
+      "attack_damage": 18
+    }
+  }
+}

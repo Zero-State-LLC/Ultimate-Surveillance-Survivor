@@ -1,0 +1,33 @@
+# Acceptance gates and traceability
+
+**All gates OPEN until evidence is recorded.** Unit tests alone never prove visual or player quality. Acceptance IDs below are the authoritative cross-ticket references. For a gate: retain source SHA, recipe/contract IDs, export hash, toolchain, exact scenario/seed, hardware/driver/settings, commands, raw results, interpretation and limits. No CI skips/rewrites to force green. New rules can change expected outputs only with explicit identity bump and independent expected fixture.
+
+| ID | Gate | Evidence / pass criterion |
+|---|---|---|
+| A01 | Complete shell and modes | Clean offline install: tutorial, Quick, Standard, Daily, pause/resume, abandon/failure/success/retry; each mode completes twice on fresh profile. |
+| A02 | Controls/accessibility | Native keyboard and physical gamepad menu-to-exit; remap, focus loss, neutral choice edges, 200% text, contrast, reduced motion/flashes, captions/mute retain critical cues. Touch/native phone only if claimed supported. |
+| A03 | Surveillance truth | Fixtures for sensing, blockers, confidence, relay TTL/drop/dedup, tamper, Exposure thresholds and latch/release; matched field geometry and actual native cues, including low preset. No double alert/blackout. |
+| A04 | World validity | 100 admitted seeds per mode across layouts; deterministic recipe digests, reachability, all required objectives/exit, no illegal overlaps/spawns, height links, chunk boundary and cover truth. Unreachable seeds fail with typed diagnostic. |
+| A05 | Combat causality | All weapons/roles/statuses/telegraphs, collision sweep and tie cases; damage visible and attributed, no hidden lethal hits, deterministic dodge, terminal precedence. |
+| A06 | Builds and rewards | All 24 weapon × branch/specialization pairings complete required paths; no invalid offers, no duplicate perk, unique Sync consumption; practice unlock and Daily neutrality. |
+| A07 | Network disruption | Suppression vs destruction, persistent damage, Tamper Spike once, relay propagation/drop, zero/all designated cameras viable, blackout optional; invalid UI action cannot alter state. |
+| A08 | Director and fairness | Cap and budget invariants, seeded role coordination and lost-contact expiry, spawn fairness, respite, 100-seed × 24-build × 3-policy automated Standard grid (7200 attempts), report failures and distributions; tune from real playtests, not just win rate. |
+| A09 | Objectives and bosses | Required graph always enforced, optional failure safe, Daemon release, all three Moderate phases and policy cues, each loadout/route; no skipped phase or soft-lock. |
+| A10 | Extraction | All available candidate routes tested; at least one legal exit after boss; reset on exit/switch, pressure warnings, simultaneous death outranks success; no double terminal event. |
+| A11 | Archive and privacy | Fresh process, corrupt primary, verified backup, interrupted write, stale ghost, cross-version rejection, 50-run history, tape caps, share allowlist; no old profile mutation. |
+| A12 | Determinism | Three runs of each golden tape produce identical ordered events and state digests; source and exported pack match; low/high graphics, FPS and scheduling do not alter outcome. Cross-architecture on every claimed target. Legacy parity test preserved separately. |
+| A13 | Daily and replayability | UTC rollover, repeat seed across locale/timezone, per-loadout bests/ghost isolation, same-date retry, rehearsal unranked; no cloud dependency. |
+| A14 | Visual/audio quality | Hero corridor and final integrated scene cards in docs/benchmark-protocol.md, independent review >= 85/100 with every critical dimension >=4/5 and no blocking artifact. Tactical cue agreement and native motion evidence; audio priority/mute/captions. Automated score not a substitute. |
+| A15 | Performance | Representative full runs and stress scenarios, native release build, reference Windows hardware and exact settings; 1440p High p95 <=16.67ms, p99 <=22.22ms, 1080p Performance p95 <=8.33ms, p99 <=12.50ms, frame/CPU/GPU/memory evidence; no >100ms steady-state hitch, sustained 30min no unbounded growth. Separate stress counts not real density guarantees. If targets miss, record and optimize or amend honestly before release. |
+| A16 | Asset and legal provenance | Every shipped file/derived dataset has source pin, digest, license, attribution, permitted distribution, build recipe; no unknown commercial rights. ODbL obligations reviewed before any data redistribution. |
+| A17 | Package/recovery | Reproducible source/import manifest, clean private Windows ZIP, verify artifact hashes, path with spaces and Unicode, no secret or signing keys, offline runtime, smoke/replay from exported pack, rollback by retaining previous release and data namespace. No public distribution. |
+| A18 | Architecture/agent readiness | Pinned dependencies, contract validation, deterministic boundaries, no hidden rule owners, test seams and issue graph; independent code/security review; source and export tests pass. |
+| A19 | Mobile feasibility | Separately report native iPhone/device signing/build, thermal/frame pacing, touch, interruption, feature support; unsupported until tested. macOS/Linux similarly separate. Not a desktop release blocker unless advertised. |
+| A20 | Real human comprehension | At least 5 independent players for initial UX and visual review (record consent and anonymized observations); at least 4/5 can explain detection, loss and extraction, complete tutorial and start a run without external instruction. Qualitative issues resolved; no claim of automated users as humans. |
+
+## Expansion and release
+
+- **Gate 0:** provenance/Wayfinder evidence and build oracle. Can parallelize independent planning/research, but no unverified dependency admission.
+- **Gate 1:** representative corridor, one complete playable tracer run with parity evidence, truthful fields and camera/actor occlusion. Gate A03/A04/A12 subset, A14 preliminary independent evidence, A15 profiling. If no human reviewer is available, mark candidate only; continue unrelated work and do not certify expansion gate. Engineering may build district assets in isolated lanes without integrating as accepted content.
+- **Gate 2:** new mechanics integrated, all modes and districts, A01–A13, A18. No old tapes relabeled. A16 license check per asset.
+- **Gate 3:** A14–A18 and A20 pass for desktop candidate; A19 only for advertised additional platform. Record missing human/device/distribution clearance explicitly. Publish externally only with separate authorization; no forced merge or signature.

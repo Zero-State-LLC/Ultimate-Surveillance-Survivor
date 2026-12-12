@@ -1,0 +1,15 @@
+.godot/
+**/.godot/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.p12
+*.mobileprovision
+*.keystore
+*.pem
+external/
+.cache/
+artifacts/local/
+releases/local/
+target/
