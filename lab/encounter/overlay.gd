@@ -23,6 +23,11 @@ const SHADOW := Color("07131df0")
 const LINE := Color("33505c")
 const INK := Color("07131d")
 const ROSE := Color("ff627c")
+var reduced := false
+var enlarged := false
+var caption := ""
+var captions := true
+var quality := ""
 var state := {}
 var selection := {}
 var cursor := 0
@@ -160,6 +165,12 @@ func _guide(cam: Camera3D, goal: Vector3, caption: String, tint: Color):
 	var arrow := PackedVector2Array([pin+direction*17,pin-direction*10+side*14,pin-direction*10-side*14])
 	draw_colored_polygon(arrow,tint)
 	_outline(arrow,tint,2)
+	if enlarged:
+		pin.x = clampf(pin.x,200,1720)
+		var y := clampf(pin.y-100,270,690)
+		_panel(pin.x-195,y,390,64)
+		_label(pin.x-195,y+45,"%s   %d m" % [caption,ceili(dist)],38,tint,true,HORIZONTAL_ALIGNMENT_CENTER,390)
+		return
 	var label := pin-Vector2(88,70)
 	_panel(label.x,label.y,176,38)
 	_label(label.x,label.y+26,"%s   %d m" % [caption,ceili(dist)],19,tint,true,HORIZONTAL_ALIGNMENT_CENTER,176)
@@ -210,6 +221,16 @@ func _objective(cam: Camera3D, remaining: int):
 				_guide(cam,_point(enemy),"VENDOR",ROSE)
 				break
 
+func actor_label(enemy: Dictionary) -> String:
+	var marks := ""
+	if enemy.get("disruptedUntil",0)>state.tick:
+		marks += "×"
+	if enemy.get("markedUntil",0)>state.tick:
+		marks += "+"
+	if enemy.get("guardedUntil",0)>state.tick:
+		marks += "◇"
+	return TYPES[enemy.kind] + ("  "+marks if marks else "")
+
 func _combat(cam: Camera3D):
 	var center := cam.unproject_position(_point(state.player))
 	if state.has("director") and state.director.pending:
@@ -223,6 +244,8 @@ func _combat(cam: Camera3D):
 		if f.get("spent",false) or cam.is_position_behind(_point(f)):
 			continue
 		_danger(cam,f)
+		if enlarged:
+			continue
 		var pos := cam.unproject_position(_point(f)) + Vector2(0,125+stack*45)
 		_panel(pos.x-152,pos.y,304,43)
 		var warning := "%s    −%d HP    %s" % [TYPES[f.get("kind","victorianVendor")],f.damage,
@@ -241,14 +264,17 @@ func _combat(cam: Camera3D):
 		if locked:
 			draw_arc(foot,37,0.25,PI-0.25,28,SUN,4,true)
 			draw_arc(foot,37,PI+0.25,TAU-0.25,28,SUN,4,true)
-		var label: String = TYPES[enemy.kind]
+		var label := actor_label(enemy)
 		if enemy.get("disruptedUntil",0) > state.tick:
-			label += "  ×"
 			tint = MINT
-		if enemy.get("markedUntil",0) > state.tick:
-			label += "  +"
-		if enemy.get("guardedUntil",0) > state.tick:
-			label += "  ◇"
+		if enlarged:
+			var side := 1 if foot.x>=960 else -1
+			var anchor := Vector2(clampf(foot.x+side*245,192,1728),clampf(foot.y-24,295,750))
+			draw_line(foot,anchor,tint,2,true)
+			_panel(anchor.x-188,anchor.y-38,376,62)
+			_label(anchor.x-188,anchor.y-3,label,32,tint,true,HORIZONTAL_ALIGNMENT_CENTER,376)
+			_meter(anchor.x-111,anchor.y+6,222,float(enemy.hp)/enemy.maxHp,tint)
+			continue
 		_panel(pos.x-81,pos.y-42,162,43)
 		_label(pos.x-81,pos.y-19,("◆ " if locked else "")+label,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,162)
 		_meter(pos.x-46,pos.y-13,92,float(enemy.hp)/enemy.maxHp,tint)
@@ -257,7 +283,7 @@ func _combat(cam: Camera3D):
 			continue
 		var start := cam.unproject_position(arc.from)
 		var end := cam.unproject_position(arc.to)
-		var fade: float = 1.0-(state.tick-arc.tick)/12.0
+		var fade: float = 0.85 if reduced else 1.0-(state.tick-arc.tick)/12.0
 		var side := (end-start).normalized().orthogonal()
 		var color := SUN if arc.sync else (Color("a8dbff") if arc.kind=="arcLoom" else MINT)
 		var line := PackedVector2Array([start])
@@ -272,7 +298,10 @@ func _combat(cam: Camera3D):
 		draw_polyline(line,Color(WHITE,fade),2,true)
 		draw_circle(end,9+17*(1-fade),Color(color,fade),false,4,true)
 	for hit in hit_labels(cam):
-		_label(hit.anchor.x-90,hit.anchor.y-52-hit.age,hit.text,26,SUN if hit.sync else MINT,true,HORIZONTAL_ALIGNMENT_CENTER,180)
+		if enlarged:
+			_label(hit.anchor.x-180,hit.anchor.y-14,hit.text,52,SUN if hit.sync else MINT,true,HORIZONTAL_ALIGNMENT_CENTER,360)
+			continue
+		_label(hit.anchor.x-90,hit.anchor.y-52-(0 if reduced else hit.age),hit.text,26,SUN if hit.sync else MINT,true,HORIZONTAL_ALIGNMENT_CENTER,180)
 	for shot in state.pulse.projectiles:
 		if not cam.is_position_behind(_point(shot)):
 			var pos := cam.unproject_position(_point(shot))
@@ -286,8 +315,14 @@ func _combat(cam: Camera3D):
 	var row := 0
 	for hit in wounds.values():
 		if state.tick-hit.tick < 50:
-			if row == 0:
+			if row == 0 and not reduced:
 				draw_rect(Rect2(Vector2.ZERO,size),ROSE,false,10)
+			if enlarged:
+				var baseline := 685-row*67
+				_panel(650,baseline,620,65)
+				_label(650,baseline+49,"%s    −%d HP" % [TYPES[hit.payload.kind],hit.payload.amount],48,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,620)
+				row += 1
+				continue
 			var y := 876-row*54
 			_panel(745,y,430,52)
 			_label(745,y+34,"%s %s    /    −%d HP" % [TYPES[hit.payload.kind],hit.primaryId,hit.payload.amount],24,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,430)
@@ -305,6 +340,11 @@ func _draw():
 		if not state.has("nodes"):
 			_objective(cam,remaining)
 		_combat(cam)
+	if enlarged:
+		return
+	if caption and not stopped and not selection and state.terminal=="":
+		_panel(605,197,710,44)
+		_label(605,227,caption,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,710)
 	_panel(36,32,450,147)
 	draw_rect(Rect2(36,32,5,147),MINT)
 	var index := Study.Arsenal.LOADOUTS.find(state.identity.loadout)
@@ -366,6 +406,11 @@ func _draw():
 
 func _result():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("04152187"))
+	if stopped:
+		_panel(504,774,912,115)
+		var keys := ["↑","↓","←","→"] if pad else ["T","F","C","H"]
+		_label(550,818,keys[0]+"   Text 100%           "+keys[1]+"   Motion and flashes   "+("Reduced" if reduced else "Full"),25,WHITE,true)
+		_label(550,862,keys[2]+"   Captions "+("On" if captions else "Off")+"           "+keys[3]+"   Quality   "+quality.capitalize(),25,WHITE,true)
 	_panel(504,315,912,450)
 	var title := "Run paused"
 	var help := "Release movement before resuming."

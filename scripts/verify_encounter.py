@@ -25,6 +25,8 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
+    for script in ("large", "impact", "spatial"):
+        extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
             raise ValueError(f"Unexpected study input for {path.name}")
@@ -69,6 +71,12 @@ def exercise_encounter(build, pack, linux_pack):
     for label, args in (("source", ("--path", build.game)), ("windows", ("--main-pack", pack)),
                         ("linux", ("--main-pack", linux_pack))):
         for task, test, marker in [
+            ("spatial", "tests/spatial/test_spatial.gd", "U-16 spatial presentation passed"),
+            ("large", "tests/large/check.gd", "PASS large"),
+            ("impact", "tests/impact/test_impact.gd", "Impact failures 0"),
+            ("status", "tests/access/status.gd", "PASS enlarged markers"),
+            ("interruption", "tests/access/interrupt.gd", "PASS interrupted forecasts"),
+            ("access", "tests/access/check.gd", "PASS settings"),
             ("choices", "tests/choices/check.gd", "U-09 choices PASS"),
             ("sensing", "tests/branchsense/check.gd", "U-09 branch sensing PASS"),
             ("ricochet", "tests/ricochet/vectors.gd", "U-09 Ricochet vector failures 0"),

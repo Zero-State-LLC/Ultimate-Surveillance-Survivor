@@ -2,6 +2,7 @@ extends Control
 ## U06. Read-only captions and Q8 world marks for the network study.
 const Choices := preload("res://choices.gd")
 const Nodes := preload("res://nodes.gd")
+var enlarged := false
 var controller := false
 var packet := ""
 var packet_expiry := 0
@@ -151,13 +152,20 @@ func _mark(cam: Camera3D, node: Dictionary):
 	if node.kind == "relay" or node.status != "active":
 		draw_circle(at,18,INK)
 		draw_rect(Rect2(at-Vector2(8,8),Vector2(16,16)),tint,false,4)
-	draw_rect(Rect2(center-Vector2(103,24),Vector2(206,49)),PANEL)
-	_label(center+Vector2(0,3),mark.caption,19,tint)
+	if enlarged:
+		center.x = clampf(center.x,205,1715)
+		center.y = clampf(center.y,300,708)
+		draw_rect(Rect2(center-Vector2(190,35),Vector2(380,70)),PANEL)
+		_label(center+Vector2(0,8),mark.caption,38,tint)
+	else:
+		draw_rect(Rect2(center-Vector2(103,24),Vector2(206,49)),PANEL)
+		_label(center+Vector2(0,3),mark.caption,19,tint)
 	var step: float = 174.0/node.maxIntegrity
 	for i in node.maxIntegrity:
-		draw_rect(Rect2(center.x-85+i*step,center.y+11,step-4,6),tint if i<node.integrity else Color("395163"))
+		draw_rect(Rect2(center.x-85+i*step,center.y+(20 if enlarged else 11),step-4,6),tint if i<node.integrity else Color("395163"))
 	if locked:
-		draw_rect(Rect2(center-Vector2(103,24),Vector2(206,49)),WHITE,false,2)
+		var extent := Vector2(190,35) if enlarged else Vector2(103,24)
+		draw_rect(Rect2(center-extent,extent*2),WHITE,false,2)
 		var arc: PackedVector2Array = []
 		for i in 49:
 			var theta := TAU*i/48.0
@@ -192,6 +200,11 @@ func _world(cam: Camera3D):
 	draw_colored_polygon(tip,MINT)
 	tip.append(tip[0])
 	draw_polyline(tip,INK,3,true)
+	if enlarged:
+		var center := Vector2(clampf(pin.x,244,1676),clampf(pin.y-72,305,690))
+		draw_rect(Rect2(center-Vector2(235,33),Vector2(470,66)),PANEL)
+		_label(center+Vector2(0,12),"%s   %d m" % [_name_of(goal),ceili(best)],40,MINT)
+		return
 	draw_rect(Rect2(pin-Vector2(111,66),Vector2(222,39)),PANEL)
 	_label(pin-Vector2(0,40),"%s    %d m" % [_name_of(goal),ceili(best)],20,MINT)
 
@@ -201,6 +214,8 @@ func _draw():
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		_world(cam)
+	if enlarged:
+		return
 	var text := captions()
 	draw_rect(Rect2(617,32,686,116),PANEL)
 	_label(Vector2(960,61),text.summary,19,MINT)

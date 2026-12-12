@@ -1,0 +1,11 @@
+# Cue review · U-16
+
+In [Workshop](workshop.md), pause with Escape. Try T or D-pad Up for double text size, F or Down for reduced motion and flashes, C or Left for captions, H or Right for quality. M or Back toggles sound. Captions remain available while muted. These controls apply to the isolated encounter build.
+
+Look for attack warnings, local detection and network state while crossing a field. Compare a dodge through a warning with an unprotected hit. Direction words use the view heading. A bounded spatial voice pool favors urgent feedback. Impacts, recoil and dodge trails age by simulation tick. Presentation reads events and snapshots without advancing the simulation.
+
+Independent review found stale interrupted warnings, truncated statuses and overlapping guidance. The revised display retires interrupted cues and makes space for the objective and status symbols. Regression cases cover interruption, cue priority, mute, motion, large layouts and matching authority across settings.
+
+[Local results](../tests/access/editor-packs.json) cover 37 checks each on source and both editor packs. Both packs produced SHA-256 `4a6d5b3b5ee9c626703b833217115c2a8d296cfe2020bcd622fcb76d97a534e2`. The sandbox denied the editor listener during import/export. Use hosted CI for clean package verification.
+
+The native review records matching ticks 8, 20 and 130 under Low, High and enlarged reduced High plus a High motion sequence. Inspect the hosted artifact before signing off. Listening, device performance, physical input, player comprehension and human Gate 1 remain open.

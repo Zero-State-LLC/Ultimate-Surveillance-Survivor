@@ -119,9 +119,10 @@ jobs:
             "$RUNNER_TEMP/trace/Linux/CivicPulse.x86_64" --audio-driver Dummy \
             --rendering-method forward_plus --rendering-driver vulkan -- --cards "$RUNNER_TEMP/cards" \
             2>&1 | tee "$RUNNER_TEMP/trace/render.log"
+          test "$(find "$RUNNER_TEMP/cards" -name "motion-*.jpg" | wc -l)" = 40
           grep -E 'Vulkan .*Forward\+' "$RUNNER_TEMP/trace/render.log"
           if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/trace/render.log"; then exit 1; fi
-          for frame in 0000 0020 0082 0150; do
+          for frame in 0000 0020 0082 0150 0808 0820 0930 1008 1020 1130 1208 1220 1330; do
             test -s "$RUNNER_TEMP/cards/stop-$frame.png"
           done
           "$RUNNER_TEMP/trace/engine/Godot_v4.7.2-stable_linux.x86_64" --headless \
@@ -134,4 +135,5 @@ jobs:
           retention-days: 3
           path: |
             ${{ runner.temp }}/cards/stop-*.png
+            ${{ runner.temp }}/cards/motion-*.jpg
             ${{ runner.temp }}/trace/encounter.json

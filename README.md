@@ -22,6 +22,8 @@ Use the [Linux and Windows resume guide](docs/agents/resume.md) and [Codex instr
 
 **[Countermeasure Workshop](docs/workshop.md)** lets you earn a countermeasure, specialize and select two perks. Press P, Tab and Enter, or launch with `-- --workshop`.
 
+[Spatial cues and accessibility controls](docs/cue-review.md) are available in the encounter build.
+
 **[Squad practice](docs/squad-practice.md)** adds four selectable loadouts, three difficulties and seven enemy roles. In Civic Pulse press P or click the right stick.
 
 **[Play Civic Pulse](docs/residential-trace.md)** to try the isolated Residential trace. Take a signal from a Camera field, survive two Vendors and get home Hidden. Press N before moving to practice disruption across the seven district labs.

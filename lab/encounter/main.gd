@@ -4,13 +4,18 @@ const Course := preload("res://route.gd")
 const Districts := preload("res://city.gd")
 const Info := preload("res://overlay.gd")
 const Gate := preload("res://movement_input.gd")
-const Cues := preload("res://cues.gd")
+const Cues := preload("res://spatial.gd")
 const SEED := "20261212"
 var city := Districts.new()
 var course := Course.new()
 var gate := Gate.new()
 var info := Info.new()
 var cues := Cues.new()
+var large := preload("res://large.gd").new()
+var impact := preload("res://impact.gd").new()
+var enlarged := false
+var captions := true
+var reduced := false
 var focused := true
 var generation := 0
 var dash := false
@@ -49,18 +54,16 @@ func _ready():
 		quality = "high"
 	add_child(city)
 	add_child(cues)
-	cues.clips["chorus"] = cues._sample(0.18,[440.0,554.37,659.26],62,0.01)
-	cues.clips["arcLoom"] = cues._sample(0.13,[870.0,1305.0],-590,0.16)
-	cues.clips["afterimage"] = cues._sample(0.21,[320.0,640.0],510,0.04)
-	cues.clips["ricochetPulse"] = cues._sample(0.16,[558.0,842.0],235,0.10)
-	cues.clips["hurt"] = cues._sample(0.32, [158.0,130.0], -82, 0.41)
-	cues.clips["warning"] = cues._sample(0.29, [640.0,640.0], 100, 0.02)
-	cues.clips["hit"] = cues._sample(0.12, [320.0], -148, 0.1)
-	cues.clips["scan"] = cues._sample(0.24, [500.0,750.0], 200, 0)
+	add_child(impact)
+	enlarged = args.has("--large")
+	reduced = args.has("--reduced")
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	ui.add_child(info)
 	ui.add_child(signals)
+	ui.add_child(large)
+	large.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	large.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	signals.hide()
 	signals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	signals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -80,6 +83,8 @@ func _ready():
 
 func reset() -> bool:
 	generation += 1
+	impact.reset()
+	cues.reset()
 	dash = false
 	acknowledge = false
 	gate = Gate.new()
@@ -122,19 +127,36 @@ func _show_state():
 		var model: Node3D = vendors[enemy.id]
 		model.position = Vector3(enemy.x,enemy.y,enemy.z)/256.0
 		if enemy.kind == "victorianVendor":
-			model.rotation.y = course.clock() * 0.012
+			model.rotation.y = 0.0 if reduced else course.clock() * 0.012
 		else:
 			var dx: int = course.state.player.x - enemy.x
 			var dz: int = course.state.player.z - enemy.z
 			model.rotation.y = atan2(dx,dz)
-			if enemy.kind in ["fogAnalyticsCloud","interceptorDrone"]:
+			if not reduced and enemy.kind in ["fogAnalyticsCloud","interceptorDrone"]:
 				model.position.y += 0.13 * sin(course.clock()*0.07 + int(enemy.id))
 		model.visible = enemy.hp > 0
+	impact.present(course.state,vendors,reduced,reduced)
+	info.reduced = reduced
+	info.enlarged = enlarged
+	info.caption = cues.caption() if captions else ""
+	info.captions = captions
+	info.quality = quality
+	signals.enlarged = enlarged
 	info.set_view(course.state, report.district, gate.paused, cues.muted, gamepad)
 	info.selection = _selection if choosing else {}
 	info.cursor = cursor
 	if network and not choosing and not _offered():
 		signals.present(course.state,course.events,gamepad,gate.paused)
+
+	large.visible = enlarged
+	if enlarged:
+		var text := {}
+		if network and not choosing and not _offered():
+			text = signals.captions()
+		elif not network:
+			text.target = info.guidance(course.state.contact.cameras.any(func(cam): return cam.contact))
+		text.merge({"quality":quality,"reduced":reduced,"captions":captions})
+		large.present(course.state,gate.paused,gamepad,info.selection,cursor,info.caption,text,cues.muted)
 
 func _notification(what):
 	if not is_node_ready() or leaving:
@@ -167,9 +189,7 @@ func silence():
 	# Drain the audio mixer's outstanding play commands before stopping voices.
 	await get_tree().process_frame
 	await get_tree().create_timer(0.08, true, false, true).timeout
-	for voice in cues.players:
-		voice.stop()
-		voice.stream = null
+	cues.shutdown()
 	await get_tree().create_timer(0.35, true, false, true).timeout
 
 func close_lab():
@@ -232,10 +252,28 @@ func _menu(event) -> bool:
 	gamepad = event is InputEventJoypadButton
 	return true
 
+func _access(event) -> bool:
+	if not gate.paused or choosing:
+		return false
+	var key: int = event.keycode if event is InputEventKey else -1
+	var button: int = event.button_index if event is InputEventJoypadButton else -1
+	if key == KEY_T or button == JOY_BUTTON_DPAD_UP:
+		enlarged = not enlarged
+	elif key == KEY_F or button == JOY_BUTTON_DPAD_DOWN:
+		reduced = not reduced
+	elif key == KEY_C or button == JOY_BUTTON_DPAD_LEFT:
+		captions = not captions
+	elif key == KEY_H or button == JOY_BUTTON_DPAD_RIGHT:
+		quality = "performance" if quality == "high" else "high"
+	else:
+		return false
+	gamepad = event is InputEventJoypadButton
+	return true
+
 func _input(event):
 	if shooting or leaving or not focused or not event.is_pressed() or event.is_echo():
 		return
-	if launching or _menu(event):
+	if launching or _access(event) or _menu(event):
 		return
 	if event is InputEventKey:
 		gamepad = false
@@ -364,26 +402,10 @@ func _advance(command: Dictionary):
 				signals.present(course.state,course.events,gamepad,true)
 				cursor = 0
 				signals.hide()
-				cues.cue("tag")
-			"choicePicked": cues.cue("tag")
-			"warning": cues.cue("warning")
-			"damage":
-				if event.secondaryId == course.state.player.id:
-					cues.cue("hurt")
-				elif event.payload.get("secondary",false):
-					cues.cue(event.payload.kind,-9)
-				else:
-					cues.cue("hit")
-			"primed": cues.cue("afterimage")
-			"arrivalWarning": cues.cue("warning",-6)
-			"syncGranted", "traceAcquired": cues.cue("tag")
-			"detectionChanged", "alertDelivered": cues.cue("scan")
-			"nodeHit": cues.cue("hit")
-			"nodeDestroyed", "tamperSpike": cues.cue("warning")
-			"nodeSuppressed", "alertDropped": cues.cue("tag")
-			"networkBlackout": cues.cue("finish")
-	if course.state.terminal == "clear":
-		cues.cue("finish")
+	impact.consume(before,course.state,course.events)
+	cues.present(before,course.state,course.events)
+	if before.tick == course.clock():
+		return
 	var p: Dictionary = course.state.player
 	if p.dodgeTicks == 18:
 		cues.cue("dash",-10)
@@ -480,7 +502,41 @@ func _cards(folder: String):
 		_advance(input)
 	await _picture(folder,702)
 	print("WORKSHOP ",stopped," ",course.clock()," ",course.kernel.digest())
+	await _review(folder)
 	close_lab()
+
+func _review(folder: String):
+	# Compare the same command tape with only presentation toggles changed.
+	var reference := {}
+	for variant in 3:
+		quality = "performance" if variant == 0 else "high"
+		enlarged = variant == 2
+		reduced = enlarged
+		if not reset():
+			return
+		for frame in range(1,161):
+			_advance({"moveX":0,"moveZ":0,"dodge":false,"interact":false,
+				"targetCycle":frame==1,"choiceId":null})
+			if frame in [8,20,130]:
+				var key := 800 + variant*200 + frame
+				var digest := course.kernel.digest()
+				if variant == 0:
+					reference[frame] = digest
+				await _picture(folder,key)
+				if digest != reference[frame] or digest != course.kernel.digest():
+					push_error("Presentation changed the replay")
+					get_tree().quit(9)
+					return
+				print("PRESET ",key," ",quality," ",enlarged," ",digest)
+			if variant == 1 and frame <= 120 and frame%3 == 0:
+				_show_state()
+				await RenderingServer.frame_post_draw
+				var img := get_viewport().get_texture().get_image()
+				if img.save_jpg(folder.path_join("motion-%04d.jpg" % frame),0.92) != OK:
+					get_tree().quit(10)
+					return
+			if _offered():
+				break
 
 func _picture(folder: String, frame: int):
 	for i in 9:
