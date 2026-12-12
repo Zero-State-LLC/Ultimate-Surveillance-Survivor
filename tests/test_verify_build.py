@@ -45,7 +45,8 @@ class Admission(unittest.TestCase):
         self.cli = self.root / "scripts/verify_build.py"
         game = self.root / "game"
         game.mkdir()
-        for name in ("project.godot", "main.tscn", "main.gd", "main.gd.uid", "export_presets.cfg"):
+        for name in verify_build.LOCK["game_files"]:
+            self.assertEqual(Path(name).name, name)
             (game / name).touch()
         return game
 
