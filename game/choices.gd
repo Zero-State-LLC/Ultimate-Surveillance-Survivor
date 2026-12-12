@@ -28,8 +28,11 @@ func snapshot() -> Dictionary:
 	return result
 
 
-func _draw(count: int) -> Array:
+func _draw(count: int, future_core: bool) -> Array:
 	var pool := PERKS.duplicate()
+	if not future_core:
+		pool.erase("breachGuard")
+		pool.erase("tacticalReserve")
 	for owned in _state.perks:
 		pool.erase(owned)
 	var options := []
@@ -38,7 +41,7 @@ func _draw(count: int) -> Array:
 	return options
 
 
-func offer(kind: String) -> bool:
+func offer(kind: String, reserve_milestones := false, future_core := true) -> bool:
 	if _state.is_empty() or _state.pending != "":
 		return false
 	var limit := 1 if _state.mode == "quick" else 2
@@ -55,9 +58,10 @@ func offer(kind: String) -> bool:
 		"perk":
 			if capped or _state.specialization == "" or _state.milestones >= limit:
 				return false
-			_state.options = _draw(3)
+			_state.options = _draw(3,future_core)
 		"optional":
-			_state.options = ["heal"] if capped else ["heal"] + _draw(1)
+			var reserved: bool = reserve_milestones and _state.perks.size()-_state.milestones >= 2
+			_state.options = ["heal"] if capped or reserved else ["heal"] + _draw(1,future_core)
 		_:
 			return false
 	_state.pending = kind

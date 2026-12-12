@@ -17,13 +17,16 @@ func patrol(seed: String, kit: String, difficulty: String) -> bool:
 func workshop(seed: String, kit: String, difficulty: String) -> bool:
 	return _start(seed,true,true,kit,difficulty,true)
 
-func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false) -> bool:
+func contracts(seed: String, kit: String, difficulty: String) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true)
+
+func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false) -> bool:
 	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
 		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":"standard",
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false
-	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty), w.recipe, network,squads,upgrades)
+	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty), w.recipe, network,squads,upgrades,objectives)
 	if not reply.ok:
 		return false
 	world = w
@@ -37,13 +40,13 @@ func clock() -> int:
 func complete() -> bool:
 	return state.terminal != ""
 
-func move(command: Dictionary) -> bool:
+func move(command: Dictionary, decision := "") -> bool:
 	events = []
-	if complete() or (clock() == 0 and not (command.moveX or command.moveZ or command.dodge or command.interact or command.targetCycle)):
+	if complete() or (clock() == 0 and not decision and not (command.moveX or command.moveZ or command.dodge or command.interact or command.targetCycle)):
 		return false
 	var input := command.duplicate()
 	input["tick"] = clock()+1
-	var reply := kernel.step(input)
+	var reply := kernel.step(input,decision)
 	if not reply.ok:
 		if state.has("build"):
 			return false

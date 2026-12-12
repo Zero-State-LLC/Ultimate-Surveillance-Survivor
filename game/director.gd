@@ -24,6 +24,7 @@ const PROFILES := {
 	"cableCarCorrelator":{"hp":60,"cost":8,"speed":794,"role":"interceptor"},
 	"relayWarden":{"hp":70,"cost":9,"speed":512,"role":"warden"}
 }
+const WAVES := ["autonomousInformant","interceptorDrone","cableCarCorrelator"]
 var _health: int
 const INCOME := {"hidden":1,"observed":2,"tracked":3,"hunted":4,"lockdown":5}
 var _rng: Stream
@@ -54,9 +55,11 @@ static func visible(a: Dictionary, b: Dictionary, solids: Array) -> bool:
 	return true
 
 
-func reset(recipe: Dictionary, difficulty: String, s: Dictionary):
+func reset(recipe: Dictionary, difficulty: String, s: Dictionary, reserve_wave := false):
 	_health = {"assist":85,"normal":100,"hard":125}[difficulty]
 	_setup(recipe.duplicate(true),difficulty)
+	if reserve_wave:
+		_state.reserveWave = true
 	s.enemies = []
 	var start: Dictionary = recipe.slots[0].duplicate()
 	start.x += 8*U
@@ -130,14 +133,16 @@ static func _distance(a: Dictionary, b: Dictionary) -> int:
 
 
 # An admitted arrival slot already excludes walls and protected zones.
-func _eligible(slot: Dictionary, p: Dictionary, s: Dictionary) -> bool:
-	if s.enemies.size() >= 160 or p.surface != slot.surface or _distance(slot,p) < 64*U*U:
+func _eligible(slot: Dictionary, p: Dictionary, s: Dictionary, wave := false) -> bool:
+	# The contract needs one free place even if all existing guards are on other pads.
+	var reserve := int(_state.get("reserveWave",false) and not wave)
+	if s.enemies.size() >= 160-reserve or p.surface != slot.surface or _distance(slot,p) < 64*U*U:
 		return false
 	var count := 0
 	for e in s.enemies:
 		if e.surface == slot.surface:
 			count += 1
-			if count >= 40 or _distance(slot,e) < U*U:
+			if count >= 40-reserve or _distance(slot,e) < U*U:
 				return false
 	return true
 
@@ -145,6 +150,57 @@ func _eligible(slot: Dictionary, p: Dictionary, s: Dictionary) -> bool:
 func _emit(events: Array, tick: int, kind: String, slot: Dictionary, id := ""):
 	events.append({"phase":9,"tick":tick,"eventType":kind,"ordinal":events.size(),
 		"insertionSeq":events.size(),"primaryId":slot.id,"secondaryId":id,"payload":slot.duplicate()})
+
+
+func wave_clear(live: Dictionary) -> bool:
+	if not _state.has("wave"):
+		return true
+	var id: String = _state.wave.id
+	return id != "" and not live.enemies.any(func(e): return e.id == id)
+
+
+func request_wave(tick: int, player: Dictionary, live: Dictionary, events: Array, wave: int):
+	if live.get("hp",100) == 0 or not wave_clear(live):
+		return
+	if _state.pending:
+		_emit(events,tick,"arrivalCancelled",_state.pending)
+		_state.pending = {}
+	_state.wave = {"number":wave,"surface":player.surface,"id":""}
+	_warn_wave(tick,player,live,events)
+
+
+func _warn_wave(tick: int, player: Dictionary, live: Dictionary, events: Array):
+	if tick < _state.respiteUntil or player.surface != _state.wave.surface:
+		return
+	var district: Dictionary = _state.districts[_pads[player.surface].district]
+	var earliest := maxi(district.ready,maxi(_state.get("nextArrival",0),_state.get("nextWave",0)))
+	var wave: int = _state.wave.number
+	for slot in _pads[player.surface].arrivals:
+		if _eligible(slot,player,live,true):
+			if tick + slot.warningTicks < earliest:
+				return
+			_state.pending = slot.duplicate()
+			_state.pending.merge({"kind":WAVES[wave-1],"dueTick":tick+slot.warningTicks,
+				"cost":0,"wave":wave},true)
+			_emit(events,tick,"arrivalWarning",_state.pending)
+			return
+	# Both lanes can be occupied. Designate an already visible guard in
+	# allocator order. No new spawn, status reset or attack outside combat.
+	if tick < earliest:
+		return
+	for e in live.enemies:
+		if e.surface == player.surface:
+			_engage(e,player,tick)
+			_emit(events,tick,"waveGuard",{"id":player.surface,"wave":wave,"kind":e.kind},e.id)
+			return
+
+
+func _engage(e: Dictionary, player: Dictionary, tick: int):
+	_state.wave.id = e.id
+	_state.nextWave = tick + 180
+	if _state.wave.number == WAVES.size():
+		_state.reserveWave = false
+	_accept(e,player,tick,tick)
 
 
 func step(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events: Array):
@@ -167,14 +223,24 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 	var pending: Dictionary = _state.pending
 	if pending and tick >= pending.dueTick:
 		_state.pending = {}
-		if _eligible(pending,p,s):
+		if _eligible(pending,p,s,pending.has("wave")):
 			_post(s,pending,pending.kind,tick)
-			budget.tokens -= pending.cost
-			budget.next = _draw()
+			if pending.has("wave"):
+				_engage(s.enemies.back(),p,tick)
+			else:
+				budget.tokens -= pending.cost
+				budget.next = _draw()
 			budget.ready = tick + 120
+			if _state.has("reserveWave"):
+				_state.nextArrival = tick + 90
+				_state.ready = maxi(_state.ready,tick+30)
 			_emit(events,tick,"reinforcement",pending,s.enemies.back().id)
 		else:
 			_emit(events,tick,"arrivalCancelled",pending)
+	if _state.has("wave") and _state.wave.id == "":
+		if not _state.pending:
+			_warn_wave(tick,p,s,events)
+		return
 	if not pad or _state.pending or tick < maxi(_state.ready,_state.respiteUntil):
 		return
 	var cost: int = PROFILES[budget.next].cost

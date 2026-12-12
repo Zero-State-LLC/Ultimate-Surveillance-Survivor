@@ -9,3 +9,5 @@ Independent review found stale interrupted warnings, truncated statuses and over
 [Local results](../tests/access/editor-packs.json) cover 37 checks each on source and both editor packs. Both packs produced SHA-256 `4a6d5b3b5ee9c626703b833217115c2a8d296cfe2020bcd622fcb76d97a534e2`. The sandbox denied the editor listener during import/export. Use hosted CI for clean package verification.
 
 The native review records matching ticks 8, 20 and 130 under Low, High and enlarged reduced High plus a High motion sequence. Inspect the hosted artifact before signing off. Listening, device performance, physical input, player comprehension and human Gate 1 remain open.
+
+[Hosted a19a46c](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49036831772) passed source, both exports, Linux standalone, 1080p Forward+ software Vulkan and motion capture. Independent engineering inspection of the review copies found that the enlarged Relay label obscured a threat and the lower panel covered the arrow at frames 1208 and 1220. Frame 702 showed a stale CHOOSE after selection. Keep #25 open for corrected captures.

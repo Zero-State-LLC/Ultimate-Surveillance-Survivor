@@ -29,6 +29,7 @@ var caption := ""
 var captions := true
 var quality := ""
 var state := {}
+var layout := {}
 var selection := {}
 var cursor := 0
 const NAMES := ["Civic Pulse","Chorus","Afterimage","Arc Loom"]
@@ -167,7 +168,7 @@ func _guide(cam: Camera3D, goal: Vector3, caption: String, tint: Color):
 	_outline(arrow,tint,2)
 	if enlarged:
 		pin.x = clampf(pin.x,200,1720)
-		var y := clampf(pin.y-100,270,690)
+		var y := clampf(pin.y-100,315 if state.has("contracts") else 270,690)
 		_panel(pin.x-195,y,390,64)
 		_label(pin.x-195,y+45,"%s   %d m" % [caption,ceili(dist)],38,tint,true,HORIZONTAL_ALIGNMENT_CENTER,390)
 		return
@@ -201,6 +202,66 @@ func guidance(in_field: bool) -> String:
 		return "Stay clear until Hidden"
 	return "Return home while Hidden"
 
+
+const Contracts := preload("res://contracts.gd")
+
+static func wave_guard(snapshot: Dictionary) -> Dictionary:
+	var id: String = snapshot.director.get("wave",{}).get("id","")
+	for enemy in snapshot.pulse.enemies:
+		if enemy.id == id and enemy.hp > 0:
+			return enemy
+	return {}
+
+func contract_goal() -> Dictionary:
+	var c: Dictionary = state.contracts
+	var goal: Dictionary = c.sideTarget if c.side and c.sideState == "active" else c.target
+	if goal.is_empty():
+		return {}
+	if goal.surface == state.player.surface:
+		if goal.kind == "pulse" and c.waves:
+			if c.waveActive:
+				var guard := wave_guard(state)
+				if guard:
+					return {"kind":"wave","x":guard.x,"y":guard.y,"z":guard.z}
+			return {}
+		return goal.duplicate()
+	return _ramp_to(goal.surface)
+
+func _ramp_to(surface: String) -> Dictionary:
+	# Walk backward over open links. The first edge reaching the player's
+	# district is the next ramp on a shortest route by district count.
+	var queue := [surface]
+	var visited := {surface:true}
+	while queue:
+		var district: String = queue.pop_front()
+		for link in layout.links:
+			if link.gate not in state.gates or district not in [link.from,link.to]:
+				continue
+			var forward: bool = district == link.to
+			var other: String = link.from if forward else link.to
+			if state.player.surface in [other,link.id]:
+				var start: Array = link.a if forward else link.b
+				var end: Array = link.b if forward else link.a
+				var at: Array = end if state.player.surface == link.id else start
+				if _point(state.player).distance_to(Vector3(at[0],at[1],at[2])/256.0) < 2.1:
+					at = end
+				return {"kind":"ramp","surface":link.id,"x":at[0],"y":at[1],"z":at[2]}
+			if not visited.has(other):
+				visited[other] = true
+				queue.append(other)
+	return {}
+
+func _contract_marker(cam: Camera3D):
+	var goal := contract_goal()
+	if goal.is_empty():
+		return
+	var point := _point(goal)
+	if goal.kind == "wave" and point.distance_to(_point(state.player)) < 8:
+		return
+	if goal.kind not in ["ramp","wave"] and not cam.is_position_behind(point) and point.distance_to(_point(state.player)) < 20:
+		goal.radius = Contracts.RADIUS
+		_outline(forecast_polygon(cam,goal),MINT,4)
+	_guide(cam,point,"RELAY" if goal.kind == "disrupt" else goal.kind.to_upper(),MINT)
 
 func _objective(cam: Camera3D, remaining: int):
 	if state.traceTicks < Study.TRACE_TICKS:
@@ -339,12 +400,15 @@ func _draw():
 		_fields(cam)
 		if not state.has("nodes"):
 			_objective(cam,remaining)
+		elif state.has("contracts"):
+			_contract_marker(cam)
 		_combat(cam)
 	if enlarged:
 		return
 	if caption and not stopped and not selection and state.terminal=="":
-		_panel(605,197,710,44)
-		_label(605,227,caption,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,710)
+		var top := 219 if state.has("contracts") else 197
+		_panel(605,top,710,44)
+		_label(605,top+30,caption,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,710)
 	_panel(36,32,450,147)
 	draw_rect(Rect2(36,32,5,147),MINT)
 	var index := Study.Arsenal.LOADOUTS.find(state.identity.loadout)
@@ -442,8 +506,13 @@ func _result():
 	if state.terminal == "":
 		actions = ("START   Resume      " if pad else "ESC   Resume      ")+actions
 	_label(560,705,actions,23,MINT,true)
-	_label(560,623,("R3" if pad else "P")+"   Loadout and Workshop",20,BLUE,true)
+	_label(560,623,("R3" if pad else "P")+"   Loadout and practice modes",20,BLUE,true)
 	_label(560,656,("LB" if pad else "N") + ("   Start Residential trace" if state.has("nodes") else "   Start network practice"),21,BLUE,true)
+
+static func practice_mode(setup: Dictionary) -> String:
+	if setup.get("contracts",false):
+		return "Contracts   •   Core and timed side objectives"
+	return "Workshop   •   Earn upgrades" if setup.workshop else "Patrol   •   Fixed kit"
 
 func _picker():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("041521be"))
@@ -459,7 +528,7 @@ func _picker():
 	_label(464,550,"Auto-fire    •    %d m range    •    %s" % [RANGES[index],BRIEF[index]],24,BLUE)
 	var level: String = ["Assist","Normal","Hard"][selection.difficulty]
 	_label(464,648,"↑ ↓    "+level,34,SUN,true)
-	var preset := "Workshop   •   Earn upgrades" if selection.workshop else "Patrol   •   Fixed kit"
+	var preset := practice_mode(selection)
 	_label(464,705,("X" if pad else "TAB")+"    "+preset,24,MINT,true)
 	_label(464,795,"D-PAD    Select             A    Start             B    Back" if pad else "← →    Loadout            ENTER    Start            ESC    Back",26,MINT,true)
 

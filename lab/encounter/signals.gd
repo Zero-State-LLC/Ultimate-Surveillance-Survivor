@@ -45,6 +45,47 @@ func _name_of(node: Dictionary) -> String:
 func _timer(node: Dictionary) -> String:
 	return "%.1f s" % (ceilf((node.until-state.tick)/6.0)/10.0)
 
+const Contracts := preload("res://contracts.gd")
+const Info := preload("res://overlay.gd")
+
+func _core(c: Dictionary) -> String:
+	var held := floorf(c.hold/6.0)/10.0
+	match c.core:
+		"cache":
+			return "Cache   •   Hold zone   %.1f / %.1f s" % [held,Contracts.CACHE_TICKS/60.0]
+		"pulse":
+			if not c.waves:
+				return "Pulse   •   Enter zone to start %d waves" % Contracts.WAVE_COUNT
+			if state.player.surface != c.target.surface:
+				return "Pulse   •   Return to Civic Plaza"
+			if not c.waveActive:
+				return "Pulse   •   Next wave in %.1f s" % (ceilf((c.nextWaveTick-state.tick)/6.0)/10.0)
+			var guard := Info.wave_guard(state)
+			var instruction: String = "Defeat "+Info.TYPES[guard.kind] if guard else "Watch for arrival"
+			return "Pulse   •   Wave %d/%d   •   %s" % [c.waves,Contracts.WAVE_COUNT,instruction]
+		"disrupt":
+			return "Relay %s   •   Destroy or suppress   %.1f / %.1f s" % [c.target.target,held,Contracts.RELAY_TICKS/60.0]
+	return "Core complete"
+
+func _side(c: Dictionary) -> String:
+	var results := PackedStringArray()
+	for kind in Contracts.SIDES:
+		if c.history.has(kind):
+			results.append(kind.capitalize()+" "+c.history[kind])
+	if not c.side:
+		return "   •   ".join(results)
+	var title: String = c.side.capitalize()
+	if c.sideState == "available":
+		var previous: String = results[-1] if results else "Optional"
+		var keys := "L3   Accept    B   Decline" if controller else "Y   Accept    J   Decline"
+		var meters := ceili(_point(state.player).distance_to(_point(c.sideTarget)))
+		return "%s   •   %s   %d m   /   %d s     %s" % [previous,title,meters,Contracts.SIDE_TICKS/60,keys]
+	if c.sideState == "active":
+		var action: String = {"token":"Collect data","rescue":"Meet group",
+			"refuge":"Escort to refuge","restore":"Reach link"}[c.sideTarget.kind]
+		return "%s   •   %s   •   %.1f s left" % [title,action,ceilf(c.remaining/6.0)/10.0]
+	return title+" "+c.sideState
+
 func captions() -> Dictionary:
 	var net: Dictionary = state.nodes
 	var summary := "NETWORK BLACKOUT" if net.blackout else "CAMERAS    %d/%d LIVE    •    %d DESTROYED" % [
@@ -66,10 +107,10 @@ func captions() -> Dictionary:
 		if not selected:
 			target = "Auto-fire   /   Move to evade the red zones" if state.pulse.forecasts else "Auto-fire   /   Cycle to lock a target"
 			if state.pulse.enemies.is_empty():
-				target = "Area clear   /   Disrupt the network"
+				target = "Area clear" if state.has("contracts") else "Area clear   /   Disrupt the network"
 			if incoming:
 				target = "%s inbound    /    %.1f s" % [
-					preload("res://overlay.gd").TYPES[incoming.kind],ceilf((incoming.dueTick-state.tick)/6.0)/10.0]
+					Info.TYPES[incoming.kind],ceilf((incoming.dueTick-state.tick)/6.0)/10.0]
 	var pending: Array = state.contact.alerts.pending
 	var traffic := "Alerts in transit    %d" % pending.size()
 	if state.tick < packet_expiry:
@@ -79,11 +120,15 @@ func captions() -> Dictionary:
 		feedback = disruption
 	var text := {"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
 	if state.has("checkpoint"):
-		var c: Dictionary = state.checkpoint
-		text.checkpoint = "CHECKPOINT %02d    %d/%d    •    Defeat +1    •    First disable +2 per node" % [
-			c.clears+1,c.progress,c.goal]
+		if state.has("contracts"):
+			text.checkpoint = _core(state.contracts)
+			text.side = _side(state.contracts)
+		else:
+			var c: Dictionary = state.checkpoint
+			text.checkpoint = "CHECKPOINT %02d    %d/%d    •    Defeat +1    •    First disable +2 per node" % [
+				c.clears+1,c.progress,c.goal]
 		var build: Dictionary = state.build
-		text.path = Choices.title(build.branch) if build.branch else "WORKSHOP"
+		text.path = Choices.title(build.branch) if build.branch else ("CONTRACTS" if state.has("contracts") else "WORKSHOP")
 		if build.specialization:
 			text.path += "   /   " + Choices.title(build.specialization)
 		text.perks = "   •   ".join(build.perks.map(Choices.title))
@@ -181,7 +226,7 @@ func _world(cam: Camera3D):
 		var point := _point(node)
 		if node.surface == state.player.surface and not cam.is_position_behind(point):
 			_mark(cam,node)
-		if selected or node.status != "active":
+		if state.has("contracts") or selected or node.status != "active":
 			continue
 		var distance := origin.distance_to(point)
 		if distance < best:
@@ -225,6 +270,9 @@ func _draw():
 	if text.has("checkpoint"):
 		draw_rect(Rect2(617,148,686,31),PANEL)
 		_label(Vector2(960,171),text.checkpoint,18,BLUE)
+		if text.has("side"):
+			draw_rect(Rect2(617,179,686,32),PANEL)
+			_label(Vector2(960,202),text.side,18,GOLD)
 		draw_rect(Rect2(1510,958,374,86),PANEL)
 		_label(Vector2(1697,983 if text.perks else 995),text.path,19,MINT)
 		if text.perks:

@@ -30,6 +30,8 @@ var shooting := false
 var network := false
 var patrol := false
 var workshop := false
+var contracts := false
+var decision := ""
 var cursor := 0
 var confirm := false
 var kit := 0
@@ -47,8 +49,9 @@ func _ready():
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
 	shooting = args.has("--cards")
-	workshop = args.has("--workshop") and not shooting
-	patrol = (workshop or args.has("--patrol")) and not shooting
+	contracts = args.has("--contracts") and not shooting
+	workshop = not contracts and args.has("--workshop") and not shooting
+	patrol = (contracts or workshop or args.has("--patrol")) and not shooting
 	network = patrol or args.has("--network")
 	if args.has("--high"):
 		quality = "high"
@@ -82,6 +85,7 @@ func _ready():
 			_cards(args[args.find("--cards")+1])
 
 func reset() -> bool:
+	decision = ""
 	generation += 1
 	impact.reset()
 	cues.reset()
@@ -98,7 +102,9 @@ func reset() -> bool:
 	confirm = false
 	cursor = 0
 	var admitted := false
-	if workshop:
+	if contracts:
+		admitted = course.contracts(SEED,KITS[kit],LEVELS[difficulty])
+	elif workshop:
 		admitted = course.workshop(SEED,KITS[kit],LEVELS[difficulty])
 	elif patrol:
 		admitted = course.patrol(SEED,KITS[kit],LEVELS[difficulty])
@@ -108,6 +114,7 @@ func reset() -> bool:
 		push_error("Could not load encounter study")
 		get_tree().quit(1)
 		return false
+	info.layout = course.world.recipe
 	previous = Vector2i(course.state.player.x,course.state.player.z)
 	_show_state()
 	return true
@@ -170,6 +177,7 @@ func _notification(what):
 		confirm = false
 		launching = false
 		info.selection = {}
+		decision = ""
 		focused = false
 		gate.pause()
 		dash = false
@@ -222,7 +230,7 @@ func _menu(event) -> bool:
 		if key != KEY_P and button != JOY_BUTTON_RIGHT_STICK:
 			return false
 		choosing = true
-		_selection = {"kit":kit,"difficulty":difficulty,"workshop":workshop}
+		_selection = {"kit":kit,"difficulty":difficulty,"workshop":workshop,"contracts":contracts}
 		if course.clock() and not course.complete():
 			gate.pause()
 		dash = false
@@ -234,13 +242,16 @@ func _menu(event) -> bool:
 	elif key == KEY_ESCAPE or button == JOY_BUTTON_B:
 		choosing = false
 	elif key == KEY_ENTER or button == JOY_BUTTON_A:
+		contracts = _selection.contracts
 		workshop = _selection.workshop
 		kit = _selection.kit
 		difficulty = _selection.difficulty
 		choosing = false
 		launching = true
 	elif key == KEY_TAB or button == JOY_BUTTON_X:
-		_selection.workshop = not _selection.workshop
+		var next: bool = not (_selection.workshop or _selection.contracts)
+		_selection.contracts = _selection.workshop
+		_selection.workshop = next
 	elif key == KEY_LEFT or button == JOY_BUTTON_DPAD_LEFT:
 		_selection.kit = posmod(_selection.kit-1,KITS.size())
 	elif key == KEY_RIGHT or button == JOY_BUTTON_DPAD_RIGHT:
@@ -274,7 +285,13 @@ func _input(event):
 	if shooting or leaving or not focused or not event.is_pressed() or event.is_echo():
 		return
 	if launching or _access(event) or _menu(event):
+		decision = ""
 		return
+	if contracts and not gate.paused and course.state.contracts.sideState == "available" and course.state.contracts.side:
+		if event is InputEventKey and event.keycode in [KEY_Y,KEY_J]:
+			decision = "accept" if event.keycode == KEY_Y else "decline"
+		if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_LEFT_STICK,JOY_BUTTON_B]:
+			decision = "accept" if event.button_index == JOY_BUTTON_LEFT_STICK else "decline"
 	if event is InputEventKey:
 		gamepad = false
 		match event.keycode:
@@ -346,6 +363,7 @@ func _physics_process(_delta):
 	if _switch_mode:
 		_switch_mode = false
 		if gate.paused or course.clock() == 0 or course.complete():
+			contracts = false
 			workshop = false
 			patrol = false
 			network = not network
@@ -370,7 +388,7 @@ func _physics_process(_delta):
 				interact = true
 				gamepad = true
 	var choice = null
-	if workshop and not gate.paused and not confirm and Input.is_key_pressed(KEY_ENTER):
+	if (workshop or contracts) and not gate.paused and not confirm and Input.is_key_pressed(KEY_ENTER):
 		held_dash = true
 	if _offered() and not gate.paused:
 		if confirm:
@@ -385,6 +403,7 @@ func _physics_process(_delta):
 		sample.dodge = dash and choice == null
 		sample.targetCycle = cycle and choice == null
 		_advance(sample)
+	decision = ""
 	cycle = false
 	acknowledge = false
 	dash = false
@@ -392,7 +411,7 @@ func _physics_process(_delta):
 
 func _advance(command: Dictionary):
 	var before := course.state
-	if not course.move(command):
+	if not course.move(command,decision):
 		return
 	info.consume(course.events,before)
 	for event in course.events:
@@ -474,7 +493,7 @@ func _cards(folder: String):
 	difficulty = 0
 	if not reset():
 		return
-	_selection = {"kit":kit,"difficulty":difficulty,"workshop":workshop}
+	_selection = {"kit":kit,"difficulty":difficulty,"workshop":workshop,"contracts":contracts}
 	choosing = true
 	signals.hide()
 	await _picture(folder,700)
@@ -503,6 +522,23 @@ func _cards(folder: String):
 	await _picture(folder,702)
 	print("WORKSHOP ",stopped," ",course.clock()," ",course.kernel.digest())
 	await _review(folder)
+	workshop = false
+	contracts = true
+	enlarged = false
+	reduced = false
+	if not reset():
+		return
+	await _picture(folder,1400)
+	for tick in range(1,181):
+		decision = "accept" if tick == 1 else ""
+		_advance({"moveX":127 if tick<=106 else 0,"moveZ":0,"dodge":false,
+			"interact":false,"targetCycle":false,"choiceId":null})
+	if course.state.contracts.hold <= 0 or course.state.contracts.remaining != 1020:
+		get_tree().quit(11)
+		return
+	await _picture(folder,1401)
+	enlarged = true
+	await _picture(folder,1402)
 	close_lab()
 
 func _review(folder: String):

@@ -7,6 +7,8 @@ const Arsenal := preload("res://arsenal.gd")
 const Director := preload("res://director.gd")
 const Roles := preload("res://roles.gd")
 const Choices := preload("res://choices.gd")
+const Contracts := preload("res://contracts.gd")
+var _contracts: Contracts
 var _choices: Choices
 var _director: Director
 var _roles: Roles
@@ -19,12 +21,22 @@ const TRACE_TICKS := 30
 # Free practice has no progression or rewards. Keep all 14 Camera sockets
 # reachable without granting a token to the main movement study or campaign.
 class NetworkPractice extends Movement:
+	var restricted := false
+	var layout: Dictionary
+
+	func unlock(key: String):
+		if key not in _state.gates:
+			_state.gates.append(key)
+			_ground = Traversal.new(layout, _state.gates)
+
 	func shorten(ticks: int):
 		_state.player.cooldownTicks = mini(_state.player.cooldownTicks,maxi(0,ticks))
 
 	func reset(identity: Variant, recipe: Variant) -> Dictionary:
 		var result := super.reset(identity, recipe)
-		if result.ok:
+		if result.ok and restricted:
+			layout = recipe.duplicate(true)
+		elif result.ok:
 			_state.gates = ["open","restore","daemon","moderate"]
 			_ground = Traversal.new(recipe.duplicate(true), _state.gates)
 			result.snapshot = snapshot()
@@ -51,15 +63,21 @@ func digest() -> String:
 	return JSON.stringify(_state).sha256_text()
 
 
-func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false) -> Dictionary:
+func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false) -> Dictionary:
 	if typeof(identity) != TYPE_DICTIONARY or identity.get("mode") != "standard" \
-			or (upgrades and not patrol) or (patrol and not network) \
+			or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
 			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse")):
 		return {"ok":false, "error":"InvalidIdentity"}
 	var candidate: Movement = NetworkPractice.new() if network else Movement.new()
+	if objectives:
+		(candidate as NetworkPractice).restricted = true
 	var admission := candidate.reset(identity, recipe)
 	if not admission.ok:
 		return admission
+	var goals := Contracts.new() if objectives else null
+	if goals and not goals.reset(recipe):
+		return {"ok":false,"error":"InvalidWorld"}
+	_contracts = goals
 	_choices = Choices.new() if upgrades else null
 	_movement = candidate
 	_nodes = Nodes.new() if network else null
@@ -77,7 +95,7 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 		_arsenal.configure(identity.loadout)
 		var live := _arsenal.live()
 		live.nextId = 125
-		_director.reset(arena,identity.difficulty,live)
+		_director.reset(arena,identity.difficulty,live,objectives)
 		_roles.reset(arena,identity.difficulty)
 	_state = admission.snapshot
 	var p: Dictionary = _state.player
@@ -99,14 +117,20 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 		_state.checkpoint = {"clears":0,"progress":0,"goal":2,"nodes":[]}
 		_arsenal.live().maxHp = 100
 		_state.pulse = _arsenal.snapshot()
+	if objectives:
+		_state.study = "civic-contracts-001"
+		_state.contracts = _contracts.snapshot()
+		_state.checkpoint.queue = []
 	return {"ok":true, "snapshot":snapshot(), "events":[]}
 
 
-func step(command: Variant) -> Dictionary:
+func step(command: Variant, decision := "") -> Dictionary:
 	if _state.is_empty():
 		return {"ok":false, "error":"InvalidCommand"}
 	if _state.terminal != "":
 		return {"ok":false, "error":"Terminal"}
+	if decision and (not _contracts or _state.build.pending or decision not in ["accept","decline"] or _state.contracts.sideState != "available" or not _state.contracts.side):
+		return {"ok":false,"error":"InvalidCommand"}
 	if _choices and _state.build.pending:
 		return _pick(command)
 	var previous_surface: String = _state.player.surface
@@ -185,7 +209,10 @@ func step(command: Variant) -> Dictionary:
 			if event.eventType == "slipstream":
 				var recharge := 42 if "quickRecovery" in _state.build.perks else 54
 				_shorten(recharge-(_state.tick-event.payload.startedTick))
-		_checkpoint(events)
+		if _contracts:
+			_progress(events,decision)
+		else:
+			_checkpoint(events)
 	if _arsenal:
 		_director.settle(_state.tick,_state.player,_state.contact,_arsenal.live(),events)
 		_state.director = _director.snapshot()
@@ -216,6 +243,39 @@ func _shorten(ticks: int):
 	_state.player.cooldownTicks = _movement.snapshot().player.cooldownTicks
 
 
+func _progress(events: Array, decision: String):
+	var live := _arsenal.live()
+	var c: Dictionary = _state.checkpoint
+	var facts := _contracts.step(_state.tick,_state.player,_state.nodes.nodes,_director.wave_clear(live),decision)
+	_state.contracts = _contracts.snapshot()
+	for fact in facts:
+		_fact(events,fact.kind,9,fact)
+		match fact.kind:
+			"waveRequested":
+				_director.request_wave(_state.tick,_state.player,live,events,fact.wave)
+			"coreComplete":
+				c.clears += 1
+				_benefits(events)
+				c.queue.append(["branch","specialization","perk"][c.clears-1])
+			"sideComplete":
+				if fact.objective == "restore":
+					(_movement as NetworkPractice).unlock("restore")
+					_state.gates = _movement.snapshot().gates
+				c.queue.append("optional")
+	_offer_next(events)
+
+
+func _offer_next(events: Array):
+	var queue: Array = _state.checkpoint.queue
+	if queue.is_empty():
+		return
+	var kind: String = queue.front()
+	if _choices.offer(kind,true,_state.contracts.core != "done"):
+		queue.pop_front()
+		_state.build = _choices.snapshot()
+		_fact(events,"choiceOffered",9,{"kind":kind,"options":_state.build.options.duplicate()})
+
+
 # Practice uses cumulative field trials until the campaign supplies contracts.
 func _checkpoint(events: Array):
 	var c: Dictionary = _state.checkpoint
@@ -230,6 +290,16 @@ func _checkpoint(events: Array):
 	c.progress -= c.goal
 	c.clears += 1
 	c.goal = 2 if c.clears < 2 else 3
+	_benefits(events)
+	if c.clears <= 4:
+		var kind: String = ["branch","specialization","perk","perk"][c.clears-1]
+		if _choices.offer(kind):
+			_state.build = _choices.snapshot()
+			_fact(events,"choiceOffered",9,{"kind":kind,"options":_state.build.options.duplicate()})
+
+
+func _benefits(events: Array):
+	var c: Dictionary = _state.checkpoint
 	var live := _arsenal.live()
 	if "breachGuard" in _state.build.perks:
 		live.guardedUntil = _state.tick + 181
@@ -237,11 +307,6 @@ func _checkpoint(events: Array):
 		live.hp = mini(live.maxHp,live.hp+12)
 	_director.respite(_state.tick)
 	_fact(events,"checkpointClear",9,{"number":c.clears})
-	if c.clears <= 4:
-		var kind: String = ["branch","specialization","perk","perk"][c.clears-1]
-		if _choices.offer(kind):
-			_state.build = _choices.snapshot()
-			_fact(events,"choiceOffered",9,{"kind":kind,"options":_state.build.options.duplicate()})
 
 
 func _pick(command: Variant) -> Dictionary:
@@ -261,11 +326,18 @@ func _pick(command: Variant) -> Dictionary:
 	var live := _arsenal.live()
 	if command.choiceId == "vitality":
 		live.maxHp += 20
+	if command.choiceId in ["vitality","heal"]:
 		live.hp = mini(live.maxHp,live.hp+20)
 	_state.pulse = _arsenal.snapshot()
 	var events := []
 	_fact(events,"choicePicked",10,{"id":command.choiceId})
-	events[0].insertionSeq = _state.checkpoint.nextOrdinal
-	events[0].ordinal = _state.checkpoint.nextOrdinal
-	_state.checkpoint.erase("nextOrdinal")
+	if _contracts:
+		_offer_next(events)
+	for event in events:
+		event.phase = 10
+		event.insertionSeq = _state.checkpoint.nextOrdinal
+		event.ordinal = _state.checkpoint.nextOrdinal
+		_state.checkpoint.nextOrdinal += 1
+	if not _state.build.pending:
+		_state.checkpoint.erase("nextOrdinal")
 	return {"ok":true,"snapshot":snapshot(),"events":events}
