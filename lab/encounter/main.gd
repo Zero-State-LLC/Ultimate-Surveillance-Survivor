@@ -45,6 +45,9 @@ func _ready():
 		quality = "high"
 	add_child(city)
 	add_child(cues)
+	cues.clips["chorus"] = cues._sample(0.18,[440.0,554.37,659.26],62,0.01)
+	cues.clips["arcLoom"] = cues._sample(0.13,[870.0,1305.0],-590,0.16)
+	cues.clips["afterimage"] = cues._sample(0.21,[320.0,640.0],510,0.04)
 	cues.clips["hurt"] = cues._sample(0.32, [158.0,130.0], -82, 0.41)
 	cues.clips["warning"] = cues._sample(0.29, [640.0,640.0], 100, 0.02)
 	cues.clips["hit"] = cues._sample(0.12, [320.0], -148, 0.1)
@@ -312,7 +315,15 @@ func _advance(command: Dictionary):
 	for event in course.events:
 		match event.eventType:
 			"warning": cues.cue("warning")
-			"damage": cues.cue("hurt" if event.secondaryId == course.state.player.id else "hit")
+			"damage":
+				if event.secondaryId == course.state.player.id:
+					cues.cue("hurt")
+				elif event.payload.get("secondary",false):
+					cues.cue(event.payload.kind,-9)
+				else:
+					cues.cue("hit")
+			"primed": cues.cue("afterimage")
+			"arrivalWarning": cues.cue("warning",-6)
 			"syncGranted", "traceAcquired": cues.cue("tag")
 			"detectionChanged", "alertDelivered": cues.cue("scan")
 			"nodeHit": cues.cue("hit")

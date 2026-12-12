@@ -22,7 +22,7 @@ func _play():
 	tap(KEY_LEFT)
 	tap(KEY_DOWN)
 	tap(KEY_ENTER)
-	var entered: bool = game.course.state.study == "civic-patrol-001" and game.course.clock() == 0
+	var entered: bool = game.course.state.study == "civic-patrol-002" and game.course.clock() == 0
 	if entered:
 		entered = game.course.state.pulse.loadout == "arcLoom" and game.course.state.identity.difficulty == "hard"
 	tap(KEY_TAB)
@@ -30,7 +30,7 @@ func _play():
 	var frozen: bool = game.course.clock() == 1
 	tap(KEY_ESCAPE)
 	tap(KEY_R)
-	var retried: bool = game.course.clock() == 0 and game.course.state.study == "civic-patrol-001"
+	var retried: bool = game.course.clock() == 0 and game.course.state.study == "civic-patrol-002"
 	tap(KEY_N)
 	var left: bool = game.course.state.study == "residential-trace-002"
 	await game.silence()

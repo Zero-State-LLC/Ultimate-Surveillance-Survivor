@@ -43,6 +43,7 @@ func _initialize():
 	contact_arc()
 	fog()
 	commitment()
+	crowd()
 	print("roles failures=", failures)
 	quit(int(failures > 0))
 
@@ -168,3 +169,26 @@ func overlap():
 	through(25)
 	expect(s.hp == 100 and events.front().payload.x > 0,
 		"coincident contact still announces only one half disk, facing positive X")
+
+
+func crowd():
+	start("victorianVendor")
+	for i in range(5):
+		var other := e.duplicate()
+		other.id = str(201+i)
+		s.enemies.append(other)
+	s.hp = 200
+	var times := []
+	var sources := {}
+	for tick in range(1,181):
+		through(tick)
+		if s.forecasts.size() > 3:
+			expect(false,"unreadable simultaneous forecast count")
+			return
+	for event in events:
+		if event.eventType == "warning":
+			times.append(event.tick)
+			sources[event.primaryId] = true
+	expect(sources.size()==6,"all six Vendors get a turn")
+	for i in range(1,times.size()):
+		expect(times[i] - times[i-1] >= 20,"stacked disk warnings")

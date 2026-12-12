@@ -44,3 +44,5 @@ Prefer offline Rust world cooker or pure geometry crate behind CLI before a GDEx
 ## Squad practice adapter
 
 [Patrol 001](../docs/squad-practice.md) adds an isolated study discriminator to the admitted Standard recipe and movement identity. The route accepts an explicit loadout and difficulty. Phase 3 coordinates against the last completed contact snapshot. Phase 9 settles budget and admissions against this tick's Exposure if alive. The director snapshot includes the RNG words, district budgets, pending warning, reports and deadlines. The combat snapshot owns actor statuses, committed forecasts and projectiles. Earlier study identities keep their original tapes. Never accept practice hashes as ranked replay results.
+
+Patrol 002 replaces 001 for new practice. Alternate arrival positions, circuit goals and the per-archetype warning deadline change the simulation. The study discriminator is part of the hash. Keep 001 evidence at 56a6bdf and never relabel its tapes. Trace and Network practice retain their prior identities.

@@ -17,7 +17,7 @@ func _initialize():
 	var wall := {"surface":"21", "x0":10, "x1":20, "z0":10, "z1":20}
 	check(not Director.visible(a, {"surface":"21","x":30,"z":15}, [wall]), "corner blocks")
 	check(Director.visible(a, {"surface":"21","x":30,"z":14}, [wall]), "near miss")
-	for test in [opening, warning, memory, arc, stress, cap, detour, settlement]:
+	for test in [opening, warning, alternate, obstruction, patrol, circulation, memory, arc, stress, cap, detour, settlement]:
 		check(test.call() == true,"incomplete case " + str(test.get_method()))
 	print("U-11 ", "FAIL" if failed else "PASS")
 	quit(int(failed))
@@ -216,4 +216,107 @@ func settlement():
 	var before := d.snapshot()
 	d.step(180,p,{"detection":"lockdown"},s,events)
 	check(d.snapshot()==before and s.enemies.size()==2,"lethal tick cancels settlement")
+	return true
+
+
+func alternate():
+	var r := recipe_for(20261212)
+	for veto in [false,true]:
+		if veto:
+			# Network practice opens both gates before resetting the director.
+			r.solids = r.solids.filter(func(wall): return wall.kind != "gate")
+		var d := Director.new()
+		var s := {"nextId":125}
+		d.reset(r,"normal",s)
+		var events := []
+		var p: Dictionary = r.spawns[0]
+		for t in range(1,121):
+			d.step(t,p,{"detection":"lockdown"},s,events)
+		var slot: Dictionary = d.snapshot().pending
+		if slot.is_empty():
+			check(false,"camping the seeded arrival still leaves the opposite lane")
+			return true
+		check(slot.x == 2*r.surfaces[0].x-p.x and slot.z == p.z and slot.surface == p.surface,
+			"opposite point on the same pad")
+		check(slot.dueTick == 180 and events.front().phase == 9,"full alternate warning")
+		for t in range(121,181):
+			d.step(t,slot if veto else p,{"detection":"lockdown"},s,events)
+		if veto:
+			check(events.back().eventType == "arrivalCancelled" and s.enemies.size() == 2
+				and d.snapshot().districts["1"].tokens == 15,"never redirect after warning")
+		else:
+			check(events.back().eventType == "reinforcement" and s.enemies.back().x == slot.x
+				and s.enemies.back().z == slot.z,"arrive exactly as warned")
+	return true
+
+
+func patrol():
+	var r := recipe_for(20261212)
+	var d := Director.new()
+	var s := {"nextId":125}
+	d.reset(r,"normal",s)
+	var p: Dictionary = r.spawns[0].duplicate()
+	p.x = 2*r.surfaces[0].x-p.x
+	p.z -= 5*256
+	var events := []
+	var found := false
+	var overlap := false
+	for t in range(1,1801):
+		d.step(t,p,{"detection":"lockdown"},s,events)
+		for i in s.enemies.size():
+			var e: Dictionary = s.enemies[i]
+			if int(e.id) > 126 and e.aware:
+				found = true
+			for j in i:
+				var other: Dictionary = s.enemies[j]
+				if Vector2i(e.x-other.x,e.z-other.z).length_squared() < 256*256:
+					overlap = true
+	check(found,"a patrol sweeps into sensing range of the far north lane")
+	check(not overlap,"including relay guards, squad members stay a metre apart")
+	return true
+
+
+func obstruction():
+	var r := recipe_for(20261212)
+	var p: Dictionary = r.spawns[0]
+	var x: int = 2*r.surfaces[0].x-p.x
+	var wall: Dictionary = r.solids[0]
+	wall.x0 = x-256
+	wall.x1 = x+256
+	wall.z0 = p.z-256
+	wall.z1 = p.z+256
+	var d := Director.new()
+	var s := {"nextId":125}
+	d.reset(r,"normal",s)
+	var events := []
+	for t in range(1,181):
+		d.step(t,p,{"detection":"lockdown"},s,events)
+	check(not events and d.snapshot().districts["1"].tokens == 15,
+		"blocked alternate and occupied primary retain budget")
+	return true
+
+
+func circulation():
+	var recipe := recipe_for(20261212)
+	var s := {"nextId":125}
+	var d := Director.new()
+	d.reset(recipe,"normal",s)
+	var positions := {}
+	var moved := {}
+	for tick in range(1,7001):
+		if tick < 2500:
+			d.step(tick,recipe.spawns[0],{"detection":"lockdown"},s,[])
+		else:
+			d.coordinate(tick,recipe.spawns[1],{"detection":"hidden"},s)
+		if tick < 5000:
+			continue
+		for actor in s.enemies:
+			if actor.role == "warden":
+				continue
+			var here := Vector2i(actor.x,actor.z)
+			if tick == 5000:
+				positions[actor.id] = here
+			elif (positions[actor.id]-here).length_squared() >= 1024*1024:
+				moved[actor.id] = true
+	check(positions.size()>6 and positions.size()==moved.size(),"circulation after losing contact")
 	return true

@@ -11,7 +11,9 @@ class Stream extends "res://world_rng.gd":
 		return words
 
 
-const U := 256
+const Source := preload("res://world_source.gd")
+const Geometry := preload("res://world_geometry.gd")
+const U := Source.TUNING.unit
 # gameplay-v3.json enemy profiles, velocity rounded to Q8 per second.
 const PROFILES := {
 	"autonomousInformant":{"hp":32,"cost":3,"speed":845,"role":"pursuer"},
@@ -83,9 +85,23 @@ func _setup(recipe: Dictionary, difficulty: String):
 	_state = {"reports":{},"districts":{},"pending":{},"ready":120,"respiteUntil":0}
 	_pads = {}
 	_solids = recipe.solids
+	# Encounter removes open gates before reset. Re-index this private geometry.
+	recipe.chunks = Geometry.chunks(recipe)
 	for i in recipe.surfaces.size():
 		var pad: Dictionary = recipe.surfaces[i].duplicate()
-		pad.spawn = recipe.spawns[i]
+		# Validate alternate offsets once on the private recipe copy, using
+		# the same clearance, access and protected zones as world admission.
+		var primary: Dictionary = recipe.spawns[i]
+		pad.arrivals = [primary]
+		for offset in Source.PLAN.spawns:
+			var point := primary.duplicate()
+			point.x = pad.x + offset * U
+			if point.x == primary.x:
+				continue
+			recipe.spawns[i] = point
+			if Geometry.check(recipe).is_empty():
+				pad.arrivals.append(point)
+			recipe.spawns[i] = primary
 		pad.relay = recipe.sockets[3*i+2]
 		pad.district = recipe.sectors[i].district
 		_pads[pad.id] = pad
@@ -165,13 +181,18 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 	if tick < budget.ready or cost > budget.tokens:
 		return
 	_state.ready = tick + 90
-	if _eligible(pad.spawn,p,s):
-		_state.pending = pad.spawn.duplicate()
-		_state.pending.merge({"kind":budget.next,"dueTick":tick+pad.spawn.warningTicks,"cost":cost},true)
+	for slot in pad.arrivals:
+		if not _eligible(slot,p,s):
+			continue
+		_state.pending = slot.duplicate()
+		_state.pending.merge({"kind":budget.next,"dueTick":tick+slot.warningTicks,"cost":cost},true)
 		_emit(events,tick,"arrivalWarning",_state.pending)
+		break
 
 
 func _accept(e: Dictionary, point: Dictionary, tick: int, observed: int):
+	if e.has("yieldLeft"):
+		e.yieldLeft = 0
 	e.goalX = point.x
 	e.goalZ = point.z
 	e.observed = observed
@@ -213,6 +234,9 @@ func coordinate(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary):
 	for e in s.enemies:
 		var pad: Dictionary = _pads[e.surface]
 		if not e.lostAt or tick >= e.lostAt + 180:
+			if e.mode != "patrol":
+				e.goalX = e.x
+				e.goalZ = e.z
 			e.mode = "patrol"
 		elif tick >= e.lostAt:
 			e.mode = "investigation"
@@ -233,16 +257,33 @@ func coordinate(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary):
 				if report and report.emittedTick > e.observed:
 					_accept(e,report,tick,report.emittedTick)
 		if tick >= e.stillUntil:
-			_move(e,pad,not blocked.has(pad.relay.id))
+			_move(e,pad,not blocked.has(pad.relay.id),s.enemies)
+
+
+# Alternate inner and outer circuits. The first leg crosses the pad.
+# Subsequent goals only depend on the last waypoint and stable guard ID.
+func _patrol(e: Dictionary, pad: Dictionary):
+	var id := int(e.id)
+	var width := (5 + id%3 if id%2 else 14 + id%4)*U
+	var depth := (5 + id%4 if id%2 else 15 + id%6)*U
+	if absi(e.goalX-pad.x) != width or absi(e.goalZ-pad.z) != depth:
+		e.goalX = pad.x + (width if e.x < pad.x else -width)
+		e.goalZ = pad.z - depth
+	elif (e.goalX < pad.x) == (e.goalZ < pad.z):
+		e.goalX = 2*pad.x-e.goalX
+	else:
+		e.goalZ = 2*pad.z-e.goalZ
 
 
 @warning_ignore("integer_division")
-func _move(e: Dictionary, pad: Dictionary, relay_live: bool):
+func _move(e: Dictionary, pad: Dictionary, relay_live: bool, squad: Array):
 	var goal := {"surface":e.surface,"x":e.goalX,"z":e.goalZ}
 	var stop := 0
 	if e.mode == "patrol":
-		goal.x = pad.x + (4 if int(e.id)%2 else -4)*U
-		goal.z = pad.z
+		if _distance(e,goal) <= U*U:
+			_patrol(e,pad)
+			goal.x = e.goalX
+			goal.z = e.goalZ
 	elif e.aware:
 		stop = 9*U
 		if e.role in ["pursuer","interceptor"]:
@@ -250,8 +291,12 @@ func _move(e: Dictionary, pad: Dictionary, relay_live: bool):
 		elif e.role == "scout":
 			stop = 6*U
 	if e.role == "warden" and relay_live:
-		goal.x = clampi(goal.x,pad.relay.x-2*U,pad.relay.x+2*U) if e.aware else pad.relay.x
-		goal.z = clampi(goal.z,pad.relay.z-2*U,pad.relay.z+2*U) if e.aware else pad.relay.z
+		if e.aware:
+			goal.x = clampi(goal.x,pad.relay.x-2*U,pad.relay.x+2*U)
+			goal.z = clampi(goal.z,pad.relay.z-2*U,pad.relay.z+2*U)
+		else:
+			goal.x = pad.relay.x + (int(e.id)%3-1)*2*U
+			goal.z = pad.relay.z + (int(e.id)/3%3-1)*2*U
 		stop = 0
 	if _distance(e,goal) <= stop*stop and visible(e,goal,_solids):
 		return
@@ -260,6 +305,10 @@ func _move(e: Dictionary, pad: Dictionary, relay_live: bool):
 	var carry: int = e.carry + PROFILES[e.kind].speed
 	e.carry = carry % 60
 	var stride: int = carry / 60
+	if e.get("yieldLeft",0)>0:
+		if _sidestep(e,pad,squad,stride):
+			return
+		e.yieldLeft = 0
 	var axes := ["x","z"]
 	if absi(goal.z-e.z) > absi(goal.x-e.x):
 		axes.reverse()
@@ -269,9 +318,42 @@ func _move(e: Dictionary, pad: Dictionary, relay_live: bool):
 			continue
 		var next := {"surface":e.surface,"x":e.x,"z":e.z}
 		next[axis] += delta
-		if visible(e,next,_solids):
+		if visible(e,next,_solids) and _free(next,e,squad):
 			e[axis] = next[axis]
-			break
+			return
+	if e.mode != "patrol" or e.role == "warden":
+		return
+	# Pass on the right when two patrols meet. Commit for a body width
+	# so the original waypoint does not pull both back into the same lane.
+	e.yieldAxis = axes[1]
+	e.yieldSign = signi(goal[axes[0]]-e[axes[0]]) * (1 if axes[0]=="x" else -1)
+	for direction in [1,-1]:
+		e.yieldSign *= direction
+		e.yieldLeft = 320
+		if _sidestep(e,pad,squad,stride):
+			return
+	e.yieldLeft = 0
+	_patrol(e,pad)
+
+
+func _sidestep(e: Dictionary, pad: Dictionary, squad: Array, stride: int) -> bool:
+	var point := {"x":e.x,"z":e.z,"surface":e.surface}
+	var delta := mini(stride,e.yieldLeft)
+	point[e.yieldAxis] += delta*e.yieldSign
+	if point.x < pad.x0+128 or point.x > pad.x1-128 or point.z < pad.z0+128 or point.z > pad.z1-128:
+		return false
+	if not visible(e,point,_solids) or not _free(point,e,squad):
+		return false
+	e[e.yieldAxis] = point[e.yieldAxis]
+	e.yieldLeft -= delta
+	return true
+
+
+func _free(point: Dictionary, e: Dictionary, squad: Array) -> bool:
+	for other in squad:
+		if other.surface == e.surface and other.id != e.id and _distance(point,other) < U*U:
+			return false
+	return true
 
 
 # Local rectilinear route graph on a single sector pad. Each lane has

@@ -41,6 +41,7 @@ var silent := false
 var pad := false
 var impacts := {}
 var wounds := {}
+var arcs := []
 var bold := FontVariation.new()
 
 func _ready():
@@ -61,8 +62,11 @@ func _process(_dt):
 func clear_feedback():
 	impacts.clear()
 	wounds.clear()
+	arcs.clear()
 
 func consume(events: Array, before: Dictionary):
+	var roots := {}
+	arcs = arcs.filter(func(arc): return before.tick-arc.tick < 12)
 	for id in impacts.keys():
 		if before.tick - impacts[id].event.tick >= 18:
 			impacts.erase(id)
@@ -78,7 +82,18 @@ func consume(events: Array, before: Dictionary):
 				for enemy in before.pulse.enemies:
 					if enemy.id == event.secondaryId:
 						impacts[enemy.id] = {"point":_point(enemy),"event":event}
+						var data: Dictionary = event.payload
+						if data.has("secondary"):
+							var center := _point(enemy)+Vector3.UP
+							if not data.secondary:
+								roots[data.id] = center
+							elif roots.has(data.id):
+								arcs.append({"from":roots[data.id],"to":center,"tick":event.tick,
+									"kind":data.kind,"sync":data.sync})
 						break
+
+func links() -> Array:
+	return arcs.filter(func(arc): return state.tick >= arc.tick and state.tick-arc.tick < 12)
 
 func hit_labels(cam: Camera3D) -> Array:
 	var labels := []
@@ -202,7 +217,7 @@ func _combat(cam: Camera3D):
 		_guide(cam,_point(incoming),"INBOUND",SUN)
 	var stack := 0
 	for f in state.pulse.forecasts:
-		if cam.is_position_behind(_point(f)):
+		if f.get("spent",false) or cam.is_position_behind(_point(f)):
 			continue
 		_danger(cam,f)
 		var pos := cam.unproject_position(_point(f)) + Vector2(0,125+stack*45)
@@ -234,6 +249,25 @@ func _combat(cam: Camera3D):
 		_panel(pos.x-81,pos.y-42,162,43)
 		_label(pos.x-81,pos.y-19,("◆ " if locked else "")+label,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,162)
 		_meter(pos.x-46,pos.y-13,92,float(enemy.hp)/enemy.maxHp,tint)
+	for arc in links():
+		if cam.is_position_behind(arc.from) or cam.is_position_behind(arc.to):
+			continue
+		var start := cam.unproject_position(arc.from)
+		var end := cam.unproject_position(arc.to)
+		var fade: float = 1.0-(state.tick-arc.tick)/12.0
+		var side := (end-start).normalized().orthogonal()
+		var color := SUN if arc.sync else (Color("a8dbff") if arc.kind=="arcLoom" else MINT)
+		var line := PackedVector2Array([start])
+		for i in range(1,6):
+			var distance := 7.0 if i%2 else -7.0
+			if arc.kind=="chorus":
+				distance = sin(PI*i/6.0)*15.0
+			line.append(start.lerp(end,i/6.0) + side*distance*fade)
+		line.append(end)
+		draw_polyline(line,Color(INK,fade),10,true)
+		draw_polyline(line,Color(color,fade),6,true)
+		draw_polyline(line,Color(WHITE,fade),2,true)
+		draw_circle(end,9+17*(1-fade),Color(color,fade),false,4,true)
 	for hit in hit_labels(cam):
 		_label(hit.anchor.x-90,hit.anchor.y-52-hit.age,hit.text,26,SUN if hit.sync else MINT,true,HORIZONTAL_ALIGNMENT_CENTER,180)
 	for shot in state.pulse.projectiles:
@@ -278,7 +312,11 @@ func _draw():
 		"PRIMED" if p.get("primeUntil",0)>0 else "UNPRIMED","DISRUPT"][index]
 	_label(61,122,trait_label,18,WHITE,true)
 	_label(212,122,"SYNC   READY" if p.sync else "SYNC   —",18,SUN if p.sync else BLUE,true)
-	_label(61,157,"TARGET    "+(p.targetId if p.targetId else "Searching"),20,WHITE,true)
+	var target := "Searching"
+	for enemy in p.enemies:
+		if enemy.id == p.targetId:
+			target = TYPES[enemy.kind]+" "+enemy.id
+	_label(61,157,"TARGET    "+target,20,WHITE,true)
 	_panel(1434,32,450,147)
 	var sensor := {}
 	for row in c.cameras:
@@ -388,7 +426,7 @@ func _danger(cam: Camera3D, f: Dictionary):
 	if shape == "disk":
 		points = forecast_polygon(cam,f)
 	else:
-		var a := Vector2(f.originX,f.originZ)
+		var a := Vector2(f.frontX,f.frontZ) if shape=="line" else Vector2(f.originX,f.originZ)
 		var b := Vector2(f.x,f.z)
 		var heading := (b-a).angle()
 		for side in (2 if shape == "line" else 1):

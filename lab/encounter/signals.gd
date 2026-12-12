@@ -62,7 +62,7 @@ func captions() -> Dictionary:
 		summary = "%s    •    %d HOSTILES    •    %d LIVE CAMERAS" % [
 			state.identity.difficulty.to_upper(),state.pulse.enemies.size(),net.activeCameras]
 		if not selected:
-			target = "Auto-fire   /   Move to evade the red zones"
+			target = "Auto-fire   /   Move to evade the red zones" if state.pulse.forecasts else "Auto-fire   /   Cycle to lock a target"
 			if state.pulse.enemies.is_empty():
 				target = "Area clear   /   Disrupt the network"
 			if incoming:

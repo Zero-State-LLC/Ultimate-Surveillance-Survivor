@@ -74,6 +74,7 @@ def exercise_encounter(build, pack, linux_pack):
             ("director", "tests/director/check_director.gd", "U-11 PASS"),
             ("patrol", "tests/patrol/check.gd", "PASS patrol 12"),
             ("patrol-controls", "tests/patrol/controls.gd", "PASS patrol controls"),
+            ("pacing", "tests/patrol/pacing.gd", "PASS pressure"),
             ("contact", "tests/contact/check.gd", "Contact failures 0"),
             ("pulse", "tests/pulse/check_pulse.gd", "pulse failures=0"),
             ("trace", "tests/encounter/check.gd", "PASS encounter"),

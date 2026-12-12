@@ -120,6 +120,9 @@ func step(tick: int, p: Dictionary, s: Dictionary, events: Array) -> void:
 	if not s.hp:
 		return
 	s.fogPulse = 0
+	if not s.has("nextWarning"):
+		s.nextWarning = {}
+	var eligible := []
 	var live := {}
 	for e in s.enemies:
 		live[e.id] = e
@@ -127,7 +130,17 @@ func step(tick: int, p: Dictionary, s: Dictionary, events: Array) -> void:
 			continue
 		var reach: int = PROFILES[e.kind].get("reach",4096)
 		if _dist(e,p) <= reach*reach and Director.visible(e,p,_solids):
+			eligible.append(e)
+	# Leave recovery windows between matching tells. Prefer the actor that
+	# has been waiting longest and postpone only warnings that have yet to start.
+	eligible.sort_custom(func(a,b):
+		return a.ready < b.ready if a.ready != b.ready else int(a.id) < int(b.id))
+	for e in eligible:
+		if s.forecasts.size() >= 3:
+			break
+		if tick >= s.nextWarning.get(e.kind,0):
 			_warn(tick,e,p,s,events)
+			s.nextWarning[e.kind] = tick + 20
 	for f in s.forecasts.duplicate():
 		var source: Dictionary = live.get(f.sourceId,{})
 		if not (f.projectile and tick > f.hitTick) and (not source or tick < source.disruptedUntil):

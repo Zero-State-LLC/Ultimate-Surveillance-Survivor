@@ -82,7 +82,7 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 		_state.study = "civic-network-002"
 		_state.nodes = _nodes.reset(recipe)
 	if patrol:
-		_state.study = "civic-patrol-001"
+		_state.study = "civic-patrol-002"
 		_state.director = _director.snapshot()
 	return {"ok":true, "snapshot":snapshot(), "events":[]}
 

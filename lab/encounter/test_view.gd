@@ -47,6 +47,22 @@ func _test():
 	if not view.hit_labels(camera).is_empty():
 		quit(1)
 		return
+	before.tick = 40
+	before.pulse.enemies.append({"id":"3","x":512,"y":128,"z":0})
+	view.consume([{"eventType":"damage","tick":41,"primaryId":"1","secondaryId":"2",
+		"payload":{"id":"16","kind":"arcLoom","amount":7,"secondary":false,"sync":false}},
+		{"eventType":"damage","tick":41,"primaryId":"1","secondaryId":"3",
+		"payload":{"id":"16","kind":"arcLoom","amount":3,"secondary":true,"sync":false}}],before)
+	after.tick = 41
+	if not view.has_method("links") or view.links().size()!=1 or view.links()[0].to != Vector3(2,1.5,0):
+		print("FAIL missing chain after impact")
+		quit(1)
+		return
+	after.tick = 53
+	if view.links():
+		print("FAIL expired chain")
+		quit(1)
+		return
 	view.free()
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)

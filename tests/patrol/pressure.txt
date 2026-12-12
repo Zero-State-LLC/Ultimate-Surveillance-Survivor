@@ -1,0 +1,6 @@
+Route sprint { "tick": 2072, "hp": 0, "gap": 292, "lockdown": 1436, "burst": 18, "arrivals": 10 }
+Route return { "tick": 1462, "hp": 0, "gap": 198, "lockdown": 1046, "burst": 28, "arrivals": 7 }
+Route north { "tick": 1579, "hp": 0, "gap": 42, "lockdown": 1163, "burst": 28, "arrivals": 8 }
+Route line { "tick": 5400, "hp": 91, "gap": 814, "lockdown": 0, "burst": 9, "arrivals": 14 }
+Route idle { "tick": 2975, "hp": 0, "gap": 603, "lockdown": 0, "burst": 19, "arrivals": 8 }
+PASS pressure 0d27830ed763fde9bf1fac726df7dbd53a00f026e3e2964042c62e135504dea2
