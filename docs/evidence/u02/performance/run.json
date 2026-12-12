@@ -1,0 +1,300 @@
+{
+  "adapter": "NVIDIA GeForce RTX 5060 Ti",
+  "api": "1.4.357",
+  "driver": "vulkan",
+  "engine": "ed1daf0bf001b61586d9930840f2f1394092c079",
+  "fov": 43.0,
+  "loadout": "civicPulse",
+  "msaa": 0,
+  "oracle": "d8e6b8f691f46cf0929ac3cb2da2015e081c5ee88b8ed1cc3c8a74b456bedf4c",
+  "preview": [
+    160,
+    90
+  ],
+  "renderer": "forward_plus",
+  "scale": 1.0,
+  "seed": "-8287381782512239048",
+  "shots": [
+    {
+      "contacts": [],
+      "draw": 362,
+      "events": [],
+      "exposure": 0,
+      "eye": [
+        15.0,
+        25.0,
+        8.0
+      ],
+      "hp": 150,
+      "image": "frame.png",
+      "pos": [
+        160.0,
+        192.0
+      ],
+      "state": "d314fb96dd29ab8790f4a637dd561a49bca00d7849639f1050a594bd2d434fe0",
+      "status": "running",
+      "tick": 0
+    },
+    {
+      "contacts": [],
+      "draw": 365,
+      "events": [
+        "weaponFired"
+      ],
+      "exposure": 0,
+      "eye": [
+        16.94775390625,
+        25.0,
+        7.20107412338257
+      ],
+      "hp": 150,
+      "image": "approach.png",
+      "pos": [
+        530.546875,
+        362.609375
+      ],
+      "state": "d7788451bfd230d92f37aa72ff3bf57ca83cf88bf208ee6047d47ccbb5e9409b",
+      "status": "running",
+      "tick": 120
+    },
+    {
+      "contacts": [],
+      "draw": 368,
+      "events": [
+        "telegraphStarted",
+        "projectileHit",
+        "entityDamaged"
+      ],
+      "exposure": 0,
+      "eye": [
+        16.9043960571289,
+        25.0,
+        7.13991689682007
+      ],
+      "hp": 150,
+      "image": "warning.png",
+      "pos": [
+        528.234375,
+        365.87109375
+      ],
+      "state": "dce0a1c9ffe46891ab402d83593612e1d05357c2ab9b111606ff116f1ce68bbd",
+      "status": "running",
+      "tick": 121
+    },
+    {
+      "contacts": [],
+      "draw": 371,
+      "events": [],
+      "exposure": 0,
+      "eye": [
+        16.7743167877197,
+        25.0,
+        6.95644521713257
+      ],
+      "hp": 150,
+      "image": "before.png",
+      "pos": [
+        521.296875,
+        375.65625
+      ],
+      "state": "af631496545f7cb7b105ea089686f027b46ec57aa29e6e84e8b53d5c86e2e515",
+      "status": "running",
+      "tick": 124
+    },
+    {
+      "contacts": [
+        3
+      ],
+      "draw": 374,
+      "events": [
+        "exposureChanged"
+      ],
+      "exposure": 2,
+      "eye": [
+        16.73095703125,
+        25.0,
+        6.89528799057007
+      ],
+      "hp": 150,
+      "image": "contact.png",
+      "pos": [
+        518.984375,
+        378.91796875
+      ],
+      "state": "6ebecf6bfb768be1d7857d4bda9150ccd09c3c5c4f9013f7e1e77915da68a2ec",
+      "status": "running",
+      "tick": 125
+    },
+    {
+      "contacts": [
+        3
+      ],
+      "draw": 377,
+      "events": [
+        "exposureChanged"
+      ],
+      "exposure": 134,
+      "eye": [
+        17.113208770752,
+        25.0,
+        2.81364727020264
+      ],
+      "hp": 150,
+      "image": "inside.png",
+      "pos": [
+        539.37109375,
+        596.60546875
+      ],
+      "state": "bce89d7c844778a1e4acf30c94cd288588f6e6d2015f02cd972cf97c92f0edc7",
+      "status": "running",
+      "tick": 181
+    },
+    {
+      "contacts": [],
+      "draw": 380,
+      "events": [],
+      "exposure": 134,
+      "eye": [
+        17.1752433776855,
+        25.0,
+        2.77153301239014
+      ],
+      "hp": 150,
+      "image": "clear.png",
+      "pos": [
+        542.6796875,
+        598.8515625
+      ],
+      "state": "59d93b24ab55ae2eab6fa6193c5a69e3bc2875b5132ce7a86e2c38f6ff27af51",
+      "status": "running",
+      "tick": 182
+    },
+    {
+      "contacts": [],
+      "draw": 383,
+      "events": [
+        "attackResolved",
+        "projectileHit",
+        "entityDamaged",
+        "entityDied",
+        "mobEncounterCompleted",
+        "upgradeOffered"
+      ],
+      "exposure": 0,
+      "eye": [
+        32.4309310913086,
+        25.0,
+        -1.43835544586182
+      ],
+      "hp": 150,
+      "image": "choice-1.png",
+      "pos": [
+        1356.31640625,
+        823.37890625
+      ],
+      "state": "94d2e4e484a30f9e74b9cfb0e9c3fded12fb8994c768b8ec2eb01edef920d29f",
+      "status": "choice",
+      "tick": 2563
+    },
+    {
+      "contacts": [],
+      "draw": 386,
+      "events": [
+        "projectileHit",
+        "entityDamaged",
+        "entityDied",
+        "mobEncounterCompleted",
+        "upgradeOffered"
+      ],
+      "exposure": 0,
+      "eye": [
+        39.0630149841309,
+        25.0,
+        -1.49995136260986
+      ],
+      "hp": 150,
+      "image": "choice-2.png",
+      "pos": [
+        1710.02734375,
+        826.6640625
+      ],
+      "state": "982da3facd06aa0f08adc7c3843615b5adc664ec7847e76a718acfd7ee355ff4",
+      "status": "choice",
+      "tick": 5505
+    },
+    {
+      "contacts": [],
+      "draw": 389,
+      "events": [],
+      "exposure": 1000,
+      "eye": [
+        39.403736114502,
+        25.0,
+        -9.0
+      ],
+      "hp": 150,
+      "image": "pre-hit.png",
+      "pos": [
+        1728.19921875,
+        1328.42578125
+      ],
+      "state": "170207fb940db9d671ff60b5b6cea3caf281d5823cbeb7209ffd08c4725db3ce",
+      "status": "running",
+      "tick": 6857
+    },
+    {
+      "contacts": [],
+      "draw": 392,
+      "events": [
+        "playerDamaged"
+      ],
+      "exposure": 1000,
+      "eye": [
+        39.4787368774414,
+        25.0,
+        -9.0
+      ],
+      "hp": 145,
+      "image": "hit.png",
+      "pos": [
+        1732.19921875,
+        1328.37109375
+      ],
+      "state": "18c3f3ed947ba28355ba3963a4479e61302ff8e4e6e1b5b3fbb8d4260b297c5d",
+      "status": "running",
+      "tick": 6858
+    },
+    {
+      "contacts": [],
+      "draw": 395,
+      "events": [
+        "extractionCountdownChanged",
+        "runSucceeded"
+      ],
+      "exposure": 0,
+      "eye": [
+        42.0,
+        25.0,
+        8.0
+      ],
+      "hp": 66,
+      "image": "success.png",
+      "pos": [
+        2054.70703125,
+        245.953125
+      ],
+      "state": "c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac",
+      "status": "success",
+      "tick": 16397
+    }
+  ],
+  "source": false,
+  "ssao": false,
+  "tape": "8449c81e8795f60525c7701eee48e59d29a169ec1d0962dbe5bd99b40b97068f",
+  "unfocusable": true,
+  "viewport": [
+    1920,
+    1080
+  ],
+  "vsync": 0
+}

@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Three lane ends [(693.0313, 304.9063), (704.0, 200.0), (693.0313, 95.09375)]
+PASS warnings and retained events
