@@ -24,7 +24,7 @@ func check() -> bool:
 	input(KEY_TAB)
 	input(KEY_TAB)
 	input(KEY_ENTER)
-	if game.course.state.study != "civic-daemon-001":
+	if game.course.state.study != "civic-court-001":
 		return false
 	input(KEY_Y)
 	var clock: int = game.course.clock()

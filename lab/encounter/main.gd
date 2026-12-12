@@ -76,6 +76,9 @@ func _ready():
 	var street := preload("res://street_detail.gd").new()
 	add_child(street)
 	street.install(course.world.recipe)
+	var plaza := preload("res://plaza.gd").new()
+	add_child(plaza)
+	plaza.install(course.world.recipe)
 	print("READY Civic Pulse ", course.world.recipeDigest)
 	if shooting:
 		get_window().set_flag(Window.FLAG_NO_FOCUS,true)
@@ -103,7 +106,7 @@ func reset() -> bool:
 	cursor = 0
 	var admitted := false
 	if contracts:
-		admitted = course.daemon(SEED,KITS[kit],LEVELS[difficulty])
+		admitted = course.moderate(SEED,KITS[kit],LEVELS[difficulty])
 	elif workshop:
 		admitted = course.workshop(SEED,KITS[kit],LEVELS[difficulty])
 	elif patrol:
@@ -120,6 +123,7 @@ func reset() -> bool:
 	return true
 
 func _show_state():
+	city._actor.presentation(course.state,reduced)
 	var report := city.present(course.state,course.events,quality)
 	var present := {}
 	for enemy in course.state.pulse.enemies:
@@ -141,7 +145,7 @@ func _show_state():
 			model.rotation.y = atan2(dx,dz)
 			if not reduced and enemy.kind in ["fogAnalyticsCloud","interceptorDrone"]:
 				model.position.y += 0.13 * sin(course.clock()*0.07 + int(enemy.id))
-		if enemy.kind == "improperSearchDaemon":
+		if enemy.kind in ["improperSearchDaemon","algorithmicModerate"]:
 			model.present(course.state,reduced)
 		model.visible = enemy.hp > 0
 	impact.present(course.state,vendors,reduced,reduced)
@@ -560,7 +564,54 @@ func _cards(folder: String):
 	if "daemon" not in course.state.gates:
 		get_tree().quit(13)
 		return
+	await _court_cards(folder)
 	close_lab()
+
+func _court_cards(folder: String):
+	var appeal := preload("res://appeal.gd").new()
+	var start := 0
+	var captures := {}
+	while course.clock()<14000 and not course.complete():
+		var before := course.state
+		if not appeal.advance(course):
+			break
+		impact.consume(before,course.state,course.events)
+		info.consume(course.events,before)
+		var boss: Dictionary = course.state.moderate
+		var tick := course.clock()
+		if boss.status == "waiting":
+			continue
+		if not start:
+			start = tick
+		var elapsed := tick-start
+		if elapsed < 90 and elapsed%3 == 0:
+			_show_state()
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			if img.save_jpg(folder.path_join("court-%04d.jpg" % elapsed),0.92) != OK:
+				get_tree().quit(14)
+				return
+		var card := 0
+		if elapsed == 30:
+			card = 1501
+		elif boss.nextPolicy == "liberties":
+			card = 1502
+		elif boss.policy == "liberties" and boss.forecast:
+			card = 1503
+		elif boss.phase == 3 and boss.forecast and tick < boss.vulnerableUntil:
+			card = 1504
+		elif boss.status == "defeated":
+			card = 1505
+		if card and not captures.has(card):
+			captures[card] = tick
+			await _picture(folder,card)
+			print("COURT ",card," ",tick," ",course.kernel.digest())
+		if boss.status == "defeated":
+			break
+	if captures.size()!=5:
+		push_error("Incomplete Court review "+str(captures))
+		get_tree().quit(15)
+
 
 func _review(folder: String):
 	# Compare the same command tape with only presentation toggles changed.
@@ -631,6 +682,10 @@ func _vendor() -> Node3D:
 
 # Distinct toy-scale enamel silhouettes. All dimensions in metres.
 func _actor(kind: String) -> Node3D:
+	if kind == "algorithmicModerate":
+		var scales := preload("res://moderate_view.gd").new()
+		add_child(scales)
+		return scales
 	if kind == "improperSearchDaemon":
 		var bell := preload("res://daemon_view.gd").new()
 		add_child(bell)

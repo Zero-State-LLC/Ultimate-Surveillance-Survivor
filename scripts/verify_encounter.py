@@ -17,15 +17,27 @@ vb = relay.vb
 ROOT = vb.ROOT
 
 
+def staged_name(rel):
+    return "courier.gd" if rel == "lab/encounter/runner.gd" else Path(rel).name
+
+
 def stage(game):
     sources = relay.stage(game)
+    # Preserve the frozen Relay source and its script UID. Replace only
+    # the actor implementation in the isolated encounter staging directory.
+    runner = ROOT / "lab/encounter/runner.gd"
+    if runner.resolve() != runner or not runner.is_file() or runner.stat().st_nlink != 1:
+        raise ValueError("Unexpected runner input")
+    del sources["lab/districts/courier.gd"]
+    sources["lab/encounter/runner.gd"] = vb.digest(runner)
+    shutil.copyfile(runner, game / staged_name("lab/encounter/runner.gd"))
     extra = [p for p in vb.admitted_game_files(study=True) if p.name in vb.STUDY_FILES]
     for name in ("main.gd", "route.gd", "overlay.gd", "project.godot"):
         # Keep the scene and its stable script UIDs. Only the study replaces the view.
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("large", "impact", "spatial", "daemon_view", "tour"):
+    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -71,6 +83,8 @@ def exercise_encounter(build, pack, linux_pack):
     for label, args in (("source", ("--path", build.game)), ("windows", ("--main-pack", pack)),
                         ("linux", ("--main-pack", linux_pack))):
         for task, test, marker in [
+            ("runner", "tests/art/runner.gd", "Courier planted intervals "),
+            ("plaza", "tests/art/plaza.gd", "PASS plaza"),
             ("spatial", "tests/spatial/test_spatial.gd", "U-16 spatial presentation passed"),
             ("large", "tests/large/check.gd", "PASS large"),
             ("impact", "tests/impact/test_impact.gd", "Impact failures 0"),
@@ -79,10 +93,18 @@ def exercise_encounter(build, pack, linux_pack):
             ("access", "tests/access/check.gd", "PASS settings"),
             ("retire", "tests/access/retire.gd", "PASS caption retirement"),
             ("spacing", "tests/access/spacing.gd", "PASS guidance spacing"),
+            ("standard", "tests/access/standard.gd", "PASS standard guidance"),
             ("daemon-view", "tests/daemon/view.gd", "PASS Daemon presentation"),
             ("daemon-ties", "tests/daemon/ties.gd", "DAEMON_TIES_OK"),
             ("daemon-late", "tests/daemon/late.gd", "PASS late ricochet"),
             ("daemon-optional", "tests/daemon/optional.gd", "PASS four Court routes"),
+            ("court", "tests/moderate/run.gd", "PASS Court "),
+            ("court-model", "tests/moderate/model.gd", "MODERATE_MODEL_OK"),
+            ("moderate-ties", "tests/moderate/ties.gd", "MODERATE_TIES_OK"),
+            ("pressure", "tests/moderate/pressure.gd", "PASS Court pressure"),
+            ("court-view", "tests/moderate/view.gd", "PASS Moderate presentation"),
+            *((f"court-{kit}", "tests/moderate/kits.gd", "PASS Moderate kits ")
+              for kit in ("civicPulse", "chorus", "arcLoom", "afterimage")),
             ("daemon-model", "tests/daemon/model.gd", "DAEMON_MODEL_OK"),
             ("daemon-run", "tests/daemon/run.gd", "PASS daemon "),
             ("contract-route", "tests/contracts/route.gd", "PASS contract route"),
@@ -126,6 +148,8 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
+            if test == "tests/moderate/kits.gd":
+                flags = ("--", task.split("-", 1)[1])
             output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
                                "--script", ROOT / test, *flags, engine_log=log, timeout=60)
             lines = evidence(task, marker, output)
@@ -179,7 +203,7 @@ def build_encounter(cache, out):
     for rel, digest in sources.items():
         vb.verify(ROOT / rel, digest)
         if Path(rel).name != "export_presets.cfg":
-            vb.verify(build.game / Path(rel).name, digest)
+            vb.verify(build.game / staged_name(rel), digest)
     report = dict(host=host, godot=engine["version"], sources=sources,
                   driver=vb.digest(Path(__file__)), windows=vb.digest(pack), linux=vb.digest(other),
                   native_binary=vb.digest(native), standalone_title=True, tests=checks)

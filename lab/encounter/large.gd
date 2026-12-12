@@ -80,13 +80,22 @@ func _hud(state: Dictionary, pad: bool, caption: String, text: Dictionary, muted
 	_line(69,64,("START" if pad else "Esc")+"   Pause",40,MINT,1530,390)
 	_line(133,72,text.target,52)
 	var slot := 0
+	var crowded: bool = p.forecasts.filter(func(f): return not f.get("spent",false)).size() > 3
 	for f in p.forecasts:
 		if f.get("spent",false):
 			continue
 		var timer := "NOW" if state.tick >= f.hitTick else "%.2f s" % ((f.hitTick-state.tick)/60.0)
-		_line(205,54,"%s   −%d HP   %s" % [Info.TYPES[f.get("kind","victorianVendor")],f.damage,timer],38,ALERT,slot*640,640)
+		var source: String = Info.TYPES[f.get("kind","victorianVendor")]
+		if crowded:
+			_line(205,54,"%s −%d %s" % [source,f.damage,timer],36,ALERT,slot*480,480)
+		else:
+			_line(205,54,"%s   −%d HP   %s" % [source,f.damage,timer],38,ALERT,slot*640,640)
 		slot += 1
-	if text.has("side"):
+	if text.has("policy"):
+		_line(259 if slot else 205,54,text.policy,38,GOLD)
+		if state.contracts.side and text.side:
+			_line(313 if slot else 259,54,text.side,36,GOLD)
+	elif text.has("side"):
 		_line(259 if slot else 205,54,text.side,36,GOLD)
 	if state.has("nodes"):
 		_network(state,text,pad,muted,caption)

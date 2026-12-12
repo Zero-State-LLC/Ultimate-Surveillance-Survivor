@@ -62,3 +62,7 @@ The kernel resolves death before phase 9 objectives. Core and side completion ca
 ## Daemon 001
 
 `civic-daemon-001` extends Contracts practice with a post-core encounter, slot 115 interaction, Court gate and second milestone. The original Contracts tape retains its earlier identity. [Grid Junction](../docs/grid-daemon.md) defines phase boundaries, floor rings, interruption, recovery and victory. The encounter owns the clock, actor allocation and ordered facts. Each accepted projectile or bounce uses the same phase clamp. The node pass flushes late hit facts before the single contact settlement. Only a living player receives the release, Court gate and reward. The actor and warning use the existing combat snapshot for display. Daemon state includes phase deadlines and the relay hold. The observed rehearsal cannot award ranked progress.
+
+## Court 001
+
+`civic-court-001` carries the build, side history, gates, Exposure and combat timeline from Grid Junction to Authority Court. It retains the defeated Daemon snapshot and exposes a separate Moderate snapshot with policy, transition deadline, attack geometry and vulnerability interval. Movement and sensing use the same start-of-tick policy even when a later hit ends that phase. A living clear emits extractionArmed once and unlocks the moderate gate without reducing Exposure. See [Authority Court](../docs/authority-court.md) for the review route.

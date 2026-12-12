@@ -2,7 +2,12 @@ extends RefCounted
 ## Grid Junction. All authority remains in the encounter clock.
 const Model := preload("res://daemon.gd")
 const KIND := "improperSearchDaemon"
-var model := Model.new()
+const Moderate := preload("res://moderate.gd")
+var model: Model = Model.new()
+var second := false
+var bounds := {}
+var solids := []
+var kind := KIND
 var actor := {}
 var warning := {}
 var facts := []
@@ -11,12 +16,18 @@ var relay: Dictionary
 var court: Dictionary
 var hold := 0
 
-func _init(recipe: Dictionary,difficulty: String):
+func _init(recipe: Dictionary,difficulty: String, final := false):
+	second = final
+	if second:
+		kind = "algorithmicModerate"
+		model = Moderate.new()
+		bounds = recipe.surfaces[5].duplicate()
+		solids = recipe.solids.filter(func(wall): return wall.surface == bounds.id and wall.until != "daemon").duplicate(true)
 	model.reset(difficulty)
 	for slot in recipe.slots:
-		if slot.kind == "daemon":
+		if slot.kind == ("moderate" if second else "daemon"):
 			relay = slot.duplicate()
-		if slot.kind == "moderate":
+		if slot.kind == ("phoenixSteps" if second else "moderate"):
 			court = slot.duplicate()
 
 func snapshot() -> Dictionary:
@@ -33,7 +44,7 @@ func begin(tick: int,p: Dictionary,live: Dictionary,director,events: Array):
 	facts.clear()
 	if status == "waiting" and near(p,5):
 		var hp: int = model.snapshot().hp
-		actor = {"kind":KIND,"id":str(live.nextId),"role":"boss","mode":"pursuit","surface":relay.surface,
+		actor = {"kind":kind,"id":str(live.nextId),"role":"boss","mode":"pursuit","surface":relay.surface,
 			"x":relay.x,"y":relay.y,"z":relay.z,"hp":hp,"maxHp":hp,"aware":true,
 			"disruptedUntil":0,"markedUntil":0,"ready":0,"carry":0,"stillUntil":0}
 		live.nextId += 1
@@ -43,6 +54,9 @@ func begin(tick: int,p: Dictionary,live: Dictionary,director,events: Array):
 		facts.append({"kind":"engaged"})
 	if status == "active":
 		model.begin_tick(tick,facts)
+		if second:
+			actor.fast = model.snapshot().policy == "liberties"
+			actor.charging = warning.get("charge",false)
 
 func hit(tick: int,damage: int) -> int:
 	return model.hit(tick,damage,facts)
@@ -53,7 +67,12 @@ func resolve(tick: int,p: Dictionary,live: Dictionary,command: Dictionary,roles,
 	var active := model.snapshot()
 	var channel: bool = command.interact and not command.targetCycle and near(p,2) and active.relayOpen
 	hold = hold+1 if channel and live.lastDamage.get("tick",0)!=tick else 0
-	model.step(tick,p,actor,hold==30,facts)
+	var source := actor
+	if second:
+		source = actor.duplicate()
+		source.solids = solids
+		source.bounds = bounds
+	model.step(tick,p,source,hold==30,facts)
 	flush(tick,p,live,roles,director,events)
 
 # Node impacts can add a phase transition after the hostile pulse resolves.
@@ -65,9 +84,16 @@ func flush(tick: int,p: Dictionary,live: Dictionary,roles,director,events: Array
 		match fact.kind:
 			"warning":
 				warning = fact.forecast.duplicate()
-				warning.merge({"kind":KIND,"hitTick":warning.dueTick,"id":str(live.nextId),"projectile":false})
+				warning.merge({"kind":kind,"hitTick":warning.dueTick,"id":str(live.nextId),"projectile":false})
 				live.nextId += 1
+				if warning.shape == "line":
+					warning.frontX = warning.originX
+					warning.frontZ = warning.originZ
+					warning.endTick = warning.hitTick
 				roles._emit(events,tick,4,"warning",warning)
+			"charge":
+				actor.x = fact.x
+				actor.z = fact.z
 			"pulse":
 				if live.hp:
 					if p.invulnerableTicks:
@@ -82,11 +108,11 @@ func flush(tick: int,p: Dictionary,live: Dictionary,roles,director,events: Array
 			"hit","defeat":
 				continue
 			_:
-				roles._emit(events,tick,5,"daemon"+fact.kind.capitalize(),{"sourceId":actor.id,"fact":fact})
+				roles._emit(events,tick,5,("moderate" if second else "daemon")+fact.kind.left(1).to_upper()+fact.kind.substr(1),{"sourceId":actor.id,"fact":fact})
 	facts.clear()
 	if not after.forecast or not live.hp:
 		warning = {}
 	if not after.hp and live.hp:
 		status = "defeated"
 		live.protectedUntil = tick+121
-		director.end_boss(tick,live,events)
+		director.end_boss(tick,live,events,second)

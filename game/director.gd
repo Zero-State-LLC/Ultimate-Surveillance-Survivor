@@ -318,7 +318,7 @@ func coordinate(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary):
 	for e in s.enemies:
 		var pad: Dictionary = _pads[e.surface]
 		if e.role == "boss":
-			if p.surface == e.surface and tick >= e.disruptedUntil:
+			if p.surface == e.surface and tick >= e.disruptedUntil and not e.get("charging",false):
 				e.goalX = p.x
 				e.goalZ = p.z
 				_move(e,pad,false,s.enemies)
@@ -402,7 +402,7 @@ func _move(e: Dictionary, pad: Dictionary, relay_live: bool, squad: Array):
 		return
 	if not visible(e,goal,_solids):
 		goal = _detour(e,goal)
-	var carry: int = e.carry + (460 if e.role=="boss" else PROFILES[e.kind].speed)
+	var carry: int = e.carry + ((800 if e.get("fast",false) else 460) if e.role=="boss" else PROFILES[e.kind].speed)
 	e.carry = carry % 60
 	var stride: int = carry / 60
 	if e.get("yieldLeft",0)>0:
@@ -495,7 +495,7 @@ func start_boss(surface: String,tick: int,events: Array):
 func summon(count: int):
 	_state.summons = mini(6,_state.summons+count)
 
-func end_boss(tick: int,live: Dictionary,events: Array):
+func end_boss(tick: int,live: Dictionary,events: Array,second := false):
 	if _state.pending:
 		_emit(events,tick,"arrivalCancelled",_state.pending)
 	_state.erase("arena")
@@ -507,5 +507,5 @@ func end_boss(tick: int,live: Dictionary,events: Array):
 			_emit(events,tick,"withdrawn",e,e.id)
 			live.enemies.erase(e)
 	live.forecasts = live.forecasts.filter(func(f): return f.sourceId not in ids)
-	_solids = _solids.filter(func(wall): return wall.until != "daemon")
+	_solids = _solids.filter(func(wall): return wall.until != ("moderate" if second else "daemon"))
 	respite(tick)

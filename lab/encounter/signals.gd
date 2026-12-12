@@ -131,7 +131,11 @@ func captions() -> Dictionary:
 		text.path = Choices.title(build.branch) if build.branch else ("CONTRACTS" if state.has("contracts") else "WORKSHOP")
 		if build.specialization:
 			text.path += "   /   " + Choices.title(build.specialization)
-		text.perks = "   •   ".join(build.perks.map(Choices.title))
+		var names: Array = build.perks.map(Choices.title)
+		text.perks = "   •   ".join(names)
+		text.perkRows = []
+		for start in range(0,names.size(),2):
+			text.perkRows.append(" • ".join(names.slice(start,start+2)))
 		var effects := PackedStringArray()
 		if state.contact.has("jammer"):
 			effects.append("%d Exposure blocked" % state.contact.jammer.attenuated)
@@ -147,9 +151,46 @@ func captions() -> Dictionary:
 			text.effect = "R3   Practice setup" if controller else "P   Practice setup"
 		var duration: int = net.get("suppressionTicks",Nodes.BASE_TICKS)
 		text.action = action.replace("Suppress","Suppress %d s" % (duration/60))
-	if state.get("daemon",{}):
+	if state.get("moderate",{}):
+		_moderate(text,state.moderate)
+	elif state.get("daemon",{}):
 		_daemon(text,state.daemon)
 	return text
+
+const POLICIES := {
+	"safety":"Safety · 3 m zones",
+	"liberties":"Liberties · half direct sensing, faster pursuit"
+}
+
+func _moderate(text: Dictionary, boss: Dictionary):
+	match boss.status:
+		"waiting":
+			text.checkpoint = "Approach the Algorithmic Moderate within %d m" % Info.ENTRY_METRES
+		"active":
+			var exposed: bool = state.tick >= boss.vulnerableFrom and state.tick < boss.vulnerableUntil
+			text.target = "Moderate   •   Phase %d/3   •   %d/%d HP" % [boss.phase,boss.hp,boss.maxHp]
+			if state.tick < boss.transitionUntil:
+				text.checkpoint = "Phase %d in %.1f s   •   Damage blocked" % [
+					boss.phase+1,ceilf((boss.transitionUntil-state.tick)/6.0)/10.0]
+			elif exposed:
+				text.checkpoint = "Vulnerable   •   +50%% damage for %.1f s" % (ceilf((boss.vulnerableUntil-state.tick)/6.0)/10.0)
+			else:
+				text.checkpoint = "Evade the red zones" if boss.phase > 1 else "Sidestep charges and volleys"
+			var f: Dictionary = boss.forecast
+			if f:
+				var move: String = f.shape.capitalize()
+				if f.shape == "line":
+					move = "Charge" if f.charge else "Volley"
+				var warning := "%s   −%d HP   %.2f s" % [move,f.damage,(f.dueTick-state.tick)/60.0]
+				text.checkpoint = warning+"   •   "+text.checkpoint if exposed else warning
+			if boss.policy:
+				text.policy = POLICIES[boss.policy]
+			if boss.nextPolicy and state.tick < boss.changeTick:
+				var lead := ceilf((boss.changeTick-state.tick)/6.0)/10.0
+				var prefix: String = text.policy+"  →  " if boss.policy else ""
+				text.policy = "%s%s in %.1f s" % [prefix,POLICIES[boss.nextPolicy],lead]
+		"defeated":
+			text.checkpoint = "Moderate defeated   •   Phoenix Steps unlocked"
 
 const DISRUPT_TICKS := 30
 
@@ -216,7 +257,7 @@ func _label(center: Vector2, value: String, px: int, tint: Color):
 	draw_string(bold,center-Vector2(width/2,0),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
 
 func _in_view(at: Vector2) -> bool:
-	return (Info.LARGE_FIELD if enlarged else Rect2(32,205,1856,715)).has_point(at)
+	return (Info.LARGE_FIELD if enlarged else Info.STANDARD_FIELD).has_point(at)
 
 func _mark(cam: Camera3D, node: Dictionary):
 	var mark := marker(cam,node)
@@ -229,12 +270,7 @@ func _mark(cam: Camera3D, node: Dictionary):
 	elif node.status == "suppressed":
 		tint = GOLD
 	var locked: bool = state.nodes.targetId == node.id
-	var center := at + Vector2(0,62 if at.y < 265 else -62)
-	center.x = clampf(center.x,142,1778)
-	if enlarged:
-		center = mark.bounds.get_center()
-	elif locked:
-		center.x += 160 if at.x >= 960 else -160
+	var center: Vector2 = mark.bounds.get_center() if enlarged else Info.standard_node_center(at,locked)
 	draw_line(at,center,INK,5,true)
 	draw_line(at,center,tint,2,true)
 	if node.kind == "relay" or node.status != "active":
@@ -280,10 +316,7 @@ func nearest_guide(cam: Camera3D) -> Dictionary:
 			return {}
 	if enlarged:
 		return Info.large_guide(cam,state,_point(goal),_name_of(goal))
-	var foot := cam.unproject_position(origin)
-	var direction := (cam.unproject_position(origin+origin.direction_to(_point(goal)))-foot).normalized()
-	var pin := foot + direction*minf(730/maxf(absf(direction.x),0.001),295/maxf(absf(direction.y),0.001))
-	return {"caption":"%s    %d m" % [_name_of(goal),ceili(best)],"direction":direction,"pin":pin}
+	return Info.standard_guide(cam,state,_point(goal),_name_of(goal))
 
 func _world(cam: Camera3D):
 	for node in state.nodes.nodes:
@@ -292,18 +325,7 @@ func _world(cam: Camera3D):
 	var guide := nearest_guide(cam)
 	if not guide:
 		return
-	if enlarged:
-		Info.draw_guide(self,guide,bold,MINT)
-		return
-	var pin: Vector2 = guide.pin
-	var direction: Vector2 = guide.direction
-	var side := direction.orthogonal()
-	var tip := PackedVector2Array([pin+direction*19,pin-direction*10+side*15,pin-direction*10-side*15])
-	draw_colored_polygon(tip,MINT)
-	tip.append(tip[0])
-	draw_polyline(tip,INK,3,true)
-	draw_rect(Rect2(pin-Vector2(111,66),Vector2(222,39)),PANEL)
-	_label(pin-Vector2(0,40),guide.caption,20,MINT)
+	Info.draw_guide(self,guide,bold,MINT)
 
 func _draw():
 	if state.is_empty():
@@ -325,10 +347,14 @@ func _draw():
 		if text.has("side"):
 			draw_rect(Rect2(617,179,686,32),PANEL)
 			_label(Vector2(960,202),text.side,18,GOLD)
-		draw_rect(Rect2(1510,958,374,86),PANEL)
-		_label(Vector2(1697,983 if text.perks else 995),text.path,19,MINT)
-		if text.perks:
-			_label(Vector2(1697,1008),text.perks,17,WHITE)
+		if text.has("policy"):
+			draw_rect(Rect2(440,918,1040,40),PANEL)
+			_label(Vector2(960,946),text.policy,22,GOLD)
+		var rise := 24 if text.perkRows.size()>1 else 0
+		draw_rect(Rect2(1510,958-rise,374,86+rise),PANEL)
+		_label(Vector2(1697,983-rise if text.perks else 995),text.path,19,MINT)
+		for row in text.perkRows.size():
+			_label(Vector2(1697,1008-rise+row*24),text.perkRows[row],17,WHITE)
 		_label(Vector2(1697,1033 if text.perks else 1026),text.effect,18,BLUE)
 	var net: Dictionary = state.nodes
 	if net.holdTicks:

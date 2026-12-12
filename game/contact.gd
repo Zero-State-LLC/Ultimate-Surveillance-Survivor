@@ -178,7 +178,7 @@ func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0,
 			continue
 		if seen:
 			camera.confidence = mini(1000, camera.confidence + CONFIDENCE_GAIN)
-			gain += 2
+			gain += 1 if build.get("liberties",false) else 2
 		else:
 			camera.confidence = maxi(0, camera.confidence - 6)
 	var direct := gain

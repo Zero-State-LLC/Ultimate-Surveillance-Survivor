@@ -26,6 +26,11 @@ func _initialize():
 		return fail("owned perks")
 	if "17 Exposure blocked" not in text.effect or "Hold RB  1 s" not in text.action or "Suppress 4 s" not in text.action:
 		return fail("jammer")
+	state.build.perks = ["tacticalReserve","fieldDiscipline","quickRecovery","kineticCadence"]
+	hud.present(state,[],true,false)
+	var rows: Array = hud.captions().get("perkRows",[])
+	if rows.size()!=2 or rows.any(func(row): return hud.bold.get_string_size(row,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x>360):
+		return fail("four perks must fit within the standard panel")
 	state.contact.erase("jammer")
 	state.build.branch = "ghostStep"
 	state.build.specialization = "longFade"

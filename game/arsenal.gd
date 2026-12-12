@@ -129,7 +129,7 @@ func _hit_enemy(shot: Dictionary, enemy: Dictionary, damage: int, events: Array,
 		damage += bonus
 		_emit(events,5,"markedSpent",PLAYER,enemy.id,{"id":shot.id})
 	var amount := mini(enemy.hp, damage)
-	if enemy.kind == "improperSearchDaemon":
+	if enemy.get("role","")=="boss" or enemy.kind=="improperSearchDaemon":
 		var base := damage
 		damage = tribunal.model.damage_at(_s.tick,base)
 		amount = tribunal.hit(_s.tick,base)
@@ -205,7 +205,7 @@ func _impact(shot: Dictionary, e: Dictionary, events: Array) -> bool:
 	# the very kill that would have reserved its recipient.
 	var bounce := {}
 	var projected := damage + _marked_bonus(e)
-	if e.kind == "improperSearchDaemon":
+	if e.get("role","")=="boss" or e.kind=="improperSearchDaemon":
 		projected = tribunal.model.damage_at(_s.tick,projected)
 	if _closed_circuit or projected >= e.hp:
 		bounce = _bounce(e)

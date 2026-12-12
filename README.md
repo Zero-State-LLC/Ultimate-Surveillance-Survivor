@@ -24,7 +24,7 @@ Use the [Linux and Windows resume guide](docs/agents/resume.md) and [Codex instr
 
 [Spatial cues and accessibility controls](docs/cue-review.md) are available in the encounter build.
 
-[District Contracts](docs/district-contracts.md) adds three core objectives, three timed side jobs and the [Grid Daemon](docs/grid-daemon.md). Start with `-- --contracts`.
+[District Contracts](docs/district-contracts.md) adds three core objectives, three timed side jobs and fights against the [Grid Daemon](docs/grid-daemon.md) and [Algorithmic Moderate](docs/authority-court.md). Start with `-- --contracts`.
 
 **[Squad practice](docs/squad-practice.md)** adds four selectable loadouts, three difficulties and seven enemy roles. In Civic Pulse press P or click the right stick.
 

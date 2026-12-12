@@ -51,6 +51,7 @@ func _ready():
 
 	clips.alert = _sample(0.27,[740.0,554.37],-45,0)
 	clips.escalation = _sample(0.34,[294.0,392.0,588.0],72,0)
+	clips.phase = _sample(0.53,[196.0,293.66,392.0],-104,0.04)
 	clips.status = _sample(0.17,[368.0,552.0],-54,0.07)
 	clips.ricochetPulse = _sample(0.16,[558.0,842.0],235,0.10)
 	clips.hurt = _sample(0.29,[162.0,118.0],-43,0.45)
@@ -159,10 +160,14 @@ func present(before: Dictionary, state: Dictionary, events: Array):
 			_last_tick = event.tick
 			_last_ordinal = event.ordinal
 		match event.eventType:
+			"daemonPhase","moderatePhase":
+				_announce(state.tick,"phase","PHASE "+str(event.payload.fact.phase),_listener.position,3)
 			"warning":
 				if event.payload.has("id") and not active.has(event.payload.id):
 					continue
 				var origin := _source(before,state,event.primaryId)
+				if event.payload.get("kind") in ["improperSearchDaemon","algorithmicModerate"] and event.payload.shape in ["disk","ring"]:
+					origin = _point(event.payload)
 				_announce(state.tick,"warning",event.payload.get("shape","disk").to_upper(),origin,4,event.payload.get("id",""))
 			"cameraContact":
 				_announce(state.tick,"contact","CONTACT" if event.payload.contact else "LOST",_source(before,state,event.primaryId),3,"",event.primaryId)

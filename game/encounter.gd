@@ -9,6 +9,7 @@ const Roles := preload("res://roles.gd")
 const Choices := preload("res://choices.gd")
 const Contracts := preload("res://contracts.gd")
 const Tribunal := preload("res://tribunal.gd")
+var _court: Tribunal
 var _boss: Tribunal
 var _contracts: Contracts
 var _choices: Choices
@@ -65,9 +66,9 @@ func digest() -> String:
 	return JSON.stringify(_state).sha256_text()
 
 
-func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false, daemon := false) -> Dictionary:
+func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false, daemon := false, court := false) -> Dictionary:
 	if typeof(identity) != TYPE_DICTIONARY or identity.get("mode") != "standard" \
-			or (daemon and not objectives) or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
+			or (court and not daemon) or (daemon and not objectives) or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
 			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse")):
 		return {"ok":false, "error":"InvalidIdentity"}
 	var candidate: Movement = NetworkPractice.new() if network else Movement.new()
@@ -81,6 +82,7 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 		return {"ok":false,"error":"InvalidWorld"}
 	_contracts = goals
 	_boss = Tribunal.new(recipe,identity.difficulty) if daemon else null
+	_court = Tribunal.new(recipe,identity.difficulty,true) if court else null
 	_choices = Choices.new() if upgrades else null
 	_movement = candidate
 	_nodes = Nodes.new() if network else null
@@ -125,7 +127,7 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 		_state.contracts = _contracts.snapshot()
 		_state.checkpoint.queue = []
 	if daemon:
-		_state.study = "civic-daemon-001"
+		_state.study = "civic-court-001" if court else "civic-daemon-001"
 		_arsenal.tribunal = _boss
 		_director.reserve_boss(_boss.relay.surface)
 		_state.director = _director.snapshot()
@@ -155,6 +157,9 @@ func step(command: Variant, decision := "") -> Dictionary:
 					_shorten(maxi(42,Movement.COOLDOWN-12))
 	if _boss and _state.contracts.core == "done":
 		_boss.begin(_state.tick,_state.player,_arsenal.live(),_director,events)
+	# A shot later this tick may close this policy. Movement and sensing
+	# both use the policy committed at the beginning of the tick.
+	var liberties: bool = _boss != null and _boss.second and _boss.actor.get("fast",false)
 	var action: bool = _nodes != null and command.interact and _nodes.in_range(_state.player)
 	if _director:
 		_director.coordinate(_state.tick,_state.player,_state.contact,_arsenal.live())
@@ -192,6 +197,8 @@ func step(command: Variant, decision := "") -> Dictionary:
 	if _boss and _boss.facts:
 		_boss.flush(_state.tick,_state.player,_arsenal.live(),_roles,_director,events)
 	var release: bool = _boss != null and _boss.status == "defeated" and "daemon" not in _state.gates and not combat.dead
+	if _boss and _boss.second:
+		build.liberties = liberties
 	var sensing := _contact.step(_state.tick, _state.player, disabled, fog, build, events, release)
 	_state.contact = sensing.snapshot
 	if _nodes:
@@ -235,7 +242,7 @@ func step(command: Variant, decision := "") -> Dictionary:
 	_pulse.settle(combat.focusGrant, _state.terminal != "", events)
 	_state.pulse = _pulse.snapshot()
 	if _boss and _state.contracts.core=="done":
-		_state.daemon = _boss.snapshot()
+		_state["moderate" if _boss.second else "daemon"] = _boss.snapshot()
 		if _boss.warning:
 			_state.pulse.forecasts.append(_boss.warning.duplicate())
 	if _state.terminal != "":
@@ -281,14 +288,24 @@ func _progress(events: Array, decision: String):
 					(_movement as NetworkPractice).unlock("restore")
 					_state.gates = _movement.snapshot().gates
 				c.queue.append("optional")
-	if _boss and _boss.status == "defeated" and "daemon" not in _state.gates:
-		(_movement as NetworkPractice).unlock("daemon")
-		_state.gates = _movement.snapshot().gates
-		_roles._solids = _roles._solids.filter(func(wall): return wall.until != "daemon")
-		_arsenal._solids = _arsenal._solids.filter(func(wall): return wall.until != "daemon")
-		_fact(events,"courtUnlocked",9,{"exposure":700})
-		_state.checkpoint.clears += 1
-		c.queue.push_front("perk")
+	if _boss and _boss.status == "defeated":
+		var key := "moderate" if _boss.second else "daemon"
+		if key not in _state.gates:
+			(_movement as NetworkPractice).unlock(key)
+			_state.gates = _movement.snapshot().gates
+			_roles._solids = _roles._solids.filter(func(wall): return wall.until != key)
+			_arsenal._solids = _arsenal._solids.filter(func(wall): return wall.until != key)
+			if _boss.second:
+				_fact(events,"extractionArmed")
+			else:
+				_fact(events,"courtUnlocked",9,{"exposure":700})
+				_state.checkpoint.clears += 1
+				c.queue.push_front("perk")
+				if _court:
+					_state.daemon = _boss.snapshot()
+					_boss = _court
+					_arsenal.tribunal = _boss
+					_director.reserve_boss(_boss.relay.surface)
 	_offer_next(events)
 
 

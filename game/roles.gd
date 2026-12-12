@@ -81,7 +81,7 @@ func _hit(tick: int, f: Dictionary, s: Dictionary, events: Array):
 		_emit(events,tick,5,"fogPulse",{"sourceId":f.sourceId, "id":f.id, "amount":20})
 
 
-func _dist(a: Dictionary, b: Dictionary) -> int:
+static func _dist(a: Dictionary, b: Dictionary) -> int:
 	var x: int = b.x-a.x
 	var z: int = b.z-a.z
 	return x*x+z*z
@@ -107,10 +107,14 @@ func _line(tick: int, f: Dictionary, p: Dictionary) -> bool:
 	var b := {"x":f.frontX, "z":f.frontZ, "surface":f.surface}
 	if not Director.visible(a,p,_solids):
 		return false
+	return in_segment(a,b,p,f.radius)
+
+
+static func in_segment(a: Dictionary,b: Dictionary,p: Dictionary,radius: int) -> bool:
 	var dx: int = b.x-a.x
 	var dz: int = b.z-a.z
 	var dot: int = dx*(p.x-a.x)+dz*(p.z-a.z)
-	var square: int = f.radius*f.radius
+	var square: int = radius*radius
 	if dot <= 0:
 		return _dist(a,p) <= square
 	if dot >= _dist(a,b):

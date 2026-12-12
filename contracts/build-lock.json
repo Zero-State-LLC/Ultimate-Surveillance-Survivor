@@ -25,6 +25,8 @@
     "main.gd",
     "main.gd.uid",
     "main.tscn",
+    "moderate.gd",
+    "moderate.gd.uid",
     "movement.gd",
     "movement.gd.uid",
     "movement_input.gd",
