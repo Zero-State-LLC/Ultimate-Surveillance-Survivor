@@ -10,11 +10,21 @@ Ultimate is a standalone evolution of Surveillance Survivor: Signal & Noise. Ret
 2. Read [mechanics](specs/mechanics.md), [architecture](specs/architecture.md), [interfaces](contracts/interfaces.md), [acceptance](specs/acceptance.md) and [source audit](docs/source-audit.md).
 3. Work the [Wayfinder map](wayfinder/MAP.md). Research tickets close only with evidence. The user has delegated design decisions; no fabricated human reviews.
 4. Use the canonical [task graph](plan.json), individual [implementation tickets](.scratch/ultimate/issues/), and [agent runbook](docs/agents/runbook.md). The local ticket tree is the bootstrap tracker; once published, GitHub Issues is the operational tracker and `plan.json` remains the initial dependency manifest.
-5. Run `python scripts/validate_plan.py` before publishing or implementation. Run `python scripts/bootstrap.py --dry-run` for the bootstrap plan. With authenticated `gh` and configured Git, `python scripts/bootstrap.py --publish` initializes and publishes the **new private repo** and issue graph. No existing SS repo is modified. Read [bootstrap instructions](docs/bootstrap.md).
+5. Validate the baseline with `python3 scripts/validate_plan.py`. Its initial work list is historical. Use the [live issue graph](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/2) to select work.
 
-## Developer build
+## Continue development
 
-See the [pinned oracle and isolated desktop shell](docs/u01-oracle-and-shell.md) for verification, export commands and the current scope. The private issue graph is live. Use the existing checkout for development and skip the original publication launcher.
+Use the [Linux and Windows resume guide](docs/agents/resume.md) and [Codex instructions](CODEX-HANDOFF.md). From a clean checkout on `integration/ultimate`, run `python3 scripts/resume.py --directory .` to verify live dependencies and launch Codex. Add `--check-only` for a read-only check. Publication is complete. Leave the [original bootstrap](docs/bootstrap.md) archived.
+
+## Developer builds
+
+| Component | What works | What still needs evidence |
+| --- | --- | --- |
+| [Historical reference and title](docs/u01-oracle-and-shell.md) | Reproduce 117 historical records and run the isolated Ultimate title | New rules and end-to-end gameplay |
+| [Residential Wedge](docs/u02-run.md) | Play one legacy seed on a 3D street using the private reference pack | Human review, physical controls and sustained timing |
+| [Seeded city compiler](docs/u03-recipe.md) | Compile and validate seven connected districts in three modes | Traversal and presentation on the new geometry |
+
+These components remain separate. The gameplay overhaul is in progress.
 
 ## Scope in one sentence
 
@@ -22,8 +32,4 @@ A complete offline desktop-first, controller-friendly top-down 3D run through a 
 
 ## Status and evidence
 
-All new gameplay values are design baselines, not balance or performance observations. No existing source, proprietary art or third-party content is copied into this planning package. Do not describe the product as production-ready until all release gates are evidenced. Keep SS-godot 2.0, SS-runtime and SS-specs untouched; Ultimate gets its own version and storage namespace.
-
-## Windows Codex handoff
-
-From the extracted seed root, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Ultimate.ps1` after reviewing the launcher. This process-only policy applies to the launcher invocation, not machine policy. The launcher validates, publishes, reads back the private destination and issue graph, then opens Codex. Use `-DryRun` for offline validation or `-NoCodex` to publish without launching. See [Codex handoff](CODEX-HANDOFF.md). The launcher requires Python, Git, authenticated `gh`, and Codex on PATH.
+All new gameplay values are design baselines, not balance or performance observations. The historical game pack stays outside the repository. Do not describe the product as production-ready until all release gates are evidenced. Keep SS-godot 2.0, SS-runtime and SS-specs untouched; Ultimate gets its own version and storage namespace.
