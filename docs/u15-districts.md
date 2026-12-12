@@ -1,0 +1,66 @@
+# District streaming and lighting study
+
+[U‑15](../.scratch/ultimate/issues/U-15.md) · A04, A14, A15, A16 · Isolated developer lab
+
+## Planned verification
+
+Under [delegated engineering authority](../specs/product.md), exercise the public chunk request and completion interface with real candidate 001 geometry. Check negative coordinates, replacement requests and out-of-order delivery across runs. Exercise the renderer with the same positions on source and a Windows export to compare chunk residency, actor feet, ramps, gate activation, cover registration and level of detail. Measure native stills separately. Tests do not establish interactive legibility, true gameplay cards or Gate 1. No human review is implied.
+
+## Implementation
+
+The [presenter](../lab/districts/city.gd) admits a complete [U‑03 recipe](u03-recipe.md) through `reset(recipe,generation)` after entering the tree. An invalid reset preserves the previous city. Call `present(snapshot, [], quality)` each rendered frame with player x, y, z in Q8, surface or link ID, unlocked gate tokens including open, and a tick. Use high or performance. The shell owns commands and movement. This lab has no combat event consumer. Do not connect it to a release scene. Its standalone runner uses fixed reference poses without HUD.
+
+Ground, ramp decks, gates and all 23 cover shapes remain resident. The courier follows the supplied anchor. A wall on the sightline collapses visually to a marked footprint and returns to height once clear. The camera follows from (7,25,14) metres at a 43° vertical field of view. District lighting changes at the nearest hub. This intentionally shows every look in a single study. A product run still needs a consistent atmosphere and transition review.
+
+[Residency](../lab/districts/residency.gd) prefetches cosmetic lots within 48 m of a 128 m cell, then retires them beyond 60 m. Up to two [workers](../lab/districts/frontage.gd) prepare transform and color buffers from detached copies. Each piece belongs to one cell by its center. Matching [tickets](../lab/districts/stream.gd) require the run, complete recipe digest, cell and request serial. Only the main thread installs MultiMeshes. Buildings beyond 96 m from the hub are culled, facade detail disappears at 60 m and Performance omits the closest trim layer. A stale request can finish but cannot install after eviction, reentry or reset.
+
+| Site | Art study |
+|---|---|
+| Residential Wedge | Sunlit stacked bay windows, balconies, crossing paint and amber trim |
+| Transit Cut | Twin tram tracks, red and teal rolling stock and platform edges |
+| Civic Plaza | Checker pavers, radial brass inlay and colonnades |
+| Service Seam | Rain-dark loading strips, wet specular pools, shutters and gantries |
+| Grid Junction | Night circuit lines, edge lighting and neon tower bands |
+| Authority Court | Red banners, long shadows and square inlaid rings |
+| Phoenix Steps | Plank variations, tram approach, dock posts, boats and wave highlights |
+
+## Reproduction
+
+From the project root, use the verified portable Godot 4.7.2 console editor and separate Windows release templates as in [U‑01](u01-oracle-and-shell.md). Set `$Godot` and a fresh absolute `$Out`. Retain outputs outside the project, inspect exit status and reject any Godot error or warning, including on exit zero. Use a normal isolated Windows profile. No historical pack is needed.
+
+```powershell
+$path = Join-Path $Out 'src'
+New-Item -ItemType Directory -Path $path,"$Out/high","$Out/performance" -ErrorAction Stop | Out-Null
+Copy-Item lab/districts/*,game/world*.gd $path
+$check = (Resolve-Path tests/districts/stream_test.gd).Path
+& $Godot --headless --path $path --import
+& $Godot --headless --path $path --script $check
+& $Godot --headless --path $path --export-release "Windows Desktop" "$Out/District.exe"
+& $Godot --headless --main-pack "$Out/District.pck" --script $check
+python -c "import subprocess,sys; subprocess.run(sys.argv[1:], check=True,timeout=90)" "$Out/District.exe" -- --output "$Out/high"
+python -c "import subprocess,sys; subprocess.run(sys.argv[1:], check=True,timeout=90)" "$Out/District.exe" -- --output "$Out/performance" --performance
+python -B tests/districts/check.py "$Out/high" "$Out/performance"
+```
+
+## Observations on 2026-12-12
+
+Base `fe2be3d297aad6720c56eada877b8152bacff11f`. See the [receipt](evidence/u15/receipt.json) for exact source, executable, release pack and PNG digests. Tests progressed from failing [token](evidence/u15/red01.txt), [registration](evidence/u15/red02.txt), [residency](evidence/u15/red03.txt) and [lighting](evidence/u15/red04.txt) checks to matching [source](evidence/u15/source.txt) and [release pack](evidence/u15/pack.txt) reports. The [checker](../tests/districts/check.py) confirmed distinct PNGs of the expected dimensions, fixed poses and gate conditions, sample continuity and lower trim density across all seven pairs. Keep the full-resolution PNGs with the local capture set.
+
+Windows x64, RTX 5060 Ti, Forward+ Vulkan 1.4.357, Standard seed 20261212, scale 1, uncapped, VSync off, 160×90 non-focusing preview around a full internal viewport. Each site settled before 24 discarded warmup draws and 48 measured post-draw intervals, giving 336 samples per preset. No thermal or background-load control. Readbacks followed timing. GPU counters can lag. Nearest rank values below.
+
+| Profile | Wall p50 / p95 / p99 / max, ms | GPU p95, ms | Peak renderer video bytes | Raw data |
+|---|---|---|---|---|
+| High 2560×1440, 2× MSAA, SSAO | 2.361 / 4.695 / 4.815 / 4.939 | 4.650 | 369,076,720 | [Poses](evidence/u15/high/study.json) · [frames](evidence/u15/high/frames.csv) |
+| Performance 1920×1080 | 1.548 / 2.265 / 3.528 / 5.493 | 1.148 | 136,505,840 | [Poses](evidence/u15/performance/study.json) · [frames](evidence/u15/performance/frames.csv) |
+
+The release static memory counter returned zero, leaving process RAM unmeasured. These settled poses omit streaming transitions, gameplay events, encounter density and audio. Human review, full gameplay cards, camera motion, sustained performance, hardware resource drift and Gate 1 are open. Keep U‑15 isolated.
+
+## Provenance
+
+Original project-authored GDScript geometry, material shaders, color tables, architecture and actor under `lab/districts`. Recipe input uses the unchanged 001 compiler. No external textures, mesh libraries, music, maps, previous game packs or native extensions. Rebuild with the commands above. The [receipt](evidence/u15/receipt.json) identifies each source by path and SHA-256. Internal engineering use of the unsigned binary only. No commercial license or redistribution grant is inferred. See [asset policy](asset-policy.md) and [acceptance](../specs/acceptance.md).
+
+## Review regression pass
+
+The [first regression](evidence/u15/red05.txt) exposed changing limb transforms when the renderer repeated a tick, a missing ramp contact and floating harbor geometry. The [second](evidence/u15/red06.txt) also caught worker starvation after removing the presenter from the tree. The [updated fixture](../tests/districts/stream_test.gd) inspects the soles and halo on the actual 1:8 link, distinguishes a repeated pose from an idle next tick and checks the water intersection of the hulls and pilings. It observes visible batches on each side of the 60 m and 96 m distance thresholds, then verifies removal and reattachment while jobs are outstanding.
+
+A committed pose now anchors the feet to the incline. Repeated samples preserve the previous transforms. The harbor uses one world water height and the stream manager cancels only the matching request when joining a discarded job. The paired samples above come from the revised build.
