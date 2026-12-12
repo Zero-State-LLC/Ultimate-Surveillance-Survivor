@@ -1,0 +1,374 @@
+{
+  "ticket": "WF-01",
+  "base": "fb833c69aeff37871976872e1b56e2a54450e3f5",
+  "date": "2026-12-12",
+  "scope": "Private, external comparison only. No redistribution or Ultimate release qualification.",
+  "pins": {
+    "host": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu": "AMD64 Family 26 Model 112 Stepping 0, AuthenticAMD",
+    "python": "3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]",
+    "expected_commit": "5cde476fc50e22828631e03174d700b4691ab15b",
+    "source_zip_sha256": "5660dee42e5aec0cc2361209cc9c66b0709eb9c4d207b27907837c2ca92af4c5",
+    "zip_comment": "5cde476fc50e22828631e03174d700b4691ab15b",
+    "source_files": 1366,
+    "source_tree": "ebc0531f7ad0f4b54280c314bed872ceb0467527",
+    "game_files": 281,
+    "game_tree": "908f5e07845ecdb055d60b292fd44b1f1487f581",
+    "engine_version": "4.7.2.stable.official.ed1daf0bf",
+    "archives_sha512": {
+      "Godot_v4.7.2-stable_win64.exe.zip": "83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993",
+      "Godot_v4.7.2-stable_export_templates.tpz": "ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079"
+    },
+    "binaries_sha256": {
+      "Godot_v4.7.2-stable_win64_console.exe": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643",
+      "Godot_v4.7.2-stable_win64.exe": "ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424",
+      "ios.zip": "fd3280d10dc75356dded006f6f8813f40a5aebd32d128592b781256d8ffbdff4",
+      "version.txt": "38885c88f75abbc797a1db7559719800279a00cfb9fa8b2e2868a7f6f84bad2e",
+      "windows_release_x86_64_console.exe": "52bdcae9068e8d23b840e5c63b0c1798ffe2cb66144e5c4bc7af11fb8c8600df",
+      "windows_release_x86_64.exe": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562"
+    },
+    "fixture_inputs": {
+      "toolchain.json": "4dbe76ba208a139045770ecfc0eb00396a5b860005735041714198c6b40bbaef",
+      "evidence/signal/replays.json": "6ee1f9d0ff19a032b3fca4341720f558ab77ea5e832140cd7c9f0c820ec94f3b",
+      "tests/route_replay.gd": "68855fff3b54bc0ba050ce125fefb4b3ecccd1d52fac3c79fb35880767dcd116",
+      "tools/signal_replay.py": "a66953b7dafbd772ea890514ad7fe3f5976ee9892630664c910c33851362b6c7",
+      "evidence/signal/integration/replays.json": "bd39198eba5e3acd7d8a38cb26e11d3771c9626d19ff20be2f63e5c3a0d6d2b4",
+      "evidence/signal/integration/verification.json": "4a7d5fb462903aced01c75b27c69086f3dfc9a1a1e535359c095c4f3a3bc94ea"
+    }
+  },
+  "remote": {
+    "SS-godot": {
+      "url": "https://api.github.com/repos/Zero-State-LLC/SS-godot/git/commits/5cde476fc50e22828631e03174d700b4691ab15b",
+      "sha": "5cde476fc50e22828631e03174d700b4691ab15b",
+      "tree": "ebc0531f7ad0f4b54280c314bed872ceb0467527",
+      "parents": [
+        "a41ad8716bd1c3f3f3ccd69481d67885799564cf",
+        "8864117f769e2ac3473322c48c3e48fec19fec25"
+      ],
+      "game": "908f5e07845ecdb055d60b292fd44b1f1487f581"
+    },
+    "SS-specs": {
+      "url": "https://api.github.com/repos/Zero-State-LLC/SS-specs/git/commits/9fb5a91ae204a4125d0db6c05cc9a12f349a7518",
+      "sha": "9fb5a91ae204a4125d0db6c05cc9a12f349a7518",
+      "tree": "596addc0644a956bf347f0d073adedbb8dbd781c",
+      "parents": [
+        "152eaba4d4d2042f471f71d3b8ed49b393264d56",
+        "815e590af2990902eee596d2a736d9c9d2972b3a"
+      ]
+    },
+    "SS-runtime": {
+      "url": "https://api.github.com/repos/Zero-State-LLC/SS-runtime/git/commits/0cf84724744c17a4b1c0935eae32dc876d369e12",
+      "sha": "0cf84724744c17a4b1c0935eae32dc876d369e12",
+      "tree": "74211feaae246441fcbd99f843b699027f3430d0",
+      "parents": [
+        "524bf2e7d564052c483a644e1c25ad6d042c2d6c",
+        "fbaaabb98e7ff9f8159c64328935284aef3cfab8"
+      ]
+    }
+  },
+  "references": {
+    "masters": {
+      "zip_sha256": "9e7717eb8bd8fb9fb25e2b7a4dc976df67dd418cd25fe959f36170e9efee5e1c",
+      "manifest_entries": 2408,
+      "additional_files": [],
+      "missing_or_bad": [],
+      "mismatch_on_disk": [],
+      "blender_masters": 9,
+      "matching_art_inputs": 1164,
+      "art_inputs": 1164
+    },
+    "SS-runtime": {
+      "commit": "0cf84724744c17a4b1c0935eae32dc876d369e12",
+      "tree": "74211feaae246441fcbd99f843b699027f3430d0",
+      "clean": true,
+      "tracked": 8801,
+      "pointers": [],
+      "index_mismatches": []
+    },
+    "SS-specs": {
+      "commit": "9fb5a91ae204a4125d0db6c05cc9a12f349a7518",
+      "tree": "596addc0644a956bf347f0d073adedbb8dbd781c",
+      "clean": true,
+      "tracked": 179,
+      "pointers": [],
+      "index_mismatches": []
+    }
+  },
+  "build": {
+    "log_count": 29,
+    "source_inventory_sha256": "c56b2abd02b8602327c915ab369e6c8497fa7e4cb788b4887643fd1ea51c02ff",
+    "win": {
+      "atlas_frames": 1124,
+      "bytes": 86771548,
+      "cached_before_walk": 139,
+      "classes": {
+        "AudioStreamWAV": 63,
+        "CompressedTexture2D": 44,
+        "FontFile": 3,
+        "GDScript": 29,
+        "PackedScene": 1
+      },
+      "clips": 62,
+      "cues": 63,
+      "engine": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "errors": [],
+      "index_entries": 284,
+      "layout_rows": 26,
+      "manifest_sha256": "495bd2149bef5abc7af084ff48d7df25a613ee8f941b0bc1d1f7c508cd908756",
+      "negative": {
+        "bit_flip": true,
+        "extra_file": true,
+        "no_external_runner": true,
+        "wrong_class": true,
+        "wrong_dimensions": true
+      },
+      "pack": "SurveillanceSurvivor.pck",
+      "pack_sha256": "d8e6b8f691f46cf0929ac3cb2da2015e081c5ee88b8ed1cc3c8a74b456bedf4c",
+      "resolved": 140
+    },
+    "ios_pck_sha256": "e81f98d36c40342b8c1676a0ccfe70fe5e9d9d092729b1ee4f2aa1caa7d1ccb0",
+    "ios_resources": 140,
+    "adversarial_checks": 55,
+    "changed_tracked_inputs": []
+  },
+  "zips": {
+    "Signal-and-Noise-2.0.0-iOS-Xcode.zip": {
+      "sha256": "cb2098e136cc5bceb07b347510dda815cec4d2138dc5e732f4613b457f563495",
+      "historic": "449cd06d99b3bae8eaeeca7345ad48063f35c22b627eea1f6949bd8bd6fa23ac",
+      "members": 59,
+      "different": [
+        {
+          "member": "licenses/ibmplexmono-OFL.txt",
+          "LF_equal": true
+        },
+        {
+          "member": "licenses/Zero-State-runtime.txt",
+          "LF_equal": true
+        },
+        {
+          "member": "licenses/Zero-State-specs.txt",
+          "LF_equal": true
+        }
+      ]
+    },
+    "Signal-and-Noise-2.0.0-Windows-x64.zip": {
+      "sha256": "edb69dcdf2024a0c1f48dd256f2732e42e4f3f90a454b6e21445406495a8ac0e",
+      "historic": "cdb9e242bc203e7a3fd326e031da0bc5393889316f5a4e28c5b9dd76c82689b9",
+      "members": 14,
+      "different": [
+        {
+          "member": "licenses/ibmplexmono-OFL.txt",
+          "LF_equal": true
+        },
+        {
+          "member": "licenses/Zero-State-runtime.txt",
+          "LF_equal": true
+        },
+        {
+          "member": "licenses/Zero-State-specs.txt",
+          "LF_equal": true
+        },
+        {
+          "member": "CONTROLS.md",
+          "LF_equal": true
+        },
+        {
+          "member": "SHA256SUMS.txt",
+          "LF_equal": false
+        }
+      ],
+      "checksums": 13
+    }
+  },
+  "replays": {
+    "source_log_sha256": "607d8d4da88b887ba52f969f73c62234df93007a1ea3a372a692c444d6d62fd0",
+    "original_log_sha256": "357d8e073300b5d58bb453105a722dd4cc30ad36dba856c537e51b3e4aedf400",
+    "fresh_log_sha256": "357d8e073300b5d58bb453105a722dd4cc30ad36dba856c537e51b3e4aedf400",
+    "all_117_result_rows_equal": true,
+    "sha256_results_canonical": "7e8045da82f6e22f569c9ace1a97c4d2f8eb0d5ec2e62131a4baa8c83fe8e3f2",
+    "per_target": {
+      "completed": 117,
+      "ticks": 2144358,
+      "events": 424770,
+      "winningPairs": 36
+    }
+  },
+  "legacy": [
+    "RM-001 5 ticks 1 events a9e64d1831998b572653e692753781468aca68b1e521546f1110eb1fd8f8a7e4 Godot only",
+    "CR-001 302 ticks 350 events 88c8d9394fe3e609fc6dd5b38b9bd2f8b5935d1fc8968efc3cec4d75ef32765a Godot only",
+    "CR-002 302 ticks 346 events c7246e913ed71fb7eb245f34deecd8950696488cbadf1381ab6d019c2d837c52 Godot only",
+    "CR-003 302 ticks 350 events caf5c0e9dc93f8e94d600bc6a2a3b59601f70af91189b815ff8244b536e9435b Godot only"
+  ],
+  "display": {
+    "graphical": false,
+    "input": "synthetic Godot events",
+    "passed": 14,
+    "checks": 533,
+    "touchTicks": 195480,
+    "all_cases_identical": true
+  },
+  "assets": {
+    "art": {
+      "frames": 220,
+      "minimum_alpha_iou": 0.9868,
+      "median_alpha_iou": 0.99195,
+      "max_bottom_edge_difference_units": 0.25,
+      "p95_bottom_edge_difference_units": 0.25
+    },
+    "audio": {
+      "cues": 56,
+      "extra": 7,
+      "unique": 63,
+      "unlisted": [],
+      "not_found": [],
+      "wav_hash_mismatch": [],
+      "source_count": 40,
+      "source_hash_mismatch": [],
+      "num_masters": 16
+    }
+  },
+  "grid": {
+    "freshly_simulated": false,
+    "line_ending_differences": [
+      "game/sim/encounter_content.gd",
+      "game/sim/encounter_path.gd",
+      "game/sim/profile.gd",
+      "game/sim/streams.gd",
+      "tests/route_bot.gd"
+    ],
+    "historical_products_identical": 50,
+    "historical_cases": 5400,
+    "historical_outcome": {
+      "success": 5170,
+      "failure": 230
+    },
+    "historical_median_win_seconds": 307.67
+  },
+  "court": {
+    "source": {
+      "digest": "58da6313658514f4c6f7750d58b0ef3500f3486f155a239696e38278bd78acca",
+      "mounts": [
+        "cam-z02-b",
+        "cam-z02-d",
+        "cam-z03-a",
+        "cam-z04-b",
+        "cam-z04-c",
+        "cam-z05-a",
+        "cam-z05-c",
+        "cam-z06-a"
+      ],
+      "seed": 1
+    },
+    "fresh": {
+      "digest": "58da6313658514f4c6f7750d58b0ef3500f3486f155a239696e38278bd78acca",
+      "mounts": [
+        "cam-z02-b",
+        "cam-z02-d",
+        "cam-z03-a",
+        "cam-z04-b",
+        "cam-z04-c",
+        "cam-z05-a",
+        "cam-z05-c",
+        "cam-z06-a"
+      ],
+      "seed": 1
+    },
+    "overlap_count": 2,
+    "evidence": {
+      "seed": 1,
+      "mounts": [
+        "cam-z02-b",
+        "cam-z02-d",
+        "cam-z03-a",
+        "cam-z04-b",
+        "cam-z04-c",
+        "cam-z05-a",
+        "cam-z05-c",
+        "cam-z06-a"
+      ],
+      "seed_overlaps": [
+        {
+          "pair": [
+            "solid-11-court-column-a",
+            "gate-elite-forward"
+          ],
+          "area": 768
+        },
+        {
+          "pair": [
+            "gate-elite-forward",
+            "cam-z06-a"
+          ],
+          "area": 288
+        }
+      ],
+      "all_possible_pairs": [
+        {
+          "pair": [
+            "solid-11-court-column-a",
+            "gate-elite-forward"
+          ],
+          "area": 768
+        },
+        {
+          "pair": [
+            "gate-elite-forward",
+            "cam-z06-a"
+          ],
+          "area": 288
+        }
+      ],
+      "legal_mount_sets": 663,
+      "pair_count_histogram": {
+        "1": 438,
+        "2": 225
+      },
+      "solid_only": 0
+    },
+    "passes": false
+  },
+  "standalone_quit_after_8": {
+    "verbose_trials": 3,
+    "errors": 3,
+    "error": "2 resources still in use at exit.",
+    "resources": [
+      "res://audio/ambience_civic_seam.wav",
+      "res://audio/music_explore.wav"
+    ],
+    "exit_code": 0,
+    "normal_close_harness_clean": [
+      "source",
+      "fresh Windows PCK"
+    ]
+  },
+  "process_exit_codes": {
+    "setup": 0,
+    "version": 0,
+    "all": 1,
+    "original-replay": 0,
+    "all-clean": 0,
+    "matrix-inspect": 0,
+    "matrix-release": 1,
+    "art-check": 0,
+    "package": 0,
+    "headless-display": 0,
+    "matrix-historical": 0,
+    "pack-replay": 0,
+    "windows-unicode": 0,
+    "q1-source": 0,
+    "q1-fresh": 0,
+    "graceful-pack": 0,
+    "graceful-source": 0,
+    "forced-pack": 0,
+    "forced-exe": 0,
+    "short-force-0": 0,
+    "short-force-1": 0
+  },
+  "evidence": {
+    "where": "work/baseline/wf01-evidence.zip",
+    "archives": 95,
+    "sha256": "d3c7da8105a408eb6a5fa369b7952fa71ba32bbda55a91b773d678983266a4c7",
+    "format": "Selected logs and JSON with local paths replaced, line endings normalized to LF. File hashes elsewhere are for original raw bytes."
+  }
+}
