@@ -1,0 +1,61 @@
+extends SceneTree
+## #25 U-16 A03 A05 A14. Check combat geometry independently of raster quality.
+var failed := false
+
+func _initialize():
+	call_deferred("_test")
+
+func check(ok: bool, reason: String):
+	if not ok:
+		print("FAIL ",reason)
+		failed = true
+
+func _test():
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.fov = 43
+	camera.position = Vector3(7,25,14)
+	camera.look_at(Vector3.ZERO)
+	var overlay := preload("res://overlay.gd").new()
+	root.add_child(overlay)
+	var boss := {"id":"262","kind":"algorithmicModerate","x":-256,"y":0,"z":512,"hp":189}
+	var frame := {"tick":20,"player":{"id":"1","x":0,"y":0,"z":0,"surface":"court"},
+		"pulse":{"enemies":[boss],"forecasts":[]}}
+	overlay.consume([{"eventType":"damage","tick":20,"primaryId":"1","secondaryId":"262",
+		"payload":{"amount":18,"sync":false}}],frame)
+	overlay.set_view(frame,"",false,false,false)
+	var plate := Rect2(camera.unproject_position(Vector3(-1,3.9,2))-Vector2(81,42),Vector2(162,43))
+	for reduced in [false,true]:
+		overlay.reduced = reduced
+		for tick in [20,37]:
+			frame.tick = tick
+			var hit: Dictionary = overlay.hit_labels(camera)[0]
+			check(hit.text=="−18" and hit.has("bounds") and hit.bounds.has_area()
+				and not hit.bounds.intersects(plate.grow(4)),"Moderate impact obscures health")
+	# A03. The locked Relay has both a leader and a projected 2 m circle.
+	var relay := {"id":"88","kind":"relay","surface":"court","x":0,"y":0,"z":512}
+	frame.nodes = {"nodes":[relay],"targetId":"88"}
+	var attack := {"x":0,"y":0,"z":0,"radius":256,"shape":"disk","damage":14,"hitTick":97}
+	frame.pulse.forecasts = [attack]
+	if not overlay.has_method("warning_panels"):
+		check(false,"missing warning geometry")
+	else:
+		for depth in [512,1024]:
+			relay.z = depth
+			var at := camera.unproject_position(Vector3(0,0,depth/256.0))
+			var center := overlay.standard_node_center(at,true)
+			var caption := Rect2(center-Vector2(103,24),Vector2(206,49))
+			var before := frame.duplicate(true)
+			var panels: Array = overlay.warning_panels(camera,frame)
+			check(panels.size()==1 and panels[0].size==Vector2(304,43),"one full warning")
+			var panel: Rect2 = panels[0]
+			check(overlay.STANDARD_FIELD.encloses(panel) and not panel.intersects(caption.grow(4)),
+				"warning overlaps Relay or HUD")
+			check(not panel.grow(4).intersects(Rect2(at,Vector2.ZERO).expand(center)),"Relay leader crosses warning")
+			for point in overlay.forecast_polygon(camera,{"x":0,"y":0,"z":depth,"radius":512}):
+				check(not panel.grow(4).has_point(point),"Relay ring crosses warning")
+			check(frame==before,"projection mutated snapshot")
+	overlay.free()
+	if not failed:
+		print("PASS combat labels")
+	quit(int(failed))

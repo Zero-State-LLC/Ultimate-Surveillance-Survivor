@@ -10,8 +10,11 @@ var city := Districts.new()
 var course := Course.new()
 var gate := Gate.new()
 var info := Info.new()
+var exit_cursor := 0
 var mix := [100,100,100]
 var score := preload("res://score.gd").new()
+var rain: Node3D
+var quay: Node3D
 var transit: Node3D
 var cues := Cues.new()
 var large := preload("res://large.gd").new()
@@ -51,7 +54,7 @@ var leaving := false
 func _ready():
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
-	shooting = args.has("--cards")
+	shooting = args.has("--cards") or args.has("--crossings")
 	contracts = args.has("--contracts") and not shooting
 	workshop = not contracts and args.has("--workshop") and not shooting
 	patrol = (contracts or workshop or args.has("--patrol")) and not shooting
@@ -77,6 +80,12 @@ func _ready():
 	info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not reset():
 		return
+	rain = preload("res://rain.gd").new()
+	add_child(rain)
+	rain.install(course.world.recipe)
+	quay = preload("res://quay.gd").new()
+	add_child(quay)
+	quay.install(course.world.recipe)
 	transit = preload("res://transit.gd").new()
 	add_child(transit)
 	transit.install(course.world.recipe)
@@ -90,11 +99,24 @@ func _ready():
 	if shooting:
 		get_window().set_flag(Window.FLAG_NO_FOCUS,true)
 		set_physics_process(false)
-		network = false
-		if reset():
-			_cards(args[args.find("--cards")+1])
+		if args.has("--crossings"):
+			var index := args.find("--crossings")+1
+			if index>=args.size() or not await preload("res://crossings.gd").new().record(self,args[index]):
+				push_error("Missing or incomplete crossing capture")
+				await silence()
+				get_tree().quit(18)
+				return
+			print("CROSSINGS ",quality," ",course.kernel.digest())
+			close_lab()
+		elif args.find("--cards")+1<args.size():
+			network = false
+			if reset():
+				_cards(args[args.find("--cards")+1])
+		else:
+			get_tree().quit(19)
 
 func reset() -> bool:
+	exit_cursor = 0
 	decision = ""
 	generation += 1
 	impact.reset()
@@ -113,7 +135,7 @@ func reset() -> bool:
 	cursor = 0
 	var admitted := false
 	if contracts:
-		admitted = course.moderate(SEED,KITS[kit],LEVELS[difficulty])
+		admitted = course.extraction(SEED,KITS[kit],LEVELS[difficulty])
 	elif workshop:
 		admitted = course.workshop(SEED,KITS[kit],LEVELS[difficulty])
 	elif patrol:
@@ -132,7 +154,17 @@ func reset() -> bool:
 func _show_state() -> Dictionary:
 	city._actor.presentation(course.state,reduced)
 	info.mix = mix
+	var zones: Array = course.state.get("extraction",{}).get("routes",[])
+	for i in zones.size():
+		if zones[i].kind == course.state.extraction.active:
+			exit_cursor = i
+	info.exit_cursor = exit_cursor
+	signals.exit_cursor = exit_cursor
 	score.present(course.state,course.events,cues.muted or shooting,gate.paused or choosing or _offered() or course.complete())
+	if rain:
+		rain.present(course.state,reduced)
+	if quay:
+		quay.present(course.state,reduced)
 	if transit:
 		transit.present(course.state,reduced)
 	var report := city.present(course.state,course.events,quality)
@@ -315,6 +347,12 @@ func _input(event):
 	if launching or _access(event) or _menu(event):
 		decision = ""
 		return
+	if contracts and not gate.paused and not course.complete() and course.state.extraction.routes:
+		if (event is InputEventKey and event.keycode==KEY_V) or (event is InputEventJoypadButton and event.button_index==JOY_BUTTON_LEFT_SHOULDER):
+			gamepad = event is InputEventJoypadButton
+			if not course.state.extraction.active and course.state.contracts.sideState!="active":
+				exit_cursor = (exit_cursor+1)%course.state.extraction.routes.size()
+			return
 	if contracts and not gate.paused and course.state.contracts.sideState == "available" and course.state.contracts.side:
 		if event is InputEventKey and event.keycode in [KEY_Y,KEY_J]:
 			decision = "accept" if event.keycode == KEY_Y else "decline"
@@ -593,6 +631,10 @@ func _cards(folder: String):
 		get_tree().quit(13)
 		return
 	await _court_cards(folder)
+	if not await _exit_cards(folder):
+		push_error("Incomplete extraction review")
+		get_tree().quit(17)
+		return
 	if not await preload("res://district_review.gd").new().record(self,folder):
 		push_error("Incomplete district windows")
 		get_tree().quit(16)
@@ -603,6 +645,28 @@ func _cards(folder: String):
 	gamepad = true
 	await _picture(folder,1611)
 	close_lab()
+
+func _exit_cards(folder: String) -> bool:
+	var tape := preload("res://departure.gd").new()
+	var frames := 0
+	while course.clock()<12200 and not course.complete():
+		var before := course.state
+		if not tape.sidestep(course):
+			return false
+		_review_feedback(before)
+		var tick := course.clock()
+		if tick in [11850,11902,12031,12097,12164]:
+			await _picture(folder,tick)
+			print("EXIT ",tick," ",course.kernel.digest())
+		if tick>=12030 and tick<12102 and tick%3==0:
+			_show_state()
+			await RenderingServer.frame_post_draw
+			var image := get_viewport().get_texture().get_image()
+			if image.save_jpg(folder.path_join("escape-%04d.jpg" % frames),0.92)!=OK:
+				return false
+			frames += 1
+	return frames==24 and course.clock()==12164 and course.state.terminal=="extracted" and course.state.pulse.hp==54
+
 
 func _court_cards(folder: String):
 	var appeal := preload("res://appeal.gd").new()

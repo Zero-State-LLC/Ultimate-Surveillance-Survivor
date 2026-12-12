@@ -72,3 +72,20 @@ The opt-in [encounter study](residential-trace.md) now drives [one accepted comm
 Independent review found the through-route missed the car and sparse capture lost active warnings. Replay now consumes all intermediate feedback. The [native check](../tests/art/native_windows.py) requires the same damage and ring captions at 7739 and line warning at 9357 as uninterrupted play.
 
 Each window covers four warm-up draws, twelve post-draw intervals and eight subsequent motion images. Readback begins after timing. The districts.json receipt includes the active stream jobs, RSS and frame counters. Intervals include CPU work and sampling. Loading can continue during sampling. Sparse presentation between windows omits traversal costs. These software Vulkan diagnostics cannot establish A15, full scene-card coverage or human Gate 1. Keep this study isolated from the title.
+
+## Continuous crossing diagnostic
+
+From a verified [encounter build](residential-trace.md), run the following commands in a graphical Linux session with two fresh output locations. Use the matching Windows executable for Windows measurements.
+
+```sh
+../trace-build/Linux/CivicPulse.x86_64 -- --crossings "$PWD/../performance-crossings"
+../trace-build/Linux/CivicPulse.x86_64 -- --crossings "$PWD/../high-crossings" --high
+```
+
+This is a 1080p diagnostic for either preset. Each process starts the same live route, warms 60 draws, then records 1,800 consecutive post-draw intervals through Transit Cut, Service Seam and Civic Plaza. It crosses X=0 at tick 2053 and Z=0 at 2919. See crossings.json for camera poses, active jobs, residency, cutaways, player coordinates and renderer counters. Playback covers 30 simulation seconds. Its wall duration depends on rendering speed. The meter includes sampling work. There are no capture readbacks during the timed window. Keep the output private with the build receipt and machine settings.
+
+[Continuity checks](../tests/art/crossings.gd) require identical inputs, poses, cutaways, cell transitions and authority hashes across presets. Headless process frames verify continuity only. Neither this route nor the seven windows establish peak combat load, reference-GPU budgets or sustained stability.
+
+Service Seam adds an original tick-driven rain study in a single mesh. Reduced motion hides the drizzle and ripples. The [rain checks](../tests/art/rain.gd) cover committed time and district boundaries. Inspect the wet street and crossing in motion for contrast and distracting repetition.
+
+[Hosted 2a56a0b](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49040920429) passed both desktop exports, Linux standalone, seven 1080p High windows, 56 district frames and 21 shuttle frames. The [window summaries and final frame counters](../tests/art/windows-2a56a0b.json) show median intervals of 480–565 ms on llvmpipe and final sample RSS of 1.356–1.357 GB. Grid Junction was the slowest of these brief windows. These software-rendered intervals are far outside the game budget. They measure the hosted CPU rendering path. They cannot predict Windows GPU performance or long-term memory growth.

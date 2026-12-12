@@ -37,7 +37,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score"):
+    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -57,6 +57,8 @@ def procedural_assets(sources):
         "main": "enemy silhouettes",
         "street_detail": "street props",
         "plaza": "Court mosaic and Grid paint",
+        "rain": "Service Seam drizzle and ripples",
+        "quay": "Phoenix ferry landing",
         "transit": "crossing arms, rails, shuttle and platform",
         "daemon_view": "Daemon",
         "moderate_view": "Moderate",
@@ -142,6 +144,19 @@ def exercise_encounter(build, pack, linux_pack):
             ("daemon-ties", "tests/daemon/ties.gd", "DAEMON_TIES_OK"),
             ("daemon-late", "tests/daemon/late.gd", "PASS late ricochet"),
             ("daemon-optional", "tests/daemon/optional.gd", "PASS four Court routes"),
+            ("rain", "tests/art/rain.gd", "PASS rain"),
+            ("crossings", "tests/art/crossings.gd", "PASS crossings"),
+            ("quay", "tests/art/quay.gd", "PASS quay"),
+            ("labels", "tests/art/labels.gd", "PASS combat labels"),
+            ("jobs", "tests/extraction/jobs.gd", "PASS late jobs"),
+            ("sidestep", "tests/extraction/sidestep.gd", "PASS sidestep "),
+            ("return", "tests/extraction/return.gd", "PASS return "),
+            ("exit-blackout", "tests/extraction/blackout.gd", "PASS Extraction blackout "),
+            ("exit-model", "tests/extraction/model.gd", "EXTRACTION_MODEL_OK"),
+            ("exit-view", "tests/extraction/view.gd", "PASS exit view"),
+            ("exit-ties", "tests/extraction/settle.gd", "PASS settlement exits"),
+            *((f"exit-{zone}", "tests/extraction/routes.gd", f"PASS Extraction {zone} ")
+              for zone in ("phoenixSteps", "serviceGate", "transitExit")),
             ("court", "tests/moderate/run.gd", "PASS Court "),
             ("court-model", "tests/moderate/model.gd", "MODERATE_MODEL_OK"),
             ("moderate-ties", "tests/moderate/ties.gd", "MODERATE_TIES_OK"),
@@ -192,7 +207,9 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
-            if test == "tests/moderate/kits.gd":
+            if task == "crossings":
+                flags = ("--fixed-fps", "60")
+            if test in ("tests/moderate/kits.gd", "tests/extraction/routes.gd"):
                 flags = ("--", task.split("-", 1)[1])
             output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
                                "--script", ROOT / test, *flags, engine_log=log, timeout=60)

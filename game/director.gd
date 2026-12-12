@@ -230,6 +230,8 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 			if pending.has("wave"):
 				_engage(s.enemies.back(),p,tick)
 			elif pending.has("summoned"):
+				if pending.cost:
+					_response_cost(pending.cost,true)
 				_state.summons -= 1
 				s.enemies.back().summoned = true
 				_accept(s.enemies.back(),p,tick,tick)
@@ -250,13 +252,18 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 	if not pad or _state.pending or tick < maxi(_state.ready,_state.respiteUntil):
 		return
 	if _state.has("arena") and p.surface == _state.arena:
-		if not _state.summons or tick < budget.ready or s.enemies.filter(func(e): return e.get("summoned",false)).size() >= 6:
+		var zone: String = _state.get("exitZone","")
+		var response: String = {"phoenixSteps":"sutroSignalWitch","serviceGate":"fogAnalyticsCloud","transitExit":"interceptorDrone"}.get(zone,"autonomousInformant")
+		var price: int = PROFILES[response].cost if zone else 0
+		if price and (tick+60 >= _state.exitEnd or not _response_cost(price,false)):
+			return
+		if not _state.summons or tick < budget.ready - (60 if zone else 0) or s.enemies.filter(func(e): return e.get("summoned",false)).size() >= 6:
 			return
 		for slot in pad.arrivals:
 			if _eligible(slot,p,s):
 				_state.pending = slot.duplicate()
-				_state.pending.merge({"kind":"autonomousInformant","dueTick":tick+slot.warningTicks,
-					"cost":0,"summoned":true},true)
+				_state.pending.merge({"kind":response,"dueTick":tick+slot.warningTicks,
+					"cost":price,"summoned":true},true)
 				_emit(events,tick,"arrivalWarning",_state.pending)
 				return
 		return
@@ -479,6 +486,39 @@ func _detour(e: Dictionary, goal: Dictionary) -> Dictionary:
 					shortest = length
 					best = first if e[axis] != lane else second
 	return best
+
+
+# One finite response per zone. A lost hold recalls pending arrivals, while
+# guards already on the ground remain. Re-entry cannot farm fresh squads.
+func _response_cost(amount: int, debit: bool) -> bool:
+	# Cross-district dispatch draws only from existing sector balances.
+	for bank in _state.districts.values():
+		var used := mini(amount,bank.tokens)
+		if debit:
+			bank.tokens -= used
+		amount -= used
+		if not amount:
+			return true
+	return false
+
+
+func exit_pressure(route: Dictionary, tick: int, events: Array):
+	if _state.pending:
+		_emit(events,tick,"arrivalCancelled",_state.pending)
+		_state.pending = {}
+	if _state.has("exitZone"):
+		_state.remaining[_state.exitZone] = _state.summons
+		_state.erase("arena")
+		_state.erase("summons")
+		_state.erase("exitZone")
+		_state.erase("exitEnd")
+	if route:
+		if not _state.has("remaining"):
+			_state.remaining = {}
+		_state.exitZone = route.kind
+		_state.exitEnd = tick+route.required-1
+		_state.arena = route.surface
+		_state.summons = _state.remaining.get(route.kind,route.pressure)
 
 
 func reserve_boss(surface: String):

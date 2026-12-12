@@ -6,7 +6,7 @@ Start [District Contracts](district-contracts.md), defeat the [Daemon](grid-daem
 2. Public Safety projects three-metre zones. Civil Liberties halves direct sensing gain and speeds up pursuit. Each policy lasts six seconds while this phase continues. The next policy appears one second early.
 3. Alternating offset disks and two announced reinforcements apply pressure. Recovery exposes the scales for 150 ticks. A hit during this opening gets 50% extra damage rounded up.
 
-The thresholds are 70% and 35%. Both close damage for 90 ticks and announce the next phase. A simultaneous player death prevents the unlock. Victory retains Court Lockdown and opens the Phoenix Steps gate. Extraction holds are separate work in #23.
+The thresholds are 70% and 35%. Both close damage for 90 ticks and announce the next phase. A simultaneous player death prevents the unlock. Victory retains Court Lockdown and opens the Phoenix Steps gate. [Extraction](extraction.md) adds the holds in its own study identity.
 
 ## Reproduction
 

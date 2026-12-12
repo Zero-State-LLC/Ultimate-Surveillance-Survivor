@@ -25,6 +25,8 @@
     "main.gd",
     "main.gd.uid",
     "main.tscn",
+    "extraction.gd",
+    "extraction.gd.uid",
     "moderate.gd",
     "moderate.gd.uid",
     "movement.gd",

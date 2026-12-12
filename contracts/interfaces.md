@@ -66,3 +66,11 @@ The kernel resolves death before phase 9 objectives. Core and side completion ca
 ## Court 001
 
 `civic-court-001` carries the build, side history, gates, Exposure and combat timeline from Grid Junction to Authority Court. It retains the defeated Daemon snapshot and exposes a separate Moderate snapshot with policy, transition deadline, attack geometry and vulnerability interval. Movement and sensing use the same start-of-tick policy even when a later hit ends that phase. A living clear emits extractionArmed once and unlocks the moderate gate without reducing Exposure. See [Authority Court](../docs/authority-court.md) for the review route.
+
+## Extraction study · U-14
+
+`civic-extraction-001` extends Court 001 only when explicitly requested through the extraction entry point. Earlier studies and tapes keep their own identities. After a living core and both boss clears, the snapshot exposes `extraction.routes`, each with kind, surface, fixed-point position, radius, required ticks and a finite pressure cap. Token completion and the restore gate enable their respective alternates. Preview selection belongs to presentation. Only occupancy changes the authoritative active kind and hold.
+
+On living ticks the director considers the new occupancy for pressure. A hold reserves a finite response with previously earned district tokens. Each admitted arrival debits its profile cost from existing balances in recipe order. A warning never spends tokens. The warning lasts 60 ticks and arrivals stay at least 120 ticks apart within the sector. An interrupted hold cancels its uncommitted dispatch, preserves unused capacity and leaves committed actors in play. The dispatcher skips arrivals that would fall at or after success.
+
+Phase 10 emits exitReset on departure and exitEntered on fresh entry, in that order for a direct switch. A lethal tick skips occupancy credit. A living uninterrupted hold sets won and terminal `extracted`. The only terminal fact is studyEnded. Further commands return Terminal and leave the digest unchanged. See [routes and evidence](../docs/extraction.md).

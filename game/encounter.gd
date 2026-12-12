@@ -8,6 +8,8 @@ const Director := preload("res://director.gd")
 const Roles := preload("res://roles.gd")
 const Choices := preload("res://choices.gd")
 const Contracts := preload("res://contracts.gd")
+const Extraction := preload("res://extraction.gd")
+var _exit: Extraction
 const Tribunal := preload("res://tribunal.gd")
 var _court: Tribunal
 var _boss: Tribunal
@@ -66,9 +68,9 @@ func digest() -> String:
 	return JSON.stringify(_state).sha256_text()
 
 
-func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false, daemon := false, court := false) -> Dictionary:
+func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false, daemon := false, court := false, exits := false) -> Dictionary:
 	if typeof(identity) != TYPE_DICTIONARY or identity.get("mode") != "standard" \
-			or (court and not daemon) or (daemon and not objectives) or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
+			or (exits and not court) or (court and not daemon) or (daemon and not objectives) or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
 			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse")):
 		return {"ok":false, "error":"InvalidIdentity"}
 	var candidate: Movement = NetworkPractice.new() if network else Movement.new()
@@ -80,6 +82,7 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 	var goals := Contracts.new() if objectives else null
 	if goals and not goals.reset(recipe):
 		return {"ok":false,"error":"InvalidWorld"}
+	_exit = Extraction.new(recipe) if exits else null
 	_contracts = goals
 	_boss = Tribunal.new(recipe,identity.difficulty) if daemon else null
 	_court = Tribunal.new(recipe,identity.difficulty,true) if court else null
@@ -131,6 +134,9 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 		_arsenal.tribunal = _boss
 		_director.reserve_boss(_boss.relay.surface)
 		_state.director = _director.snapshot()
+	if _exit:
+		_state.study = "civic-extraction-001"
+		_state.extraction = _exit.step(_state)
 	return {"ok":true, "snapshot":snapshot(), "events":[]}
 
 
@@ -233,10 +239,13 @@ func step(command: Variant, decision := "") -> Dictionary:
 				_shorten(recharge-(_state.tick-event.payload.startedTick))
 		if _contracts:
 			_progress(events,decision)
+			if _exit:
+				_extract(events)
 		else:
 			_checkpoint(events)
 	if _arsenal:
-		_director.settle(_state.tick,_state.player,_state.contact,_arsenal.live(),events)
+		if _state.terminal != "extracted":
+			_director.settle(_state.tick,_state.player,_state.contact,_arsenal.live(),events)
 		_state.director = _director.snapshot()
 		_arsenal.sense(_state.player,_state.contact,events)
 	_pulse.settle(combat.focusGrant, _state.terminal != "", events)
@@ -257,6 +266,23 @@ func step(command: Variant, decision := "") -> Dictionary:
 	if _choices and _state.build.pending:
 		_state.checkpoint.nextOrdinal = events.size()
 	return {"ok":true, "snapshot":snapshot(), "events":events}
+
+
+func _extract(events: Array):
+	var previous: String = _state.extraction.active
+	var status := _exit.step(_state)
+	_state.extraction = status
+	if previous != status.active:
+		if previous:
+			_fact(events,"exitReset",10,{"kind":previous})
+		var selected := {}
+		for route in status.routes:
+			if route.kind == status.active:
+				selected = route
+				_fact(events,"exitEntered",10,route.duplicate())
+		_director.exit_pressure(selected,_state.tick,events)
+	if status.won:
+		_state.terminal = "extracted"
 
 
 func _fact(events: Array, kind: String, phase := 9, data := {}):

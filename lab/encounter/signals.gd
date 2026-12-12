@@ -2,6 +2,7 @@ extends Control
 ## U06. Read-only captions and Q8 world marks for the network study.
 const Choices := preload("res://choices.gd")
 const Nodes := preload("res://nodes.gd")
+var exit_cursor := 0
 var enlarged := false
 var controller := false
 var packet := ""
@@ -155,6 +156,25 @@ func captions() -> Dictionary:
 		_moderate(text,state.moderate)
 	elif state.get("daemon",{}):
 		_daemon(text,state.daemon)
+	if state.get("extraction",{}).get("routes",[]):
+		var e: Dictionary = state.extraction
+		var route: Dictionary = e.routes[exit_cursor]
+		var name: String = route.kind.capitalize()
+		if e.active:
+			text.checkpoint = "%s   •   Hold %.1f s longer" % [name,ceilf((route.required-e.hold)/6.0)/10.0]
+			text.side = "Stay inside the ring   •   Leaving resets the clock"
+		else:
+			text.checkpoint = "%s   •   Hold %d s   •   %s pressure" % [name,route.required/60,["","Light","Medium","Heavy"][route.pressure]]
+			text.side = "Enter the ring to begin"
+			if e.routes.size()>1:
+				text.side += "   •   %s   Switch guide %d/%d" % ["LB" if controller else "V",exit_cursor+1,e.routes.size()]
+		var jobs: Dictionary = state.contracts
+		if jobs.side and jobs.sideState in ["available","active"]:
+			if jobs.sideState=="active" and not e.active:
+				text.checkpoint = "Follow the job marker   •   Extraction open"
+			else:
+				text.policy = text.side
+			text.side = _side(jobs)
 	return text
 
 const POLICIES := {

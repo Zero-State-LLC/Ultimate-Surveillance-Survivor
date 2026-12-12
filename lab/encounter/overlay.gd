@@ -27,6 +27,7 @@ var reduced := false
 var enlarged := false
 var caption := ""
 var captions := true
+var exit_cursor := 0
 var mix := [100,100,100]
 
 static func mixer(values: Array, controller: bool) -> String:
@@ -119,8 +120,23 @@ func hit_labels(cam: Camera3D) -> Array:
 		var head: Vector3 = impact.point+Vector3.UP*2.3
 		if age >= 0 and age < 18 and not cam.is_position_behind(head):
 			var prefix := "SYNC " if event.payload.sync else ""
-			labels.append({"anchor":cam.unproject_position(head),"age":age,
-				"text":prefix+"−%d" % event.payload.amount,"sync":event.payload.sync})
+			var anchor := cam.unproject_position(head)
+			var text := prefix+"−%d" % event.payload.amount
+			var px := 52 if enlarged else 26
+			var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
+			var baseline := anchor.y-14
+			if not enlarged:
+				# Keep the impact at the hit site, clearing the live health plate
+				# even when its owner moves or towers above the usual head height.
+				var top := anchor.y-42
+				for enemy in state.pulse.enemies:
+					if enemy.id == event.secondaryId and enemy.hp > 0:
+						top = minf(top,_standard_enemy(cam,enemy).y-42)
+						break
+				baseline = top-8-bold.get_descent(px)-(0 if reduced else age)
+			var bounds := Rect2(Vector2(anchor.x-extent.x/2,baseline-bold.get_ascent(px)),extent)
+			labels.append({"anchor":anchor,"age":age,"text":text,"sync":event.payload.sync,
+				"bounds":bounds,"baseline":baseline,"px":px})
 	return labels
 
 func _label(x: float, y: float, value: String, size_px: int, color := WHITE, weight := false, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0):
@@ -193,7 +209,6 @@ static func _protected(cam: Camera3D, frame: Dictionary, standard: bool) -> Arra
 			zones.append(Rect2(_standard_enemy(cam,enemy)-Vector2(81,42),Vector2(162,43)).grow(6))
 		else:
 			zones.append(Rect2(_actor_anchor(foot)-Vector2(196,46),Vector2(392,78)))
-	var stack := 0
 	for f in frame.pulse.forecasts:
 		if f.get("spent",false) or cam.is_position_behind(_point(f)):
 			continue
@@ -206,10 +221,6 @@ static func _protected(cam: Camera3D, frame: Dictionary, standard: bool) -> Arra
 				for z in [-1,1]:
 					area = area.expand(cam.unproject_position(end+Vector3(x,0,z)*f.radius/256.0))
 		zones.append(area.grow(8))
-		if standard:
-			var pos := cam.unproject_position(point)+Vector2(-152,125+stack*45)
-			zones.append(Rect2(pos,Vector2(304,43)).grow(6))
-			stack += 1
 	if standard:
 		zones.append(Rect2(605,190,710,80)) # Caption
 		zones.append(Rect2(745,768,430,160)) # Damage
@@ -218,14 +229,50 @@ static func _protected(cam: Camera3D, frame: Dictionary, standard: bool) -> Arra
 				continue
 			var at := cam.unproject_position(_point(node))
 			if STANDARD_FIELD.has_point(at):
-				var center := standard_node_center(at,node.id == frame.nodes.targetId)
+				var locked: bool = node.id == frame.nodes.targetId
+				var center := standard_node_center(at,locked)
 				zones.append(Rect2(center-Vector2(103,24),Vector2(206,49)).expand(at).grow(24))
+				if locked:
+					var ring := Rect2(at,Vector2.ZERO)
+					for x in [-1,1]:
+						for z in [-1,1]:
+							var edge := _point(node)+Vector3(x,0,z)*Study.Nodes.RADIUS/256.0
+							ring = ring.expand(cam.unproject_position(edge))
+					zones.append(ring.grow(6))
 	return zones
+
+# Same ordering as visible forecasts. Prefer the original position below
+# the warning, then nearby alternatives clear of the Relay and other cues.
+static func warning_panels(cam: Camera3D, frame: Dictionary) -> Array[Rect2]:
+	if frame.pulse.forecasts.is_empty():
+		return []
+	return _reserve_warnings(cam,frame,_protected(cam,frame,true))
+
+static func _reserve_warnings(cam: Camera3D, frame: Dictionary, zones: Array[Rect2]) -> Array[Rect2]:
+	var panels: Array[Rect2] = []
+	for f in frame.pulse.forecasts:
+		if f.get("spent",false) or cam.is_position_behind(_point(f)):
+			continue
+		var at := cam.unproject_position(_point(f))
+		var candidates: Array[Rect2] = []
+		for offset in [Vector2(-152,125),Vector2(-152,196),Vector2(-152,-196),
+				Vector2(156,-22),Vector2(-460,-22),Vector2(156,125),Vector2(-460,125)]:
+			var pos: Vector2 = (at+offset).clamp(Vector2(32,220),Vector2(1584,865))
+			candidates.append(Rect2(pos,Vector2(304,43)))
+		var panel := _least_overlap(candidates,zones)
+		panels.append(panel)
+		zones.append(panel.grow(6))
+	return panels
 
 # Prefer the first clear position. When combat fills every candidate, retain
 # the information and minimize overlap instead of losing the guide entirely.
 static func _place(cam: Camera3D, frame: Dictionary, candidates: Array[Rect2], standard := false) -> Rect2:
 	var zones := _protected(cam,frame,standard)
+	if standard:
+		_reserve_warnings(cam,frame,zones)
+	return _least_overlap(candidates,zones)
+
+static func _least_overlap(candidates: Array[Rect2], zones: Array[Rect2]) -> Rect2:
 	var best := INF
 	var panel := Rect2()
 	for candidate in candidates:
@@ -358,7 +405,9 @@ const ENTRY_METRES := 5
 func contract_goal() -> Dictionary:
 	var c: Dictionary = state.contracts
 	var goal: Dictionary = c.sideTarget if c.side and c.sideState == "active" else c.target
-	if goal.is_empty() and state.get("moderate",{}):
+	if state.get("extraction",{}).get("routes",[]) and (state.extraction.active or goal.is_empty()):
+		goal = state.extraction.routes[exit_cursor]
+	elif goal.is_empty() and state.get("moderate",{}):
 		var court: Dictionary = state.moderate
 		goal = court.target
 		if court.status == "active":
@@ -417,10 +466,16 @@ func _contract_marker(cam: Camera3D):
 		return
 	var entry: bool = goal.kind == "daemon" or (goal.kind == "moderate" and state.get("moderate",{}))
 	if (entry or goal.kind not in ["ramp","wave","moderate"]) and not cam.is_position_behind(point) and point.distance_to(_point(state.player)) < 20:
-		goal.radius = ENTRY_METRES*256 if entry else Contracts.RADIUS
+		goal.radius = ENTRY_METRES*256 if entry else goal.get("radius",Contracts.RADIUS)
 		_outline(forecast_polygon(cam,goal),MINT,4)
-	var title: String = {"disrupt":"RELAY","moderate":"COURT","phoenixSteps":"PHOENIX"}.get(goal.kind,goal.kind.to_upper())
-	_guide(cam,point,title,MINT)
+	var title: String = {"disrupt":"RELAY","moderate":"COURT","phoenixSteps":"PHOENIX","serviceGate":"SERVICE","transitExit":"TRANSIT"}.get(goal.kind,goal.kind.to_upper())
+	if state.get("extraction",{}).get("active",""):
+		var center := cam.unproject_position(_point(state.player))
+		var ratio: float = float(state.extraction.hold)/goal.required
+		draw_arc(center,61,-PI/2,TAU-PI/2,60,INK,10,true)
+		draw_arc(center,61,-PI/2,ratio*TAU-PI/2,60,MINT,7,true)
+	else:
+		_guide(cam,point,title,MINT)
 
 func _objective(cam: Camera3D, remaining: int):
 	if state.traceTicks < Study.TRACE_TICKS:
@@ -459,6 +514,7 @@ func _combat(cam: Camera3D):
 		if not cam.is_position_behind(_point(incoming)):
 			_outline(forecast_polygon(cam,incoming),SUN,4)
 		_guide(cam,_point(incoming),"INBOUND",SUN,true)
+	var panels := [] if enlarged else warning_panels(cam,state)
 	var stack := 0
 	for f in state.pulse.forecasts:
 		if f.get("spent",false) or cam.is_position_behind(_point(f)):
@@ -466,11 +522,11 @@ func _combat(cam: Camera3D):
 		_danger(cam,f)
 		if enlarged:
 			continue
-		var pos := cam.unproject_position(_point(f)) + Vector2(0,125+stack*45)
-		_panel(pos.x-152,pos.y,304,43)
+		var panel: Rect2 = panels[stack]
+		_panel(panel.position.x,panel.position.y,panel.size.x,panel.size.y)
 		var warning := "%s    −%d HP    %s" % [TYPES[f.get("kind","victorianVendor")],f.damage,
 			"NOW" if state.tick>=f.hitTick else "%.2f s" % ((f.hitTick-state.tick)/60.0)]
-		_label(pos.x-152,pos.y+29,warning,19,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,304)
+		_label(panel.position.x,panel.position.y+29,warning,19,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,panel.size.x)
 		stack += 1
 	for enemy in state.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
@@ -515,10 +571,7 @@ func _combat(cam: Camera3D):
 		draw_polyline(line,Color(WHITE,fade),2,true)
 		draw_circle(end,9+17*(1-fade),Color(color,fade),false,4,true)
 	for hit in hit_labels(cam):
-		if enlarged:
-			_label(hit.anchor.x-180,hit.anchor.y-14,hit.text,52,SUN if hit.sync else MINT,true,HORIZONTAL_ALIGNMENT_CENTER,360)
-			continue
-		_label(hit.anchor.x-90,hit.anchor.y-52-(0 if reduced else hit.age),hit.text,26,SUN if hit.sync else MINT,true,HORIZONTAL_ALIGNMENT_CENTER,180)
+		_label(hit.bounds.position.x,hit.baseline,hit.text,hit.px,SUN if hit.sync else MINT,true)
 	for shot in state.pulse.projectiles:
 		if not cam.is_position_behind(_point(shot)):
 			var pos := cam.unproject_position(_point(shot))
@@ -638,6 +691,11 @@ func _result():
 	var detail := "Keep moving to avoid red attack circles."
 	var tint := SUN
 	match state.terminal:
+		"extracted":
+			title = "Extracted"
+			help = state.extraction.active.capitalize()+"   •   Both bosses defeated"
+			detail = "Time   %.2f s      HP   %d      Exposure   %d" % [state.tick/60.0,state.pulse.hp,state.contact.exposure]
+			tint = MINT
 		"clear":
 			title = "Signal delivered"
 			help = "Both Vendors defeated. You returned Hidden."

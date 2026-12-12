@@ -6,7 +6,7 @@ Start the isolated encounter with `-- --contracts` or press P, Tab twice and Ent
 2. Follow the open ramps through Transit and Service to Civic Plaza. Step into the pulse zone and defeat the three announced guards. Ordinary patrols can still arrive. Choose a specialization.
 3. Follow the east ramp to Grid Junction. Hold E or RB beside the marked Relay to suppress it and keep it offline for two seconds. Alternatively, hold the interaction and fire at the node with Tab or X. Destroying it also counts. Take the first milestone perk.
 
-The original contract tape stays open for side jobs after the last core. The current playable route continues to the [Grid Daemon](grid-daemon.md) and its second milestone. Phoenix Steps stays locked. No win, medal, permanent upgrade or Gate 1 approval comes from this exercise.
+The original contract tape stays open for side jobs after the last core. The current playable route continues to the [Grid Daemon](grid-daemon.md) and its second milestone. Defeat the [Moderate](authority-court.md) to open [Extraction](extraction.md). This is an unranked exercise without permanent upgrades or Gate 1 approval.
 
 ## Side jobs
 

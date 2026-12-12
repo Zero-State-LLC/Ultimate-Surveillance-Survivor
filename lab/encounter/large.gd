@@ -159,6 +159,10 @@ func _result(state: Dictionary, pad: bool, settings: Dictionary, muted: bool):
 	var help := "Release movement before resuming."
 	var tint := GOLD
 	match state.terminal:
+		"extracted":
+			title = "Extracted"
+			help = state.extraction.active.capitalize()+"   •   Both bosses defeated"
+			tint = MINT
 		"clear":
 			title = "Signal delivered"
 			help = "Both Vendors defeated. You returned Hidden."
