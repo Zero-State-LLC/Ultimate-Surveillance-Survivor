@@ -14,6 +14,9 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,6 +34,11 @@ jobs:
           python -B -m unittest discover -s docs/research/wf05 -v
           python -B tests/corridor/test_capture.py -v
           python -B docs/research/wf04/check.py
+      - name: Check public repository and live GitHub dependencies on the integration branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/integration/ultimate'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B scripts/resume.py --check-only
 
   godot:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'

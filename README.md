@@ -1,8 +1,10 @@
 # Ultimate Surveillance Survivor
 
-**Specification baseline:** 0.1.0 | **Status:** implementation candidate, no runtime or benchmark certified | **Repository target:** `Zero-State-LLC/Ultimate-Surveillance-Survivor` (private)
+**Specification baseline:** 0.1.0 | **Status:** implementation candidate, no runtime or benchmark certified | **Source:** [Public development repository](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor)
 
 Ultimate is a standalone evolution of Surveillance Survivor: Signal & Noise. Retain the deterministic daily-run identity and surveillance-as-threat thesis; rebuild presentation in real-time 3D and deepen every gameplay system. The goal is an exceptional, legible, replayable survival-action game, not a city simulator with incidental combat.
+
+The repository became public on 12 December 2026. Keep historical source checkouts, comparison packs, unapproved art and private logs outside this repository. Playtesting and release approval remain separate.
 
 ## Start here
 

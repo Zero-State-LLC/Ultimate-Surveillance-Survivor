@@ -5,7 +5,8 @@ import runpy
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-check_graph = runpy.run_path(str(ROOT / "scripts/resume.py"))["check_graph"]
+launcher = runpy.run_path(str(ROOT / "scripts/resume.py"))
+check_graph = launcher["check_graph"]
 
 
 class ResumeQueue(unittest.TestCase):
@@ -35,6 +36,24 @@ class ResumeQueue(unittest.TestCase):
 
     def read(self):
         return check_graph(self.plan, list(self.issues.values()), self.relationships.__getitem__)
+
+    def test_live_identity_is_public_and_separate_from_seed(self):
+        meta = dict(full_name="Zero-State-LLC/Ultimate-Surveillance-Survivor", id=1494283324,
+                    visibility="public", private=False, default_branch="main")
+        self.assertEqual(self.plan["visibility"], "private")
+        validate = launcher["verify_repository"]
+        validate(meta)
+        for change in [dict(full_name="other/project"), dict(id=2), dict(visibility="private"),
+                       dict(private=True), dict(default_branch="other")]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate(meta | change)
+
+    def test_new_public_issue_with_a_matching_title_is_outside_the_seed(self):
+        self.issues["unrelated"] = dict(self.issues["U-04"], number=37, id=8007, state="closed")
+        self.assertIn("U-04", self.read()["ready"])
+        self.issues.pop("U-04")
+        with self.assertRaisesRegex(ValueError, "U-04"):
+            self.read()
 
     def test_graph_ready_is_not_player_acceptance(self):
         self.assertEqual(self.read(), dict(children=32, edges=69,
