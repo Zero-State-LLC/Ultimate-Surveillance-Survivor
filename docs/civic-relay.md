@@ -29,6 +29,14 @@ Launch `Windows/CivicRelay.exe` on Windows x64 or `Linux/CivicRelay.x86_64` on a
 
 ## Evidence and limits
 
+### Reproducible exports
+
+The first clean Windows and Ubuntu exports agreed on the five splits, but their PCK hashes differed. The [file inventory](../tests/relay/contents.gd) narrowed the difference to the compiled scene. Godot had assigned an ID to the root node during export. [The scene](../lab/relay/main.tscn) now stores the original Windows node ID, 91300421. Two fresh exports reproduced the original pack byte for byte.
+
+The [Ubuntu workflow](../.github/workflows/validate-plan.yml) compares the targets to each other and checks both against the Windows receipt. It also compares the engine version, build driver, input hashes and test results. After changing the course, rebuild on Windows, review the new `relay.json` and update the [receipt](evidence/relay/windows.json) with the corresponding evidence. Platform executables use different native templates.
+
+### Gameplay checks
+
 The [Windows receipt](evidence/relay/windows.json) binds the project, presenter and gameplay scripts to SHA-256. Source, Windows pack and Linux pack each passed the [streaming tests](../tests/districts/stream_test.gd), [route](../tests/relay/test_route.gd) and [control tests](../tests/relay/test_controls.gd). An initial immediate-exit test exposed retained audio players. Shutdown now drains pending mix commands before releasing playback. Six consecutive control checks passed after the change.
 
 The archived course uses seed `20261212`. The scripted runner takes 3,359 simulation ticks with checkpoint splits at 54, 907, 1,725, 2,541 and 3,359. The [frame ledger](evidence/relay/frames.json) covers nine 1080p views from a separate Windows executable run. Its state digest matched the headless checks. This confirms a reproducible scripted route. It cannot establish real player experience, sustained timing, mix quality or [Gate 1](../specs/acceptance.md). The district lab remains isolated from shipping content.

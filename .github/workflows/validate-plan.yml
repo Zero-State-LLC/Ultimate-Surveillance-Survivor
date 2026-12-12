@@ -80,7 +80,7 @@ jobs:
           grep -F "Completed load for: 'res://main.tscn'" "$RUNNER_TEMP/platforms/linux-engine.log"
       - name: Build and run the isolated Civic Relay course without any legacy pack
         run: python -B scripts/verify_relay.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/relay"
-      - name: Record pack member and decoded token hashes for cross-host comparison
+      - name: Verify both relay packs against the Windows build and record member hashes
         shell: bash
         run: |
           base="$RUNNER_TEMP/relay"
@@ -89,3 +89,19 @@ jobs:
           "$base/engine/Godot_v4.7.2-stable_linux.x86_64" --headless --main-pack "$pack" \
             --script "$PWD/tests/relay/contents.gd" -- "$pack" 2>&1 | tee "$base/inventory.log"
           grep -q '^RELAY-INVENTORY ' "$base/inventory.log"
+          python - "$base/relay.json" "$pack" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          windows = json.loads(Path("docs/evidence/relay/windows.json").read_bytes())
+          linux = json.loads(Path(sys.argv[1]).read_bytes())
+          if (windows["host"], linux["host"]) != ("windows", "linux"):
+              raise SystemExit("Expected independent Windows and Linux builds")
+          for key in ("godot", "driver", "sources", "tests"):
+              if windows[key] != linux[key]:
+                  raise SystemExit(f"Relay {key} differs from the Windows receipt")
+          actual = hashlib.sha256(Path(sys.argv[2]).read_bytes()).hexdigest()
+          for report in (windows, linux):
+              if report["windows"] != actual or report["linux"] != actual:
+                  raise SystemExit("Relay pack differs across builds. Compare the member hashes above.")
+          print("PASS relay cross-host pack", actual)
+          PY
