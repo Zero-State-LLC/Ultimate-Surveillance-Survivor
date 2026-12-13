@@ -50,6 +50,23 @@ func _draw():
 			draw_rect(Rect2(1280,440,2,399),Palette.INK)
 
 
+func mouse_action(event: InputEventMouseButton, index: int, count: int) -> Dictionary:
+	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		return {"key":KEY_UP,"index":index}
+	if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		return {"key":KEY_DOWN,"index":index}
+	if event.button_index != MOUSE_BUTTON_LEFT:
+		return {"key":KEY_NONE,"index":index}
+	if Rect2(1420,942,436,96).has_point(event.position):
+		return {"key":KEY_ESCAPE,"index":index}
+	if summary and Rect2(700,942,660,96).has_point(event.position):
+		return {"key":KEY_C,"index":index}
+	if _active >= 0:
+		for row in mini(5,count):
+			if Rect2(64,188+row*144,596,128).has_point(event.position):
+				return {"key":KEY_NONE,"index":index-_active+row}
+	return {"key":KEY_NONE,"index":index}
+
 func present(receipts: Array, index: int, pad: bool, large: bool) -> void:
 	_used = 0
 	_large = large

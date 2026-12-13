@@ -10,6 +10,35 @@ Keep #24 open until genuine evidence is recorded. #26 now has playable
 [operations](docs/operations.md) inside the isolated encounter. Verify the
 current PR job and mode receipts. Local bests require verified playback. The remaining device and human gates stay open.
 
+## Current playtest
+
+Start the private encounter from its executable. The title now offers
+Settings. Exercise mouse selection at both sizes, save and reopen, and
+check hazard-specific retry advice. The existing game shell remains
+separate. The playable study uses Godot 4.7.2 on Linux x86_64.
+Matching Windows and Linux packs have SHA-256
+`3e20c291b667bae012747f00d4be6d70e5d96220cd4654c5f87ca67b10911005`.
+Two private ZIP exports produced
+`8b0ab198b86673b202c3afdf2b39bc982acb1a871be623208f88d3ca44211ee6`.
+Local import and export reported a sandbox-denied editor TCP listener.
+Native Linux headless startup and Unicode extraction with Linux Godot
+passed. Windows execution, a physical controller and release rights are open.
+
+A sustained Linux test exposed HUD polygon errors on return routes.
+The current pack clips enemy panels outside the viewport. Verify with
+`python3 -B tests/load/soak.py Linux.pck --window` and run again with
+a fresh JSON output path in place of `--window` for a full soak.
+The 600-frame Service Gate check passed on source and this Linux pack.
+
+Keep the original #30 grid independent of the
+[alternate Blackout route](tests/balance/alternate.md).
+Use `python3 -B scripts/balance_report.py grid.jsonl` after all 7,200
+attempts have finished. Only use `--seeds N` on a copy of the first
+72 × N complete rows. The report rejects mixed manifests and counts
+matching builds that achieved the route objective. The earlier grid uses
+the staged game from local dev/full-play at b9244c9. Do not append from
+a newer game to that file.
+
 ## Residential trace
 
 Read the [current study and evidence](docs/residential-trace.md) for closed #14 and #16 and the [network exercise](docs/residential-trace.md#network-practice) for closed #15. [Squad practice](docs/squad-practice.md) integrates #17 and #20 in the isolated build. Hosted Patrol 002 passed at 7da9a9c. Both #17 and #20 closed. [Workshop](docs/workshop.md) integrates all six #18 paths. #18 closed after source and desktop pack verification. [District Contracts](docs/district-contracts.md) integrates #19. #19 closed after integrated tests and independent review. [Grid Daemon](docs/grid-daemon.md) adds #21 and the second Standard milestone. #21 closed after the six integrated routes. [Authority Court](docs/authority-court.md) closed #22 after [desktop exports and native motion capture](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49039749679). The [three extraction routes](docs/extraction.md) closed #23 after [native verification](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49042566336). [Review preparation](docs/review-packet.md) separates anonymous cards from operator metadata. No person has certified Gate 1 in this checkpoint. [Seven live district windows](docs/u15-districts.md#seven-playable-windows) are isolated from the title pending Gate 1. [Cue review](docs/cue-review.md) records #25 controls, checks and native captures. Check the latest run of the active integration PR and live assignments before taking a lane. The original movement course, title and district review remain separate.

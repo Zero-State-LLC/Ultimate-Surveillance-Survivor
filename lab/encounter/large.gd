@@ -149,21 +149,31 @@ func _bindings(selection: Dictionary, pad: bool):
 		help = "Esc or Start    Cancel"
 	_line(926,154,help,42,MINT)
 
+func _picker_button(key: int, text: String, px: int, tint: Color, active := false):
+	var box := Info.picker_rect(key,true)
+	_line(box.position.y,box.size.y,text,px,tint,box.position.x,box.size.x,active)
+	if not active:
+		var label: Label = get_child(_used-1)
+		label.get_theme_stylebox("normal").bg_color = Info.LINE
+
 func _picker(selection: Dictionary, pad: bool):
 	var index: int = selection.kit
-	_line(0,164,Info.heading(selection,pad),48,MINT)
+	var seedable: bool = selection.get("mode") in ["quick","standard"]
+	_line(0,164,Info.heading(selection,pad),48,MINT,0,1400 if seedable else 1920)
+	if seedable:
+		_picker_button(KEY_G,("Y" if pad else "G")+"   New seed",44,MINT)
 	for i in 4:
-		_line(164,110,"Loom locked" if i==3 and selection.get("locked",false) else Info.NAMES[i],52,Color.WHITE,i*480,480,i == index)
+		var locked: bool = i==3 and selection.get("locked",false)
+		_picker_button(KEY_1+i,"Loom locked" if locked else Info.NAMES[i],52,BLUE if locked else Color.WHITE,i==index)
 	_line(274,180,Info.TRAITS[index],56)
 	_line(454,96,"Auto-fire    •    %d m range    •    %s" % [Info.RANGES[index],Info.BRIEF[index]],48,BLUE)
-	_line(550,170,Info.level_text(selection),68,GOLD)
-	var mode := Info.practice_mode(selection)
-	_line(720,140,("X" if pad else "Tab")+"   Mode     /     "+mode,48,MINT)
-	var foot := "LB   Title" if pad else "Home   Title"
-	if selection.get("locked",false):
-		foot += "   •   Win Standard to unlock Arc Loom"
-	_line(860,80,foot,42,BLUE)
-	_line(940,140,"A   Start      BACK   Controls      B   Back" if pad else "← →   Kit     Enter   Start     K   Controls     Esc   Back",52)
+	_picker_button(KEY_DOWN,Info.level_text(selection),68,GOLD)
+	_picker_button(KEY_TAB,("X" if pad else "Tab")+"   Mode     /     "+Info.practice_mode(selection),48,MINT)
+	_picker_button(KEY_HOME,"LB   Title" if pad else "Home   Title",42,BLUE)
+	_line(860,80,"Win Standard to unlock Arc Loom" if selection.get("locked",false) else "",42,BLUE,480,1440)
+	var labels := Info.footer_text(pad)
+	for i in Info.FOOTER.size():
+		_picker_button(Info.FOOTER[i],labels[i],44,MINT,Info.FOOTER[i]==KEY_ENTER)
 
 func _offer(state: Dictionary, pad: bool, cursor: int):
 	var build: Dictionary = state.build
@@ -173,9 +183,10 @@ func _offer(state: Dictionary, pad: bool, cursor: int):
 	_line(130,74,"CHECKPOINT   %02d     /     TIME FROZEN" % state.checkpoint.clears,44,BLUE)
 	for i in build.options.size():
 		var id: String = build.options[i]
-		var y: int = 214 + i*244
+		var box := Info.offer_rect(i,true)
+		var y := int(box.position.y)
 		_line(y,86,Study.Choices.title(id),60,BLUE,0,1920,i == cursor)
-		_line(y+86,146,Study.Choices.description(id),46,Color.WHITE,0,1920,i == cursor,true)
+		_line(y+86,int(box.size.y)-86,Study.Choices.description(id),46,Color.WHITE,0,1920,i == cursor,true)
 	var hints := "D-PAD   Browse       A   Equip       B   Pause" if pad else "↑ ↓   Browse       Enter   Equip       Esc   Pause"
 	_line(946,134,hints,50,MINT)
 
@@ -213,7 +224,7 @@ func _result(state: Dictionary, pad: bool, settings: Dictionary, muted: bool):
 		_line(600,80,("Right" if pad else "H")+"   Quality    "+settings.quality,48)
 		_line(680,80,Info.mixer(settings.get("mix",[100,100,100]),pad),48,GOLD)
 	else:
-		_line(360,400,"Leave the attack zone before the timer expires." if state.terminal == "death" else "Time    %.2f s" % (state.tick/60.0),48,BLUE)
+		_line(360,400,Info.retry_hint(state.pulse.lastDamage.kind) if state.terminal == "death" else "Time    %.2f s" % (state.tick/60.0),48,BLUE)
 	_line(760,100,("R3" if pad else "P")+"   Loadout and run modes",44,BLUE)
 	if settings.get("record",""):
 		_line(860,100,settings.record,42,GOLD)

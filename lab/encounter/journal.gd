@@ -184,9 +184,11 @@ func status(pad: bool) -> String:
 	return message
 
 
-func save_controls(settings: Dictionary) -> bool:
+func save_preference(key: String, settings: Dictionary) -> bool:
+	if key not in ["settings","controls"]:
+		return false
 	var profile := _data if _data else _store.load()
 	if not profile:
 		return false
-	profile.preferences["controls"] = settings
+	profile.preferences[key] = settings
 	return _store.commit(profile)

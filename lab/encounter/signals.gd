@@ -1,11 +1,13 @@
 extends Control
 ## U06. Read-only captions and Q8 world marks for the network study.
 const Choices := preload("res://choices.gd")
+const Contact := preload("res://contact.gd")
 const Nodes := preload("res://nodes.gd")
 var bindings := preload("res://bindings.gd").new()
 var operation := ""
 var exit_cursor := 0
 var enlarged := false
+var contrast := false
 var controller := false
 var packet := ""
 var packet_expiry := 0
@@ -139,7 +141,10 @@ func captions() -> Dictionary:
 	var traffic := "Alerts in transit    %d" % pending.size()
 	if state.tick < packet_expiry:
 		traffic = packet
-	var feedback := "Camera loss raises Exposure"
+	var minimum: int = state.contact.get("recoveryFloor",0)
+	var feedback := "Exposure Floor %d" % minimum if minimum else "Suppression avoids spikes"
+	if selected and selected.kind=="camera" and selected.status!="destroyed":
+		feedback = "Break +%d   •   Floor %d" % [Contact.SPIKE,Contact.floor_after_loss(minimum)]
 	if state.tick < disruption_expiry:
 		feedback = disruption
 	var text := {"hints":hints,"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
@@ -297,6 +302,8 @@ func _ready():
 
 func _label(center: Vector2, value: String, px: int, tint: Color):
 	var width := bold.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	if contrast:
+		draw_string_outline(bold,center-Vector2(width/2,0),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,6,Color.BLACK)
 	draw_string(bold,center-Vector2(width/2,0),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
 
 func _in_view(at: Vector2) -> bool:

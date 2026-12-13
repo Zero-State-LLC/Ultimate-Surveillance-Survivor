@@ -53,6 +53,16 @@ func check() -> bool:
 	if not game.history.visible or not game.history.summary.contains("Abandoned"):
 		return false
 	input(KEY_ESCAPE)
+	if not game.home.visible or game.history.visible:
+		return false
+	input(KEY_ENTER)
+	if not game.history.visible:
+		return false
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = Vector2(1700,980)
+	game._input(click)
 	return game.home.visible and not game.history.visible
 
 func _run():

@@ -25,6 +25,7 @@ const INK := Color("07131d")
 const ROSE := Color("ff627c")
 var reduced := false
 var enlarged := false
+var contrast := false
 var caption := ""
 var captions := true
 var exit_cursor := 0
@@ -150,10 +151,12 @@ func hit_labels(cam: Camera3D, tags := {}) -> Array:
 	return labels
 
 func _label(x: float, y: float, value: String, size_px: int, color := WHITE, weight := false, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0):
+	if contrast and color!=INK:
+		draw_string_outline(bold if weight else ThemeDB.fallback_font,Vector2(x,y),value,align,width,size_px,6,Color.BLACK)
 	draw_string(bold if weight else ThemeDB.fallback_font,Vector2(x,y),value,align,width,size_px,color)
 
 func _panel(x: float, y: float, w: float, h: float, col := SHADOW):
-	draw_colored_polygon(PackedVector2Array([Vector2(x,y),Vector2(x+w,y),Vector2(x+w,y+h-12),Vector2(x+w-12,y+h),Vector2(x,y+h)]),col)
+	draw_colored_polygon(PackedVector2Array([Vector2(x,y),Vector2(x+w,y),Vector2(x+w,y+h-12),Vector2(x+w-12,y+h),Vector2(x,y+h)]),Color.BLACK if contrast else col)
 
 func _meter(x: float, y: float, w: float, fraction: float, color: Color):
 	draw_rect(Rect2(x,y,w,8),LINE)
@@ -165,8 +168,8 @@ static func _point(fact: Dictionary) -> Vector3:
 func _outline(points: PackedVector2Array, tint: Color, width: float):
 	var path := points.duplicate()
 	path.append(points[0])
-	draw_polyline(path,INK,width+3,true)
-	draw_polyline(path,tint,width,true)
+	draw_polyline(path,Color.BLACK if contrast else INK,width+(10 if contrast else 3),true)
+	draw_polyline(path,tint,width+(3 if contrast else 0),true)
 
 # Fields tile the surface with non-overlapping Q8 rectangles. On each grid
 # line, sorted endpoints alternate between exposed boundary and shared edge.
@@ -210,10 +213,10 @@ func _fields(cam: Camera3D):
 			var polygon := field_polygon(cam,rect,sensor.y)
 			draw_colored_polygon(polygon,Color(tint,0.21))
 		var rim := field_perimeter(cam,sensor.field,sensor.y,sensor.contact)
-		draw_multiline(rim.edges,INK,7,true)
-		draw_multiline(rim.edges,tint,4 if sensor.contact else 1,true)
+		draw_multiline(rim.edges,Color.BLACK if contrast else INK,12 if contrast else 7,true)
+		draw_multiline(rim.edges,tint,(4 if sensor.contact else 1)+(2 if contrast else 0),true)
 		if not rim.dashes.is_empty():
-			draw_multiline(rim.dashes,tint,4,true)
+			draw_multiline(rim.dashes,tint,8 if contrast else 4,true)
 		var pos := cam.unproject_position(_point(sensor))
 		draw_circle(pos,21,INK)
 		draw_circle(pos,15,tint,false,3,true)
@@ -239,7 +242,12 @@ static func standard_node_center(at: Vector2, locked: bool) -> Vector2:
 	return center
 
 static func _standard_enemy(cam: Camera3D, enemy: Dictionary) -> Vector2:
-	var pos := cam.unproject_position(_point(enemy)+Vector3.UP*(3.9 if enemy.get("kind")=="algorithmicModerate" else 2.3))
+	var head := _point(enemy)+Vector3.UP*(3.9 if enemy.get("kind")=="algorithmicModerate" else 2.3)
+	# An actor can straddle the near plane on the return down a ramp.
+	# Project the visible base instead of mirroring a label behind the eye.
+	if cam.is_position_behind(head):
+		return cam.unproject_position(_point(enemy))-Vector2(0,90)
+	var pos := cam.unproject_position(head)
 	if pos.y > 951 and pos.y < 1110 and enemy.get("kind") not in ["interceptorDrone","victorianVendor"]:
 		pos.y = 951
 	return pos
@@ -644,7 +652,11 @@ func _combat(cam: Camera3D):
 			_label(anchor.x-188,anchor.y-3,label,32,tint,true,HORIZONTAL_ALIGNMENT_CENTER,376)
 			_meter(anchor.x-111,anchor.y+6,222,float(enemy.hp)/enemy.maxHp,tint)
 			continue
-		var pos: Vector2 = tags[enemy.id].position+Vector2(81,42)
+		var plate: Rect2 = tags[enemy.id]
+		# Very distant panels lose their corner precision during triangulation.
+		if not plate.is_finite() or not plate.intersects(Rect2(Vector2.ZERO,size)):
+			continue
+		var pos: Vector2 = plate.position+Vector2(81,42)
 		if enemy.kind in ["victorianVendor","interceptorDrone","sutroSignalWitch","algorithmicModerate"] and absf(pos.x-foot.x)>90:
 			var side := signf(pos.x-foot.x)
 			draw_line(foot+Vector2(42*side,-32),pos-Vector2(81*side,20),tint,2,true)
@@ -742,6 +754,11 @@ func _draw():
 	_label(1458,69,c.detection.to_upper(),24,ROSE if c.exposure >= Study.Contact.HUNTED else tint,true)
 	_label(1658,69,"EXPOSURE    %d" % c.exposure,19,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,200)
 	_meter(1458,86,400,c.exposure/1000.0,SUN)
+	if c.get("recoveryFloor",0):
+		var edge: float = 1458+400*c.recoveryFloor/1000.0
+		for i in range(1458,int(edge)-4,8):
+			draw_line(Vector2(i,94),Vector2(i+4,86),INK,3)
+		draw_rect(Rect2(edge-1,82,3,16),WHITE)
 	draw_rect(Rect2(1818,82,3,16),ROSE)
 	var active: String = ("CAM "+sensor.id) if sensor.contact else ("LOST "+sensor.id if sensor.confidence else "CLEAR")
 	_label(1458,129,active,19,tint,true)
@@ -791,6 +808,19 @@ static func lesson_bounds(cam: Camera3D, frame: Dictionary) -> Rect2:
 	var boxes: Array[Rect2] = [Rect2(576,274,768,84),Rect2(36,274,768,84),Rect2(1116,274,768,84)]
 	return _place(cam,frame,boxes,true) if cam else boxes.front()
 
+static func retry_hint(kind: String) -> String:
+	match kind:
+		"interceptorDrone": return "Move sideways as the Drone marks its line."
+		"sutroSignalWitch": return "Step across the line before the Witch fires."
+		"cableCarCorrelator": return "Clear the lane sideways and let the car pass."
+		"autonomousInformant": return "Slip behind the Informant to escape its arc."
+		"relayWarden": return "Leave the wide circle before the Warden strikes."
+		"victorianVendor": return "Keep moving out of the Vendor’s marked circle."
+		"fogAnalyticsCloud": return "Escape the Fog ring to avoid extra Exposure."
+		"improperSearchDaemon": return "Aim for the clear center or get outside the ring."
+		"algorithmicModerate": return "Sidestep the line or dodge out of the circle."
+	return "Leave the marked zone before impact."
+
 func _result():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("04152187"))
 	if stopped:
@@ -819,7 +849,7 @@ func _result():
 			title = "Courier down"
 			var hit: Dictionary = state.pulse.lastDamage
 			help = "%s %s dealt the final %d damage." % [TYPES[hit.kind],hit.sourceId,hit.amount]
-			detail = "Leave the red circle before the timer expires."
+			detail = retry_hint(hit.kind)
 			tint = ROSE
 		"lockdown":
 			title = "Lockdown"
@@ -839,14 +869,14 @@ func _result():
 	_label(560,623,("R3" if pad else "P")+"   Loadout and run modes",20,BLUE,true)
 	_label(560,656,("LB" if pad else "N") + ("   Start Residential trace" if state.has("nodes") else "   Start network practice"),21,BLUE,true)
 
-static func heading(setup: Dictionary, controller: bool) -> String:
+static func heading(setup: Dictionary, _controller: bool) -> String:
 	var scope := "LOCAL" if setup.get("eligible",false) else "UNRANKED"
 	match setup.get("mode",""):
 		"tutorial": return "FIELD TRAINING     /     GUIDED RUN     /     NO SAVE"
 		"daily":
 			return "DAILY     /     "+setup.date+" UTC     /     "+scope
 		"quick","standard":
-			return scope+"     /     SEED "+setup.seed+"     /     "+("Y" if controller else "G")+"   New seed"
+			return scope+"     /     SEED "+setup.seed
 	return "SQUAD PRACTICE     /     NO SAVE OR UNLOCKS"
 
 static func level_text(setup: Dictionary) -> String:
@@ -866,26 +896,76 @@ static func practice_mode(setup: Dictionary) -> String:
 		return "Contracts   •   Core and timed side objectives"
 	return "Workshop   •   Earn upgrades" if setup.workshop else "Patrol   •   Fixed kit"
 
+# Shared design-space rectangles for painting and pointer input. The viewport
+# already maps window pixels into the 1920 x 1080 canvas.
+const FOOTER := [KEY_RIGHT, KEY_ENTER, KEY_K, KEY_ESCAPE]
+
+static func picker_rect(key: int, big: bool) -> Rect2:
+	if key >= KEY_1 and key <= KEY_4:
+		var i := key-KEY_1
+		return Rect2(i*480,164,480,110) if big else Rect2(464+i*250,359,240,64)
+	if key in FOOTER:
+		var i := FOOTER.find(key)
+		return Rect2(i*480+4,950,472,120) if big else Rect2(464+i*250,767,240,60)
+	match key:
+		KEY_G:
+			return Rect2(1400,16,500,132) if big else Rect2(1204,262,250,62)
+		KEY_DOWN:
+			return Rect2(0,550,1920,170) if big else Rect2(464,596,490,72)
+		KEY_TAB:
+			return Rect2(0,720,1920,140) if big else Rect2(464,672,990,46)
+		KEY_HOME:
+			return Rect2(0,860,480,80) if big else Rect2(464,721,200,42)
+	return Rect2()
+
+static func picker_key(setup: Dictionary, point: Vector2, big: bool) -> int:
+	var mode: String = setup.get("mode","")
+	for key in [KEY_ENTER,KEY_K,KEY_ESCAPE,KEY_HOME,KEY_TAB]:
+		if picker_rect(key,big).has_point(point):
+			return key
+	if mode == "tutorial":
+		return -1
+	if mode in ["quick","standard"] and picker_rect(KEY_G,big).has_point(point):
+		return KEY_G
+	if mode != "daily" and picker_rect(KEY_DOWN,big).has_point(point):
+		return KEY_DOWN
+	for i in (3 if setup.get("locked",false) else 4):
+		if picker_rect(KEY_1+i,big).has_point(point):
+			return KEY_1+i
+	return KEY_RIGHT if picker_rect(KEY_RIGHT,big).has_point(point) else -1
+
+static func footer_text(controller: bool) -> Array:
+	if controller:
+		return ["D-pad   Kit","A   Start","BACK   Controls","B   Back"]
+	return ["← →   Kit","Enter   Start","K   Controls","Esc   Back"]
+
+func _picker_button(key: int, text: String, px: int, tint: Color, active := false):
+	var box := picker_rect(key,false)
+	draw_rect(box,MINT if active else LINE)
+	var font_y := (bold.get_ascent(px)-bold.get_descent(px))*0.5
+	_label(box.position.x,box.get_center().y+font_y,text,px,INK if active else tint,true,HORIZONTAL_ALIGNMENT_CENTER,box.size.x)
+
 func _picker():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("041521be"))
 	_panel(400,225,1120,630)
 	draw_rect(Rect2(400,225,1120,6),MINT)
 	_label(464,305,heading(selection,pad),24,MINT,true)
+	if selection.get("mode") in ["quick","standard"]:
+		_picker_button(KEY_G,("Y" if pad else "G")+"   New seed",24,MINT)
 	var index: int = selection.kit
 	for i in 4:
-		var x := 464+i*250
-		draw_rect(Rect2(x,359,240,64),MINT if index == i else LINE)
-		_label(x,400,"Loom locked" if i==3 and selection.get("locked",false) else NAMES[i],26,INK if index == i else WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,240)
+		var locked: bool = i==3 and selection.get("locked",false)
+		_picker_button(KEY_1+i,"Loom locked" if locked else NAMES[i],26,BLUE if locked else WHITE,index==i)
 	_label(464,499,TRAITS[index],28,WHITE,true)
 	_label(464,550,"Auto-fire    •    %d m range    •    %s" % [RANGES[index],BRIEF[index]],24,BLUE)
-	_label(464,648,level_text(selection),34,SUN,true)
-	var preset := practice_mode(selection)
-	_label(464,705,("X" if pad else "TAB")+"   Mode     /     "+preset,24,MINT,true)
-	var foot := "LB   Title" if pad else "Home   Title"
+	_picker_button(KEY_DOWN,level_text(selection),32,SUN)
+	_picker_button(KEY_TAB,("X" if pad else "TAB")+"   Mode     /     "+practice_mode(selection),24,MINT)
+	_picker_button(KEY_HOME,"LB   Title" if pad else "Home   Title",22,BLUE)
 	if selection.get("locked",false):
-		foot += "      •      Extract on Standard to unlock Arc Loom"
-	_label(464,748,foot,22,BLUE,true)
-	_label(464,805,"D-PAD   Select       A   Start       BACK   Controls       B   Back" if pad else "← →   Loadout       ENTER   Start       K   Controls       ESC   Back",26,MINT,true)
+		_label(700,749,"Extract on Standard to unlock Arc Loom",22,BLUE,true)
+	var labels := footer_text(pad)
+	for i in FOOTER.size():
+		_picker_button(FOOTER[i],labels[i],24,MINT,FOOTER[i]==KEY_ENTER)
 
 func _danger(cam: Camera3D, f: Dictionary):
 	var shape: String = f.get("shape","disk")
@@ -918,6 +998,9 @@ func _danger(cam: Camera3D, f: Dictionary):
 	draw_colored_polygon(points,Color(ROSE,0.26))
 	_outline(points,ROSE,4)
 
+static func offer_rect(row: int, big: bool) -> Rect2:
+	return Rect2(0,214+row*244,1920,232) if big else Rect2(302,346+row*143,1316,132)
+
 func _offer():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("041521bd"))
 	_panel(245,178,1430,720)
@@ -928,9 +1011,10 @@ func _offer():
 	_label(301,309,"CHECKPOINT   %02d     /     TIME FROZEN" % state.checkpoint.clears,22,BLUE,true)
 	for i in build.options.size():
 		var id: String = build.options[i]
-		var y: int = 346+i*143
+		var box := offer_rect(i,false)
+		var y := box.position.y
 		var active: bool = i == cursor
-		draw_rect(Rect2(302,y,1316,132),MINT if active else LINE)
+		draw_rect(box,MINT if active else LINE)
 		var tint := INK if active else WHITE
 		_label(330,y+46,Study.Choices.title(id),30,tint,true)
 		draw_multiline_string(ThemeDB.fallback_font,Vector2(330,y+83),Study.Choices.description(id),

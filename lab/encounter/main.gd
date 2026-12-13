@@ -12,6 +12,12 @@ var utc := Callable(Calendar,"today")
 var operation := ""
 const Archive := preload("res://archive.gd")
 const Awards := preload("res://awards.gd")
+const Options := preload("res://options.gd")
+var options := Options.new()
+var show_ghost := true
+var rumble := false
+var pad_id := -1
+var unsaved := false
 var home := preload("res://home.gd").new()
 var history := preload("res://history.gd").new()
 var history_row := 0
@@ -62,6 +68,7 @@ var contracts := false
 var decision := ""
 var cursor := 0
 var confirm := false
+var pointer_confirm := false
 var kit := 0
 var difficulty := 1
 var choosing := false
@@ -89,12 +96,9 @@ func _ready():
 	workshop = not contracts and args.has("--workshop") and not shooting
 	patrol = (contracts or workshop or args.has("--patrol")) and not shooting
 	network = patrol or args.has("--network")
-	if args.has("--high"):
-		quality = "high"
-	if not shooting:
-		var prefs: Variant = preload("res://archive.gd").new().load().get("preferences",{}).get("controls")
-		if prefs is Dictionary:
-			controls.restore(prefs)
+	var preferences: Dictionary = {} if shooting else Archive.new().load().get("preferences",{})
+	if preferences.get("controls") is Dictionary:
+		controls.restore(preferences.controls)
 	info.controls = controls
 	signals.bindings = controls
 	large.controls = controls
@@ -103,8 +107,11 @@ func _ready():
 	add_child(cues)
 	add_child(score)
 	add_child(impact)
-	enlarged = args.has("--large")
-	reduced = args.has("--reduced")
+	_apply_settings(Options.checked(preferences.get("settings")))
+	enlarged = enlarged or args.has("--large")
+	reduced = reduced or args.has("--reduced")
+	if args.has("--high"):
+		quality = "high"
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	ui.add_child(info)
@@ -112,6 +119,7 @@ func _ready():
 	ui.add_child(large)
 	ui.add_child(home)
 	ui.add_child(history)
+	ui.add_child(options)
 	large.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	large.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	signals.hide()
@@ -234,7 +242,7 @@ func reset(prefix = null) -> bool:
 func _show_state() -> Dictionary:
 	city._actor.presentation(course.state,reduced)
 	var p: Dictionary = course.state.player
-	ghost.present(journal.positions,course.clock(),Vector3(p.x,p.y,p.z)/256.0,reduced)
+	ghost.present(journal.positions if show_ghost else PackedVector3Array(),course.clock(),Vector3(p.x,p.y,p.z)/256.0,reduced)
 	info.lesson = lessons.hint(course.state,gamepad) if lessons else ""
 	info.record = journal.status(gamepad) if operation and not rehearsal else ""
 	if operation and not lessons and course.complete() and journal.last and not gamepad and not rehearsal:
@@ -302,7 +310,7 @@ func _show_state() -> Dictionary:
 		text.merge({"lesson":info.lesson,"record":info.record,"run_label":info.run_label,"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
 		large.present(course.state,gate.paused,gamepad,info.selection,cursor,info.caption,text,cues.muted)
 
-	if home.visible or history.visible:
+	if home.visible or history.visible or options.visible:
 		_title_view()
 	return report
 
@@ -315,7 +323,28 @@ func _title_view():
 	city._camera.position = at+Vector3(4.6,3.9,7)
 	city._camera.look_at(at+Vector3(-3.1,1.4,1.7))
 
+func _settings() -> Dictionary:
+	return {"enlarged":enlarged,"reduced":reduced,"captions":captions,"quality":quality,
+		"mix":mix.duplicate(),"contrast":info.contrast,"rumble":rumble,"ghost":show_ghost}
+
+func _apply_settings(values: Dictionary):
+	enlarged = values.enlarged
+	reduced = values.reduced
+	captions = values.captions
+	quality = values.quality
+	mix = values.mix.duplicate()
+	info.contrast = values.contrast
+	signals.contrast = values.contrast
+	rumble = values.rumble
+	show_ghost = values.ghost
+	_apply_mix()
+
+func _apply_mix():
+	cues.set_gains(mix[0]/100.0,mix[1]/100.0,mix[1]/100.0)
+	score.set_level(linear_to_db(maxf(0.00001,mix[0]*mix[2]/10000.0)))
+
 func _title():
+	options.hide()
 	history.hide()
 	home.hide()
 	operation = ""
@@ -336,14 +365,31 @@ func _title():
 
 func _front_input(event: InputEvent):
 	gamepad = event is InputEventJoypadButton
+	if options.visible:
+		match options.event_action(event):
+			"changed":
+				_apply_settings(options.values)
+				unsaved = false
+			"save":
+				if not unsaved and not journal.save_preference("settings",_settings()):
+					options.set_error("Session only. Back again to exit.")
+					unsaved = true
+					return
+				options.hide()
+				home.show()
+		return
 	if history.visible:
 		var key: int = event.keycode if event is InputEventKey else -1
 		var button: int = event.button_index if gamepad else -1
+		var receipts: Array = home.profile.get("receipts",[])
+		if event is InputEventMouseButton:
+			var action := history.mouse_action(event,history_row,receipts.size())
+			key = action.key
+			history_row = action.index
 		if key==KEY_ESCAPE or button==JOY_BUTTON_B:
 			history.hide()
 			home.show()
 			return
-		var receipts: Array = home.profile.get("receipts",[])
 		if key==KEY_UP or button==JOY_BUTTON_DPAD_UP:
 			history_row = maxi(0,history_row-1)
 		elif key==KEY_DOWN or button==JOY_BUTTON_DPAD_DOWN:
@@ -359,7 +405,10 @@ func _front_input(event: InputEvent):
 		close_lab()
 		return
 	home.hide()
-	if action=="history":
+	if action=="settings":
+		unsaved = false
+		options.open(_settings(),gamepad)
+	elif action=="history":
 		history_row = 0
 		history.present(home.profile.get("receipts",[]),0,gamepad,enlarged)
 	else:
@@ -391,6 +440,8 @@ func _notification(what):
 		info.selection = {}
 		decision = ""
 		focused = false
+		if rumble and pad_id in Input.get_connected_joypads():
+			Input.stop_joy_vibration(pad_id)
 		gate.pause()
 		score.present(course.state,[],cues.muted,true)
 		dash = false
@@ -477,7 +528,7 @@ func _edit_bindings(event, key: int, button: int):
 		else:
 			_selection.notice = "Reserved. Try another input."
 	elif key==KEY_ESCAPE or button==JOY_BUTTON_B:
-		if journal.save_controls(controls.preferences()):
+		if journal.save_preference("controls",controls.preferences()):
 			_selection.erase("row")
 		else:
 			_selection.notice = "Session only. Press Back again to leave."
@@ -498,9 +549,26 @@ func _edit_bindings(event, key: int, button: int):
 func _menu(event) -> bool:
 	var key: int = event.keycode if event is InputEventKey else -1
 	var button: int = event.button_index if event is InputEventJoypadButton else -1
+	if event is InputEventMouseButton and choosing and not _selection.has("row"):
+		if event.button_index != MOUSE_BUTTON_LEFT:
+			return true
+		key = Info.picker_key(_selection,event.position,enlarged)
+		if KEY_1 <= key and key <= KEY_4:
+			_selection.kit = key-KEY_1
+			gamepad = false
+			return true
 	if _offered() and not gate.paused:
 		var count: int = course.state.build.options.size()
 		gamepad = event is InputEventJoypadButton
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_LEFT and not confirm:
+				for i in count:
+					if Info.offer_rect(i,enlarged).has_point(event.position):
+						cursor = i
+						confirm = true
+						pointer_confirm = true
+						break
+			return true
 		if key == KEY_ESCAPE or button == JOY_BUTTON_B or button == JOY_BUTTON_START:
 			gate.pause()
 			confirm = false
@@ -569,8 +637,7 @@ func _access(event) -> bool:
 		channel = [JOY_BUTTON_X,JOY_BUTTON_A,JOY_BUTTON_RIGHT_SHOULDER].find(button)
 	if channel >= 0:
 		mix[channel] = (mix[channel]+100)%125
-		cues.set_gains(mix[0]/100.0,mix[1]/100.0,mix[1]/100.0)
-		score.set_level(linear_to_db(maxf(0.00001,mix[0]*mix[2]/10000.0)))
+		_apply_mix()
 	elif key == KEY_T or button == JOY_BUTTON_DPAD_UP:
 		enlarged = not enlarged
 	elif key == KEY_F or button == JOY_BUTTON_DPAD_DOWN:
@@ -592,7 +659,9 @@ func _input(event):
 		return
 	if not event.is_pressed() or event.is_echo():
 		return
-	if home.visible or history.visible:
+	if event is InputEventJoypadButton:
+		pad_id = event.device
+	if home.visible or history.visible or options.visible:
 		_front_input(event)
 		return
 	if not choosing and (gate.paused or course.complete()) and event is InputEventKey and event.keycode==KEY_HOME:
@@ -658,6 +727,7 @@ func _axes() -> Vector2i:
 	for id in Input.get_connected_joypads():
 		axes = controls.axes(id,confirm)
 		if axes!=Vector2i.ZERO:
+			pad_id = id
 			gamepad = true
 			return axes
 	return Vector2i.ZERO
@@ -672,7 +742,7 @@ func _held(action: String) -> bool:
 
 
 func _physics_process(_delta):
-	if shooting or not focused or home.visible or history.visible:
+	if shooting or not focused or home.visible or history.visible or options.visible:
 		return
 	if launching:
 		launching = false
@@ -710,7 +780,10 @@ func _physics_process(_delta):
 	# Pause admission needs held levels. Gameplay consumes the non-echo press
 	# events directly so taps on adjacent ticks each produce a single command.
 	var held_dash := dash or _held("dodge") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	var held_cycle := cycle or _held("target") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	# Only a fresh, targeted card press may stand in for confirm. A held
+	# targeting click must still block both pre- and post-choice admission.
+	var held_cycle := cycle or _held("target") or (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not (confirm and pointer_confirm))
+	pointer_confirm = false
 	var interact := network and _held("interact")
 	var choice = null
 	if (workshop or contracts) and not gate.paused and not confirm and Input.is_key_pressed(KEY_ENTER):
@@ -732,6 +805,15 @@ func _physics_process(_delta):
 	dash = false
 	_show_state()
 
+func _feedback(before: Dictionary, after: Dictionary, devices: Array) -> Vector3:
+	if not rumble or not gamepad or shooting or pad_id not in devices:
+		return Vector3.ZERO
+	if after.pulse.hp < before.pulse.hp:
+		return Vector3(0.24,0.46,0.12)
+	if after.player.dodgeTicks and not before.player.dodgeTicks:
+		return Vector3(0.28,0.0,0.06)
+	return Vector3.ZERO
+
 func _advance(command: Dictionary):
 	var before := course.state
 	if not course.move(command,decision):
@@ -739,6 +821,10 @@ func _advance(command: Dictionary):
 	if lessons:
 		lessons.observe(course.state,course.events)
 	info.consume(course.events,before)
+	if rumble and gamepad:
+		var vibration := _feedback(before,course.state,Input.get_connected_joypads())
+		if vibration.z > 0:
+			Input.start_joy_vibration(pad_id,vibration.x,vibration.y,vibration.z)
 	for event in course.events:
 		match event.eventType:
 			"choiceOffered":
@@ -970,6 +1056,9 @@ func _cards(folder: String):
 		return
 	_title()
 	await _picture(folder,1740)
+	home.hide()
+	options.open(_settings(),true)
+	await _picture(folder,1741)
 	close_lab()
 
 func _exit_cards(folder: String) -> bool:

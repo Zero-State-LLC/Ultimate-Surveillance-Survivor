@@ -37,7 +37,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("home", "history", "awards", "ghost_review", "bindings", "lessons", "journal", "archive", "receipt", "tape", "playback", "ghost", "calendar", "large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
+    for script in ("options", "home", "history", "awards", "ghost_review", "bindings", "lessons", "journal", "archive", "receipt", "tape", "playback", "ghost", "calendar", "large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -56,6 +56,9 @@ def procedural_assets(sources):
         "runner": "articulated courier",
         "ghost": "translucent local replay courier",
         "main": "enemy silhouettes",
+        "home": "dusk title and mode navigation",
+        "options": "display, sound and feedback settings",
+        "history": "private run list and receipt details",
         "street_detail": "street props",
         "plaza": "Court mosaic and Grid paint",
         "evening": "dusk, twilight, moonlight and street lamps",
@@ -178,6 +181,10 @@ def exercise_encounter(build, pack, linux_pack):
             ("daemon-model", "tests/daemon/model.gd", "DAEMON_MODEL_OK"),
             ("daemon-run", "tests/daemon/run.gd", "PASS daemon "),
             ("crowd", "tests/load/stress.gd", "PASS load stress"),
+            ("title-options", "tests/access/title.gd", "PASS title options"),
+            ("pointer", "tests/access/pointer.gd", "PASS access pointer"),
+            ("return-window", "tests/load/soak_window.gd", "PASS return route"),
+            ("options", "tests/access/options.gd", "PASS access options"),
             ("home", "tests/modes/home.gd", "PASS home navigation"),
             ("archive-awards", "tests/archive/awards.gd", "PASS archive awards"),
             ("archive-history", "tests/archive/history.gd", "PASS archive history"),
@@ -235,8 +242,10 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
-            if task == "home":
+            if task in ("home", "title-options", "pointer"):
                 flags = ("--", "--home")
+            if task == "return-window":
+                flags = ("--", "--operations", "--high")
             if task == "tutorial":
                 flags = ("--", "--tutorial")
             if task == "selection":

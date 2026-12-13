@@ -1,13 +1,14 @@
 extends Control
 ## Home sits above a live view of Residential Wedge. No run advances here.
-const MODES := ["tutorial","quick","standard","daily","history","quit"]
-const OPTIONS := ["Field training","Quick","Standard","Daily","Run history","Quit"]
+const MODES := ["tutorial","quick","standard","daily","history","settings","quit"]
+const OPTIONS := ["Field training","Quick","Standard","Daily","Run history","Settings","Quit"]
 const DETAIL := [
 	"Learn to break contact and extract.",
 	"Three contracts. One shortcut. Both bosses.",
 	"Cross all seven districts to reach the water.",
 	"A shared route each UTC day. Fixed Normal.",
 	"Inspect private receipts on this device.",
+	"Text, contrast, feedback and audio.",
 	"Close the game."
 ]
 const INK := Color("06141f")
@@ -44,9 +45,9 @@ func event_action(event: InputEvent) -> String:
 	var accept := key==KEY_ENTER or button==JOY_BUTTON_A
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		var at: Vector2 = event.position
-		if not Rect2(92,369,726,492).has_point(at):
+		if not Rect2(92,351,726,518).has_point(at):
 			return ""
-		var row := floori((at.y-369)/82)
+		var row := floori((at.y-351)/74)
 		if row!=index:
 			confirm_quit = false
 		index = row
@@ -81,14 +82,14 @@ func _draw():
 	_text(86,208,"SURVEILLANCE",98,Color.WHITE,815)
 	_text(86,315,"SURVIVOR",109,Color.WHITE)
 	for i in OPTIONS.size():
-		var top := 369+82*i
+		var top := 351+74*i
 		var active := index==i
 		var selected := GOLD if confirm_quit else MINT
 		if active:
-			draw_rect(Rect2(92,top,726,74),selected)
+			draw_rect(Rect2(92,top,726,68),selected)
 			_text(729,top+53,"→",50,INK)
 		else:
-			draw_line(Vector2(92,top+74),Vector2(818,top+74),Color("244055"),2)
+			draw_line(Vector2(92,top+68),Vector2(818,top+68),Color("244055"),2)
 		_text(119,top+51,"%02d" % (i+1),34,INK if active else DIM)
 		_text(211,top+53,"Confirm quit" if active and confirm_quit else OPTIONS[i],44,INK if active else Color.WHITE)
 	_text(92,930,DETAIL[index],36,GOLD,740)

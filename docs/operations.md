@@ -1,7 +1,7 @@
 # Quick, Standard and Daily
 
 Open the packaged executable for the title screen, or use `-- --home` with
-the editor. Choose Field training, Quick, Standard, Daily or Run history.
+the editor. Choose Field training, Quick, Standard, Daily, Run history or Settings.
 Arrow keys, a D-pad or the mouse select a title entry. Use Enter or A to
 confirm. From setup, Home or LB returns to the title. Leaving a run this
 way after movement saves an abandonment receipt.
@@ -10,7 +10,10 @@ Start the isolated encounter executable with `-- --operations`. The picker opens
 on Quick. Enter or A begins the selected run. P or R3 reopens setup. Tab or X
 cycles through the three runs and the three practice presets. Left and right
 change kit. Up and down change difficulty outside Daily. Escape or B cancels.
-R or Y during play or after the outcome retries the same run.
+Click a kit or a setup control to change it. Upgrade cards accept a fresh
+click after releasing gameplay inputs. Remapping itself uses a key or pad.
+R or Y during play or after the outcome retries the same run. The defeat
+panel names the final hit and gives a movement tip for that hazard.
 
 Quick opens the shortcut from Residential Wedge to Civic Plaza. Complete the
 three core objectives, fight both bosses and reach Phoenix Steps. Quick has one
@@ -26,7 +29,8 @@ Daily through setup samples the date again. An explicit seed keeps Quick and Sta
 A verified Standard win unlocks Arc Loom. It remains available in practice
 from the start. Verified local wins can earn cosmetic awards. No stat
 advantages carry over. History stores private records newest first on
-screen. Up and down browse them. C or X copies only the share summary.
+screen. Browse with Up and Down, the wheel or by clicking a row. C, X or
+clicking Copy summary copies only the share summary.
 
 ## Reproduction
 
@@ -59,6 +63,22 @@ controls. Select a row, press Enter or A, then press the replacement key
 or button. An occupied input swaps the two actions. Escape or Start cancels
 capture. Delete or Y restores defaults. Escape or B saves and closes the
 panel. Menu recovery keys stay fixed.
+
+## Settings and Exposure
+
+Adjust text size, motion, captions, contrast, ghost visibility, gamepad
+rumble, graphics quality and three volume levels before entering a run.
+Use arrows or D-pad and Enter or A. Clicking a row cycles the value.
+Scroll over a volume row for 25-point changes. Escape, B or clicking
+Save and back writes the choices on this device. A failed save keeps
+the session usable and displays a warning. Pause shortcuts still work
+for temporary changes. Rumble defaults off. On a connected active pad,
+a damage pulse takes priority over a dodge pulse.
+
+When a Camera is selected, the HUD previews the 150-point Tamper Spike
+and the new minimum Exposure. Each destruction raises the minimum by 50,
+up to 500. The striped portion of the gauge identifies that minimum.
+Exposure caps at 1,000. Suppression avoids the destruction penalty.
 
 ## Private history and replays
 

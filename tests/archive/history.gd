@@ -64,6 +64,14 @@ func _test():
 	view.present(history,0,false,true)
 	check(view.summary == Receipt.share(history.back()), "newest first")
 	view.present(history,49,true,true)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = Vector2(100,200)
+	check(view.mouse_action(click,49,history.size()).index==45,"oldest page pointer")
+	click.position.y = 324
+	check(view.mouse_action(click,49,history.size()).index==49,"row gap")
+	click.position = Vector2(950,975)
+	check(view.mouse_action(click,49,history.size()).key==KEY_C,"copy action")
 	var older := screen(["Run 50 / 50","2026-01-01","X   Copy summary"],true)
 	check(view.summary == Receipt.share(history[1]) and "2026-12-13" not in older, "fifty run cap")
 	for pair in [["identity","loadout"],["upgrades","perks"],["contracts","history"],["contracts","cleared"],
