@@ -37,7 +37,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour"):
+    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -57,6 +57,7 @@ def procedural_assets(sources):
         "main": "enemy silhouettes",
         "street_detail": "street props",
         "plaza": "Court mosaic and Grid paint",
+        "evening": "dusk, twilight, moonlight and street lamps",
         "rain": "Service Seam drizzle and ripples",
         "quay": "Phoenix ferry landing",
         "transit": "crossing arms, rails, shuttle and platform",
@@ -149,6 +150,8 @@ def exercise_encounter(build, pack, linux_pack):
             ("tags", "tests/art/tags.gd", "PASS combat tags"),
             ("detour", "tests/art/detour.gd", "PASS detour "),
             ("eviction", "tests/art/eviction.gd", "PASS eviction "),
+            ("evening", "tests/art/evening.gd", "PASS evening"),
+            ("lamplight", "tests/art/lamplight.gd", "PASS street lighting"),
             ("rain", "tests/art/rain.gd", "PASS rain"),
             ("crossings", "tests/art/crossings.gd", "PASS crossings"),
             ("quay", "tests/art/quay.gd", "PASS quay"),

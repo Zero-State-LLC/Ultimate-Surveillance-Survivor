@@ -10,7 +10,7 @@ Under [delegated engineering authority](../specs/product.md), exercise the publi
 
 The [presenter](../lab/districts/city.gd) admits a complete [U‑03 recipe](u03-recipe.md) through `reset(recipe,generation)` after entering the tree. An invalid reset preserves the previous city. Call `present(snapshot, [], quality)` each rendered frame with player x, y, z in Q8, surface or link ID, unlocked gate tokens including open, and a tick. Use high or performance. The shell owns commands and movement. This lab has no combat event consumer. Do not connect it to a release scene. Its standalone runner uses fixed reference poses without HUD.
 
-Ground, ramp decks, gates and all 23 cover shapes remain resident. The courier follows the supplied anchor. A wall on the sightline collapses visually to a marked footprint and returns to height once clear. The camera follows from (7,25,14) metres at a 43° vertical field of view. District lighting changes at the nearest hub. This intentionally shows every look in a single study. A product run still needs a consistent atmosphere and transition review.
+Ground, ramp decks, gates and all 23 cover shapes remain resident. The courier follows the supplied anchor. A wall on the sightline collapses visually to a marked footprint and returns to height once clear. The camera follows from (7,25,14) metres at a 43° vertical field of view. The historical standalone study switches moods at the nearest hub for comparison. The playable encounter uses the shared evening clock below.
 
 [Residency](../lab/districts/residency.gd) prefetches cosmetic lots within 48 m of a 128 m cell, then retires them beyond 60 m. Up to two [workers](../lab/districts/frontage.gd) prepare transform and color buffers from detached copies. Each piece belongs to one cell by its center. Matching [tickets](../lab/districts/stream.gd) require the run, complete recipe digest, cell and request serial. Only the main thread installs MultiMeshes. Buildings beyond 96 m from the hub are culled, facade detail disappears at 60 m and Performance omits the closest trim layer. A stale request can finish but cannot install after eviction, reentry or reset.
 
@@ -109,3 +109,26 @@ without the district presenter. Sparse sampling cannot measure stalls.
 The [interruption test](../tests/art/interrupt.gd) closes the crossing capture at tick
 1140 during warmup. The verifier requires the specific probe marker and exit 20 on source
 and both packs. A successful capture still requires exit zero and the full receipt.
+
+
+## Dusk through night
+
+The [encounter lighting](../lab/encounter/evening.gd) follows committed play time
+across all seven districts. A low apricot sun fades through rose and violet. Street
+lighting and window emissions rise during twilight. Cool moonlight stays in place
+from tick 7200, two minutes at 60 Hz, through extraction. Short practice traces
+may finish before nightfall. Retries restore dusk. Pause and upgrade choices hold
+the light with the simulation. Reduced motion fixes the shadow angle while colors change. The clock has no effect on sensing, movement or AI.
+
+The presenter reuses one directional shadow map and five local lights. Four
+pools frame each intersection and a fifth illuminates the nearest crossing.
+Local lights fade before reassignment. The HUD and field geometry keep their
+original colors. The [clock test](../tests/art/evening.gd) checks replay seeks,
+both presets, the full district circuit, restart and unchanged state. The
+[street test](../tests/art/lamplight.gd) checks light reuse on a hub crossing.
+
+For native comparison run the [card procedure](review-packet.md). On the
+accepted Contracts route compare 1600 at tick 55 with stops 3600, 5400 and 7200,
+then 12031 during extraction. Check the field outlines, amber jacket, attack
+line, unlit corners, lamp handoffs and wet ground. Use the matching gameplay
+build for independent review. Keep the earlier daylight captures as a baseline.

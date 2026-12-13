@@ -168,6 +168,7 @@ func _show_state() -> Dictionary:
 	if transit:
 		transit.present(course.state,reduced)
 	var report := city.present(course.state,course.events,quality)
+	report.time_of_day = preload("res://evening.gd").present(city,course.state.tick,reduced)
 	var present := {}
 	for enemy in course.state.pulse.enemies:
 		present[enemy.id] = true

@@ -35,7 +35,7 @@ func record(game,folder: String) -> bool:
 		if tick < 550:
 			continue
 		var p: Dictionary = route.state.player
-		if scene.district!="Residential Wedge" or scene.atmosphere!="clear" or p.facingX!=127 or p.facingZ!=0:
+		if scene.district!="Residential Wedge" or scene.atmosphere!="clear" or scene.time_of_day!="dusk" or p.facingX!=127 or p.facingZ!=0:
 			return false
 		if scene.cutaways != int(tick>=558 and tick<591):
 			return false

@@ -26,6 +26,8 @@ func record(game,folder: String) -> bool:
 			return false
 		var tick: int = game.course.clock()
 		game._review_feedback(before)
+		if tick in [3600,5400,7200]:
+			await game._picture(folder,tick)
 		var i := tape.index(tick)
 		if i < 0:
 			continue
@@ -47,6 +49,7 @@ func record(game,folder: String) -> bool:
 				report.digest = game.course.kernel.digest()
 				report.caption = game.info.caption
 				report.card = 1600+i
+				report.time_of_day = scene.time_of_day
 				reports.append(report)
 				print("DISTRICT ",1600+i," ",card[2]," ",report.wall_us," ",report.frames.back())
 				if view.get_texture().get_image().save_png(folder.path_join("stop-%04d.png" % (1600+i))) != OK:

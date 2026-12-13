@@ -13,6 +13,8 @@ def check(reports):
                 or row["driver"] != "vulkan" or (row["width"], row["height"]) != (1920, 1080)
                 or not row["release"] or row["seed"] != "20261212"):
             raise ValueError("Wrong export or display settings")
+        if row["time_of_day"] != ("dusk" if i < 3 else "twilight" if i == 3 else "night"):
+            raise ValueError("Wrong time of day on district route")
         frames = row["frames"]
         if len(frames) != 12:
             raise ValueError("Incomplete window")
