@@ -75,7 +75,7 @@
       "id": "encounter.large",
       "kind": "visual",
       "recipe": "lab/encounter/large.gd",
-      "version": "sha256:60955850c112ed744c89af581a9813dd8d4de19dbd085fb9170318cfa7ca590e",
+      "version": "sha256:3c354740392571d6ff7d5ba20abcc151df8f00ad38118fc6a1083ee19cbae09e",
       "output": "enlarged HUD"
     },
     {
@@ -96,7 +96,7 @@
       "id": "encounter.options",
       "kind": "visual",
       "recipe": "lab/encounter/options.gd",
-      "version": "sha256:33379d286f65be7ade670595a1a5427695f32f2213b8bf9a8bcde6e9a16d2ecc",
+      "version": "sha256:7f1b717680e9101ea9a9f46a4c177026f49d4976923f505522121b00d2d4da94",
       "output": "display, sound and feedback settings"
     },
     {

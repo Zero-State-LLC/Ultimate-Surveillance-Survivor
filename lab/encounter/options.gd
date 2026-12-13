@@ -170,12 +170,26 @@ func _line(x: int, y: int, width: int, text: String, tint: Color, px: int = 28,
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 	line.add_theme_font_size_override("font_size",maxi(36,px) if values.enlarged else px)
 	line.add_theme_color_override("font_color",tint)
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if height > 90 else TextServer.AUTOWRAP_OFF
 	line.text = text
 	line.position = Vector2(x,y)
 	line.size = Vector2(width,height)
 	line.show()
 
+
+# Lay out complete rows before first draw, including cold-start controller entry.
+func _paragraph(y: int, text: String, tint: Color, px: int):
+	var font := get_theme_font("font","Label")
+	var actual := maxi(px,36) if values.enlarged else px
+	var row := ""
+	for word in text.split(" ",false):
+		var next := word if row.is_empty() else row+" "+word
+		if not row.is_empty() and font.get_string_size(next,HORIZONTAL_ALIGNMENT_LEFT,-1,actual).x>616:
+			_line(1200,y,616,row,tint,px,false,52)
+			y += 52
+			row = word
+		else:
+			row = next
+	_line(1200,y,616,row,tint,px,false,52)
 
 func _refresh() -> void:
 	_used = 0
@@ -188,10 +202,10 @@ func _refresh() -> void:
 		_line(756,y,332,_value(i),Palette.INK if active else Palette.BLUE,28,true)
 	_line(1200,216,616,"%02d   /   %02d" % [_row+1,COUNT],Palette.GOLD,24)
 	_line(1200,280,616,NAMES[_row],Palette.MINT,40)
-	_line(1200,392,616,HELP[_row],Color.WHITE,30,false,220)
+	_paragraph(392,HELP[_row],Color.WHITE,30)
 	if _error:
 		var message := _error if _error.length() <= 66 else "Could not save these settings."
-		_line(1200,690,616,message,Palette.ALERT,28,false,184)
+		_paragraph(690,message,Palette.ALERT,28)
 	else:
 		_line(1200,770,616,"Save to this device",DIM)
 	_line(64,972,498,"D-pad   Browse" if _pad else "↑ ↓   Browse",Palette.BLUE)

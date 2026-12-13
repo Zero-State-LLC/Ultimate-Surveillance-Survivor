@@ -14,6 +14,15 @@ PADS = ("phoenixSteps", "serviceGate", "transitExit")
 WARM_MS = 60_000
 SOAK_MS = 1_800_000
 INTERVAL_MS = 5000
+COLUMNS = ("ms", "run", "tick", "frames", "rss_pages", "static", "nodes", "objects", "max_us")
+
+
+def measurements(lines):
+    """Preserve numeric readings without publishing runtime logs."""
+    for line in lines:
+        if line.startswith("sample "):
+            row = json.loads(line[7:])
+            yield [int(row[key]) for key in COLUMNS]
 
 
 def summarize(lines, page_size):
@@ -48,7 +57,7 @@ def summarize(lines, page_size):
             if not samples or not 0 <= run["ms"] - samples[-1]["ms"] < INTERVAL_MS:
                 raise ValueError("missing samples at route completion")
             frames = run["frames"]
-            runs.append(run)
+            runs.append({key: run[key] for key in ("ms", "pad", "ticks", "frames", "digest", "events")})
     if len(runs) < len(PADS) or lines.count(f"PASS soak {len(runs)}") != 1:
         raise ValueError("incomplete soak")
     if runs[-1]["ms"] < WARM_MS + SOAK_MS:
@@ -86,6 +95,19 @@ def capture(godot, pack, window=False):
         return result.stdout.splitlines()
 
 
+def save(lines, pack_digest, output):
+    result = summarize(lines, os.sysconf("SC_PAGE_SIZE"))
+    result.update(pack_sha256=pack_digest, runtime="Linux headless, High, 60 fps cap",
+                  engine=lines[0].split(" - ")[0], page_bytes=os.sysconf("SC_PAGE_SIZE"),
+                  columns=COLUMNS)
+    with output.open("x") as stream:
+        stream.write(json.dumps(result, indent=2) + "\n")
+    with output.with_suffix(".samples.jsonl").open("x") as stream:
+        for row in measurements(lines):
+            stream.write(json.dumps(row, separators=(",", ":")) + "\n")
+    return result["clean"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pack", type=Path)
@@ -103,12 +125,7 @@ def main():
     lines = capture(args.godot, args.pack.resolve())
     if hashlib.sha256(args.pack.read_bytes()).hexdigest() != before:
         raise ValueError("pack changed during soak")
-    result = summarize(lines, os.sysconf("SC_PAGE_SIZE"))
-    result.update(pack_sha256=before, runtime="Linux headless, High, 60 fps cap",
-                  engine=lines[0].split(" - ")[0])
-    with args.output.open("x") as output:
-        output.write(json.dumps(result, indent=2) + "\n")
-    if not result["clean"]:
+    if not save(lines, before, args.output):
         raise SystemExit("FAIL soak, engine errors recorded in summary")
     print("PASS soak evidence")
 

@@ -10,6 +10,11 @@ const ALERT := Color("ff9da9")
 const BLUE := Color("9ae0ff")
 var controls := preload("res://bindings.gd").new()
 var _used := 0
+var _picker_open := false
+
+func _draw():
+	if _picker_open:
+		draw_rect(Rect2(Vector2.ZERO,size),INK)
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -41,6 +46,10 @@ func _line(y: int, h: int, value: String, px: int, tint := Color.WHITE, x := 0, 
 func present(state: Dictionary, paused: bool, pad: bool, selection: Dictionary, cursor: int,
 		caption: String, network_text: Dictionary, muted: bool):
 	_used = 0
+	var show_picker := not selection.is_empty() and not selection.has("row")
+	if show_picker != _picker_open:
+		_picker_open = show_picker
+		queue_redraw()
 	if selection.has("row"):
 		_bindings(selection,pad)
 	elif selection:

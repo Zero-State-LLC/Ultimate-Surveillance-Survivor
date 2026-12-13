@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from soak import summarize, validate_window
+from soak import measurements, summarize, validate_window
 
 
 def fixture():
@@ -45,6 +45,27 @@ class Soak(unittest.TestCase):
         self.assertFalse(result["clean"])
         self.assertEqual(result["engine_errors"], 1)
         self.assertEqual(result["polygon_errors"], 1)
+
+    def test_measurements_exclude_log_text(self):
+        lines = fixture()
+        lines.insert(1, "READY private diagnostic")
+        rows = list(measurements(lines))
+        self.assertEqual(rows[0], [0, 0, 0, 0, 32000, 10, 2, 10, 4567])
+        self.assertNotIn("private", json.dumps(rows))
+
+    def test_original_measurements_match_report(self):
+        folder = Path(__file__).parent
+        report = json.loads((folder / "soak-original.json").read_text())
+        raw = (folder / "soak-original.samples.jsonl").read_text().splitlines()
+        rows = [dict(zip(report["columns"], json.loads(line), strict=True)) for line in raw]
+        for index, row in enumerate(rows):
+            self.assertEqual(row["ms"] // report["interval_ms"], index)
+        live = [row for row in rows if row["ms"] >= report["warmup_ms"]]
+        self.assertEqual(len(live), report["samples"])
+        self.assertEqual(max(row["max_us"] for row in live), report["max_us"])
+        self.assertEqual(max(row["rss_pages"] for row in live) * report["page_bytes"], report["rss"]["peak"])
+        self.assertFalse(report["clean"])
+        self.assertEqual(report["polygon_errors"], 60)
 
     def test_reject_gap_and_truncation(self):
         rows = fixture()

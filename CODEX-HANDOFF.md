@@ -17,9 +17,9 @@ Settings. Exercise mouse selection at both sizes, save and reopen, and
 check hazard-specific retry advice. The existing game shell remains
 separate. The playable study uses Godot 4.7.2 on Linux x86_64.
 Matching Windows and Linux packs have SHA-256
-`3e20c291b667bae012747f00d4be6d70e5d96220cd4654c5f87ca67b10911005`.
+`794d4b9ff1f303bb6dca97864534db5a0cc7b0af21201f11dbbd079c11676499`.
 Two private ZIP exports produced
-`8b0ab198b86673b202c3afdf2b39bc982acb1a871be623208f88d3ca44211ee6`.
+`630ee0d0d6474def0196887ce137e13caed86b27337b6520e3c5c64102536109`.
 Local import and export reported a sandbox-denied editor TCP listener.
 Native Linux headless startup and Unicode extraction with Linux Godot
 passed. Windows execution, a physical controller and release rights are open.
@@ -28,7 +28,8 @@ A sustained Linux test exposed HUD polygon errors on return routes.
 The current pack clips enemy panels outside the viewport. Verify with
 `python3 -B tests/load/soak.py Linux.pck --window` and run again with
 a fresh JSON output path in place of `--window` for a full soak.
-The 600-frame Service Gate check passed on source and this Linux pack.
+See the [eight-run comparison](tests/load/soak.md) for the fixed pack at 59b2771.
+The follow-up changes only Settings help and the enlarged setup backdrop.
 
 Keep the original #30 grid independent of the
 [alternate Blackout route](tests/balance/alternate.md).

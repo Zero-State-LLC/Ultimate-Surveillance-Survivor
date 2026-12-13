@@ -68,6 +68,8 @@ func _test():
 		saved.enlarged = large
 		keyboard.open(saved,false)
 		var initial := screen(keyboard,large)
+		# A zero-width first layout previously hid this help in the exported build.
+		check(Options.HELP[0] in initial.replace("\n"," "), "initial description")
 		for word in ["Text size","Reduced motion","Captions","High contrast","Personal best","Gamepad rumble",
 				"Performance","Master","Effects","Music","Esc","Save"]:
 			check(word in initial,"missing "+word)
@@ -108,6 +110,10 @@ func screen(view: Control, large: bool) -> String:
 		var bounds: Rect2 = line.get_global_rect()
 		var px: int = line.get_theme_font_size("font_size")
 		var font: Font = line.get_theme_font("font")
+		if not line.text.is_empty():
+			if bounds.position.x==1200 and bounds.position.y>=392 and bounds.position.y<920:
+				check(line.autowrap_mode==TextServer.AUTOWRAP_OFF and font.get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x<=bounds.size.x, "help must fit its drawn row")
+			check(line.get_visible_line_count()>0,"no visible lines "+line.text)
 		var measured := font.get_multiline_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,bounds.size.x,px)
 		check(px >= (36 if large else 18),"small text "+line.text)
 		check(measured.x <= bounds.size.x and measured.y <= bounds.size.y,"clipped "+line.text)
