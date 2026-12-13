@@ -1,0 +1,128 @@
+{
+  "adapter": "NVIDIA GeForce RTX 5060 Ti",
+  "api": "1.4.357",
+  "driver": "vulkan",
+  "godot": "4.7.2-stable (official)",
+  "quality": "high",
+  "recipe": "9bc770cf578385596d1854d03691bcd8bef29473b02f3ebe341d7660cbc8a2d5",
+  "release": true,
+  "renderer": "forward_plus",
+  "seed": "20261212",
+  "shots": [
+    {
+      "chunks": 2,
+      "district": "Residential Wedge",
+      "gates": [
+        "open"
+      ],
+      "instances": 2148,
+      "lighting": "clear",
+      "name": "01.png",
+      "pose": {
+        "surface": "21",
+        "x": -18688,
+        "y": 0,
+        "z": -3328
+      }
+    },
+    {
+      "chunks": 2,
+      "district": "Transit Cut",
+      "gates": [
+        "open"
+      ],
+      "instances": 2880,
+      "lighting": "overcast",
+      "name": "02.png",
+      "pose": {
+        "surface": "22",
+        "x": -13824,
+        "y": 512,
+        "z": 12800
+      }
+    },
+    {
+      "chunks": 4,
+      "district": "Civic Plaza",
+      "gates": [
+        "open"
+      ],
+      "instances": 2936,
+      "lighting": "stone",
+      "name": "03.png",
+      "pose": {
+        "surface": "23",
+        "x": -2304,
+        "y": 512,
+        "z": -2816
+      }
+    },
+    {
+      "chunks": 4,
+      "district": "Service Seam",
+      "gates": [
+        "open"
+      ],
+      "instances": 1936,
+      "lighting": "wet",
+      "name": "04.png",
+      "pose": {
+        "surface": "24",
+        "x": 2560,
+        "y": 1024,
+        "z": 13312
+      }
+    },
+    {
+      "chunks": 4,
+      "district": "Grid Junction",
+      "gates": [
+        "open"
+      ],
+      "instances": 2084,
+      "lighting": "night",
+      "name": "05.png",
+      "pose": {
+        "surface": "25",
+        "x": 13568,
+        "y": 1024,
+        "z": -2816
+      }
+    },
+    {
+      "chunks": 4,
+      "district": "Authority Court",
+      "gates": [
+        "open",
+        "daemon"
+      ],
+      "instances": 1796,
+      "lighting": "dusk",
+      "name": "06.png",
+      "pose": {
+        "surface": "26",
+        "x": 35072,
+        "y": 1024,
+        "z": -3328
+      }
+    },
+    {
+      "chunks": 2,
+      "district": "Phoenix Steps",
+      "gates": [
+        "open",
+        "daemon",
+        "moderate"
+      ],
+      "instances": 1152,
+      "lighting": "harbor",
+      "name": "07.png",
+      "pose": {
+        "surface": "27",
+        "x": 51712,
+        "y": 512,
+        "z": -3584
+      }
+    }
+  ]
+}

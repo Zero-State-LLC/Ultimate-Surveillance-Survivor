@@ -1,0 +1,183 @@
+{
+  "build_sha256": "55570d356e3a0e100325e30a1cc93dcf66fe1ba212709c59d96c9c91d86ea2d8",
+  "editor_sha256": "8d106cbe6144c2dc7e881d61d2429c1a8a76e6b22ef48bd5e48dcf934953f71e",
+  "evidence": {
+    "iphone": "unsupported",
+    "linux": "headless-startup",
+    "macos": "cross-export",
+    "windows": "cross-export"
+  },
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "host": "linux",
+  "interpreter": {
+    "exe_sha256": "a9daa2903823e8bc0ce562bcf07be5a9ae27cf5d9d6dccf492438f0a310c0982",
+    "status": "compatibility-only",
+    "version": "3.12.16"
+  },
+  "inventory_sha256": "2902887db67259e5e0f3baf7059e29462542e8c8aac2893abb1e8ad166b37eee",
+  "ios_template_bytes": 202976946,
+  "linux_sha256": "d9f79ab89b5ae369aeed11c6052d402e8218cd503bf85b4a235f9c30c46a7c63",
+  "lock_sha256": "10e26290acacf72f608dd294d423190a02e6b40b634fc829e3b480551803962d",
+  "machine": "x86_64",
+  "macos_architectures": [
+    "arm64",
+    "x86_64"
+  ],
+  "macos_template_sha256": "88df5e2e6fee99088699be66e6d42e4da4fb0c5619d054297d755a49558a4792",
+  "macos_zip_sha256": "f6a33232f8066d6fdc9ae1bccd8041a50d98a203362db2dc775a242c1c3af2f2",
+  "pack_sha256": {
+    "linux": "aaf1e5bb81575802c5bbdac87de28e9681a25f55d8dda27aae86895a570370c6",
+    "macos": "d2719553e1c790a390057303ea6774919c6950c3691cfa9a6226b8777d64ac7c",
+    "windows": "aaf1e5bb81575802c5bbdac87de28e9681a25f55d8dda27aae86895a570370c6"
+  },
+  "phases": [
+    {
+      "exit": 0,
+      "log_sha256": "edff16c1721dd4ae989cadf29a01f574ae8d51b118221f664725bd6980bbba5d",
+      "outcome": "passed",
+      "phase": "version",
+      "seconds": 0.032
+    },
+    {
+      "exit": 0,
+      "log_sha256": "6017d7bc69803405e012af88dd1700f1c4d923cb6bd140aac8dfed8af013c16b",
+      "outcome": "passed",
+      "phase": "import",
+      "seconds": 4.027
+    },
+    {
+      "exit": 0,
+      "log_sha256": "b52e164020d76bfe8e889743cb60e8e466ccb8471cf2a9e55871ac4f03d7f13b",
+      "outcome": "passed",
+      "phase": "export",
+      "seconds": 2.62
+    },
+    {
+      "exit": 0,
+      "log_sha256": "6fdfeee84edfedd1a13699f0cc086621b9e5f43fccbc90f5451d7f2c2e592d0e",
+      "outcome": "passed",
+      "phase": "source-accept",
+      "seconds": 0.165
+    },
+    {
+      "exit": 0,
+      "log_sha256": "e823bbae56538d5c6b57393095748e02e04a10deaa483da80f5904fe610a73ea",
+      "outcome": "passed",
+      "phase": "source-cancel",
+      "seconds": 0.164
+    },
+    {
+      "exit": 0,
+      "log_sha256": "6fdfeee84edfedd1a13699f0cc086621b9e5f43fccbc90f5451d7f2c2e592d0e",
+      "outcome": "passed",
+      "phase": "pack-accept",
+      "seconds": 0.165
+    },
+    {
+      "exit": 0,
+      "log_sha256": "e823bbae56538d5c6b57393095748e02e04a10deaa483da80f5904fe610a73ea",
+      "outcome": "passed",
+      "phase": "pack-cancel",
+      "seconds": 0.164
+    },
+    {
+      "engine_log_sha256": "580ae49402c9367fd2151527113a98280626a80c3cbe0fc13ffad17a54eccc10",
+      "exit": 0,
+      "log_sha256": "97cf5692fd61bbbf95afc43b051832d25b7f175617fff1286a25800031234a02",
+      "outcome": "passed",
+      "phase": "close-source",
+      "seconds": 0.265
+    },
+    {
+      "engine_log_sha256": "ff270b8847813e555c4f38432b3eecc545aa2a81317af03dd9da2a16b6cc1b12",
+      "exit": 0,
+      "log_sha256": "23fdb839891c585bb30ef6aac5fde5edb8621cbad2500c20eb871d04f1cb3a29",
+      "outcome": "passed",
+      "phase": "forced-source",
+      "seconds": 0.265
+    },
+    {
+      "engine_log_sha256": "9b7e30974ec00dde10c07839cdace74c34945699bd30faff2afe5cba7a54c261",
+      "exit": 0,
+      "log_sha256": "c0ec01cf4f7884cabfeb127967d925b2711d809846674861231867035a55c21b",
+      "outcome": "passed",
+      "phase": "close-pack",
+      "seconds": 0.265
+    },
+    {
+      "engine_log_sha256": "72118c071334a7d907c6c66e33c98600d88e3ea51cddcb1c6cf66e5dd94a7368",
+      "exit": 0,
+      "log_sha256": "48c3be051900b72dcbe01436c48e1869a91bfaf3749b3dfcc217eaf2b1261a9b",
+      "outcome": "passed",
+      "phase": "forced-pack",
+      "seconds": 0.265
+    },
+    {
+      "exit": 0,
+      "log_sha256": "b52e164020d76bfe8e889743cb60e8e466ccb8471cf2a9e55871ac4f03d7f13b",
+      "outcome": "passed",
+      "phase": "export-Linux",
+      "seconds": 2.522
+    },
+    {
+      "exit": 0,
+      "log_sha256": "f15ffd4c558b01611d562c8c257508942bdc2dc542124f423ae2a592a46edfa6",
+      "outcome": "passed",
+      "phase": "import-macOS",
+      "seconds": 2.42
+    },
+    {
+      "exit": 0,
+      "log_sha256": "78922b3fce3b3f7de85e2d00716a711d6ee40507267227f6831e063e1266e7fd",
+      "outcome": "passed",
+      "phase": "export-macOS",
+      "seconds": 9.237
+    },
+    {
+      "exit": 0,
+      "log_sha256": "6fdfeee84edfedd1a13699f0cc086621b9e5f43fccbc90f5451d7f2c2e592d0e",
+      "outcome": "passed",
+      "phase": "linux-accept",
+      "seconds": 0.165
+    },
+    {
+      "exit": 0,
+      "log_sha256": "e823bbae56538d5c6b57393095748e02e04a10deaa483da80f5904fe610a73ea",
+      "outcome": "passed",
+      "phase": "linux-cancel",
+      "seconds": 0.165
+    },
+    {
+      "exit": 0,
+      "log_sha256": "6fdfeee84edfedd1a13699f0cc086621b9e5f43fccbc90f5451d7f2c2e592d0e",
+      "outcome": "passed",
+      "phase": "macos-accept",
+      "seconds": 0.164
+    },
+    {
+      "exit": 0,
+      "log_sha256": "e823bbae56538d5c6b57393095748e02e04a10deaa483da80f5904fe610a73ea",
+      "outcome": "passed",
+      "phase": "macos-cancel",
+      "seconds": 0.164
+    },
+    {
+      "engine_log_sha256": "89a79b78d35234927d77b58e2f7ab711dd88c833306b616f1ce33b29ed2bdac9",
+      "exit": 0,
+      "log_sha256": "f87397867ff957ea4ec93a27002ef005a2d3fc40fb6bea30ddf8e20e340a41ce",
+      "outcome": "passed",
+      "phase": "linux-standalone",
+      "seconds": 0.165
+    }
+  ],
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "runner_sha256": "fa38bba3354af44e78da8a3d67fadb7a20b1b3bed88f980fcc64e64cb2558cce",
+  "shutdown": {
+    "close-pack": "passed",
+    "close-source": "passed",
+    "forced-pack": "passed",
+    "forced-source": "passed"
+  },
+  "smoke_sha256": "65e70186c878b7abf068177bbe85bd992aba02a860beacc87b3e5a85402f90b0",
+  "windows_sha256": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562"
+}

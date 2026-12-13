@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FAIL missing Pulse authority
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FAIL confirmed consecutive hits and clamped kill
+FAIL one Sync spend at launch
+pulse failures=2
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FAIL expired at +181
+FAIL expired at +181
+FAIL switch drops Focus
+pulse failures=3
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FAIL 48 ticks of disk warning
+FAIL disk boundary and dodge
+FAIL attributed damage
+FAIL 48 ticks of disk warning
+FAIL 48 ticks of disk warning
+FAIL lethal at 841
+FAIL terminal freeze
+pulse failures=7
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FAIL thin wall wins exact entry tie
+pulse failures=1

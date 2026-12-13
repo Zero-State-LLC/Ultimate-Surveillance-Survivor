@@ -1,0 +1,98 @@
+{
+  "source-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "source-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "source-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "source-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "source-registration": [
+    "PASS registration 100"
+  ],
+  "source-controls": [
+    "PASS relay controls"
+  ],
+  "source-view": [
+    "PASS encounter projection"
+  ],
+  "windows-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "windows-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "windows-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "windows-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "windows-registration": [
+    "PASS registration 100"
+  ],
+  "windows-controls": [
+    "PASS relay controls"
+  ],
+  "windows-view": [
+    "PASS encounter projection"
+  ],
+  "linux-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "linux-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "linux-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "linux-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "linux-registration": [
+    "PASS registration 100"
+  ],
+  "linux-controls": [
+    "PASS relay controls"
+  ],
+  "linux-view": [
+    "PASS encounter projection"
+  ]
+}

@@ -1,0 +1,398 @@
+{
+  "source-spatial": [
+    "U-16 spatial presentation passed"
+  ],
+  "source-large": [
+    "PASS large"
+  ],
+  "source-impact": [
+    "Impact failures 0"
+  ],
+  "source-status": [
+    "PASS enlarged markers"
+  ],
+  "source-interruption": [
+    "PASS interrupted forecasts"
+  ],
+  "source-access": [
+    "PASS settings"
+  ],
+  "source-choices": [
+    "U-09 choices PASS"
+  ],
+  "source-sensing": [
+    "U-09 branch sensing PASS"
+  ],
+  "source-ricochet": [
+    "U-09 Ricochet vector failures 0"
+  ],
+  "source-workshop": [
+    "PASS workshop 6d3ffd56f353b0ccdea2f64628ddeac11b70e708a3521795c4e5adb8d809776b"
+  ],
+  "source-workshop-menu": [
+    "PASS checkpoint menu"
+  ],
+  "source-six": [
+    "PASS six 6dc8ce8792918eed849b704ee93f4633122e2e2c72eac811ca9caa09f1ef79a5"
+  ],
+  "source-combo": [
+    "PASS combo 89e740010b95b38235d7aa5004d13b0713dcbf907d96076ade055bf792e9d8f8"
+  ],
+  "source-caption": [
+    "PASS protected caption"
+  ],
+  "source-workshop-cues": [
+    "PASS workshop cues"
+  ],
+  "source-arsenal": [
+    "U-08 vector failures 0"
+  ],
+  "source-roles": [
+    "roles failures=0"
+  ],
+  "source-director": [
+    "U-11 PASS",
+    "Standard seeds=100 ticks=54000 reinforcements=300 kinds=7"
+  ],
+  "source-patrol": [
+    "PASS patrol 12 1a0e59ed37195244a70246d35b778acb2d186ff243341dfd311cbf909101926b"
+  ],
+  "source-patrol-controls": [
+    "PASS patrol controls"
+  ],
+  "source-pacing": [
+    "PASS pressure 0d27830ed763fde9bf1fac726df7dbd53a00f026e3e2964042c62e135504dea2"
+  ],
+  "source-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "source-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "source-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "source-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "source-registration": [
+    "PASS registration 100"
+  ],
+  "source-alerts": [
+    "PASS alerts",
+    "Alerts 0 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 1 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 2 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793"
+  ],
+  "source-nodes": [
+    "PASS nodes",
+    "Nodes 0 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 1 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 2 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a"
+  ],
+  "source-network": [
+    "PASS network",
+    "Network 0 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 1 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 2 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0"
+  ],
+  "source-blackout": [
+    "PASS blackout f1c906a7d07edaf6afbd297248ea7e7d575eb807821a587c4aab22c8c23e6d2b 14674"
+  ],
+  "source-intent": [
+    "PASS intent"
+  ],
+  "source-network-controls": [
+    "PASS network controls"
+  ],
+  "source-signals": [
+    "PASS signals"
+  ],
+  "source-street": [
+    "PASS street"
+  ],
+  "source-queued": [
+    "PASS queued controls"
+  ],
+  "source-controls": [
+    "PASS relay controls"
+  ],
+  "source-view": [
+    "PASS encounter projection"
+  ],
+  "windows-spatial": [
+    "U-16 spatial presentation passed"
+  ],
+  "windows-large": [
+    "PASS large"
+  ],
+  "windows-impact": [
+    "Impact failures 0"
+  ],
+  "windows-status": [
+    "PASS enlarged markers"
+  ],
+  "windows-interruption": [
+    "PASS interrupted forecasts"
+  ],
+  "windows-access": [
+    "PASS settings"
+  ],
+  "windows-choices": [
+    "U-09 choices PASS"
+  ],
+  "windows-sensing": [
+    "U-09 branch sensing PASS"
+  ],
+  "windows-ricochet": [
+    "U-09 Ricochet vector failures 0"
+  ],
+  "windows-workshop": [
+    "PASS workshop 6d3ffd56f353b0ccdea2f64628ddeac11b70e708a3521795c4e5adb8d809776b"
+  ],
+  "windows-workshop-menu": [
+    "PASS checkpoint menu"
+  ],
+  "windows-six": [
+    "PASS six 6dc8ce8792918eed849b704ee93f4633122e2e2c72eac811ca9caa09f1ef79a5"
+  ],
+  "windows-combo": [
+    "PASS combo 89e740010b95b38235d7aa5004d13b0713dcbf907d96076ade055bf792e9d8f8"
+  ],
+  "windows-caption": [
+    "PASS protected caption"
+  ],
+  "windows-workshop-cues": [
+    "PASS workshop cues"
+  ],
+  "windows-arsenal": [
+    "U-08 vector failures 0"
+  ],
+  "windows-roles": [
+    "roles failures=0"
+  ],
+  "windows-director": [
+    "U-11 PASS",
+    "Standard seeds=100 ticks=54000 reinforcements=300 kinds=7"
+  ],
+  "windows-patrol": [
+    "PASS patrol 12 1a0e59ed37195244a70246d35b778acb2d186ff243341dfd311cbf909101926b"
+  ],
+  "windows-patrol-controls": [
+    "PASS patrol controls"
+  ],
+  "windows-pacing": [
+    "PASS pressure 0d27830ed763fde9bf1fac726df7dbd53a00f026e3e2964042c62e135504dea2"
+  ],
+  "windows-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "windows-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "windows-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "windows-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "windows-registration": [
+    "PASS registration 100"
+  ],
+  "windows-alerts": [
+    "PASS alerts",
+    "Alerts 0 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 1 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 2 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793"
+  ],
+  "windows-nodes": [
+    "PASS nodes",
+    "Nodes 0 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 1 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 2 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a"
+  ],
+  "windows-network": [
+    "PASS network",
+    "Network 0 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 1 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 2 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0"
+  ],
+  "windows-blackout": [
+    "PASS blackout f1c906a7d07edaf6afbd297248ea7e7d575eb807821a587c4aab22c8c23e6d2b 14674"
+  ],
+  "windows-intent": [
+    "PASS intent"
+  ],
+  "windows-network-controls": [
+    "PASS network controls"
+  ],
+  "windows-signals": [
+    "PASS signals"
+  ],
+  "windows-street": [
+    "PASS street"
+  ],
+  "windows-queued": [
+    "PASS queued controls"
+  ],
+  "windows-controls": [
+    "PASS relay controls"
+  ],
+  "windows-view": [
+    "PASS encounter projection"
+  ],
+  "linux-spatial": [
+    "U-16 spatial presentation passed"
+  ],
+  "linux-large": [
+    "PASS large"
+  ],
+  "linux-impact": [
+    "Impact failures 0"
+  ],
+  "linux-status": [
+    "PASS enlarged markers"
+  ],
+  "linux-interruption": [
+    "PASS interrupted forecasts"
+  ],
+  "linux-access": [
+    "PASS settings"
+  ],
+  "linux-choices": [
+    "U-09 choices PASS"
+  ],
+  "linux-sensing": [
+    "U-09 branch sensing PASS"
+  ],
+  "linux-ricochet": [
+    "U-09 Ricochet vector failures 0"
+  ],
+  "linux-workshop": [
+    "PASS workshop 6d3ffd56f353b0ccdea2f64628ddeac11b70e708a3521795c4e5adb8d809776b"
+  ],
+  "linux-workshop-menu": [
+    "PASS checkpoint menu"
+  ],
+  "linux-six": [
+    "PASS six 6dc8ce8792918eed849b704ee93f4633122e2e2c72eac811ca9caa09f1ef79a5"
+  ],
+  "linux-combo": [
+    "PASS combo 89e740010b95b38235d7aa5004d13b0713dcbf907d96076ade055bf792e9d8f8"
+  ],
+  "linux-caption": [
+    "PASS protected caption"
+  ],
+  "linux-workshop-cues": [
+    "PASS workshop cues"
+  ],
+  "linux-arsenal": [
+    "U-08 vector failures 0"
+  ],
+  "linux-roles": [
+    "roles failures=0"
+  ],
+  "linux-director": [
+    "U-11 PASS",
+    "Standard seeds=100 ticks=54000 reinforcements=300 kinds=7"
+  ],
+  "linux-patrol": [
+    "PASS patrol 12 1a0e59ed37195244a70246d35b778acb2d186ff243341dfd311cbf909101926b"
+  ],
+  "linux-patrol-controls": [
+    "PASS patrol controls"
+  ],
+  "linux-pacing": [
+    "PASS pressure 0d27830ed763fde9bf1fac726df7dbd53a00f026e3e2964042c62e135504dea2"
+  ],
+  "linux-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "linux-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "linux-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "linux-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "linux-registration": [
+    "PASS registration 100"
+  ],
+  "linux-alerts": [
+    "PASS alerts",
+    "Alerts 0 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 1 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 2 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793"
+  ],
+  "linux-nodes": [
+    "PASS nodes",
+    "Nodes 0 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 1 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 2 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a"
+  ],
+  "linux-network": [
+    "PASS network",
+    "Network 0 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 1 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 2 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0"
+  ],
+  "linux-blackout": [
+    "PASS blackout f1c906a7d07edaf6afbd297248ea7e7d575eb807821a587c4aab22c8c23e6d2b 14674"
+  ],
+  "linux-intent": [
+    "PASS intent"
+  ],
+  "linux-network-controls": [
+    "PASS network controls"
+  ],
+  "linux-signals": [
+    "PASS signals"
+  ],
+  "linux-street": [
+    "PASS street"
+  ],
+  "linux-queued": [
+    "PASS queued controls"
+  ],
+  "linux-controls": [
+    "PASS relay controls"
+  ],
+  "linux-view": [
+    "PASS encounter projection"
+  ]
+}

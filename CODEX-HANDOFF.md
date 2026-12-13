@@ -1,7 +1,38 @@
-# Codex launch prompt
+# Continue Ultimate Surveillance Survivor
 
-Execute the full goal in `docs/agents/runbook.md`, not just a plan or summary. Read `AGENTS.md` first, then `GOAL.md` and the linked specs, source pins, Wayfinder map and `plan.json`. This is Ultimate Surveillance Survivor: a full gameplay and real-time 3D evolution of SS-godot Signal & Noise 2.0, with Earth Online as the visual and technical reference. Daniel has delegated the design and architecture decisions for this new project.
+Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbook.md), specs, source pins, [Wayfinder decisions](wayfinder/MAP.md) and [candidate 001](contracts/candidate-001.md). The project repository is public. Keep restricted comparison inputs private. Daniel delegated design and architecture choices. Upgrade all mechanics under the versioned contracts and pursue the Earth Online visual benchmark through real-time Godot 3D.
 
-Preflight: verify the private origin is exactly `Zero-State-LLC/Ultimate-Surveillance-Survivor`, validate the plan, check the live issue graph against the local IDs and reconcile any missing native links. Establish the local toolchain and hardware evidence. Load the pinned Matt Pocock skills and their supporting references; use Wayfinder for decision work, then implement-spec, to-tickets, TDD and code-review for the execution graph. Begin with WF-01 and WF-02 in parallel if subagents and resources permit. Read SS-godot and Earth Online at the recorded pins in isolated reference checkouts; do not modify upstream or the existing SS repositories. Reuse proven gameplay and asset/build foundations when admitted; do not needlessly rewrite them. Upgrade all mechanics under the new versioned contracts, not just graphics.
+## Residential trace
 
-Work the ready frontier to a verified packaged private candidate. Spawn fresh subagents for disjoint tickets where supported, use separate worktrees and one integration owner, and continue independent lanes while blocked work waits. Record measured evidence and honest limits, do not claim human/device or commercial gates without evidence, never waive replay or license checks, and keep public release, signing and unapproved spending outside scope. Use the project runbook as the canonical full execution instructions. Start executing now.
+Read the [current study and evidence](docs/residential-trace.md) for closed #14 and #16 and the [network exercise](docs/residential-trace.md#network-practice) for closed #15. [Squad practice](docs/squad-practice.md) integrates #17 and #20 in the isolated build. Hosted Patrol 002 passed at 7da9a9c. Both #17 and #20 closed. [Workshop](docs/workshop.md) integrates all six #18 paths. #18 closed after source and desktop pack verification. [District Contracts](docs/district-contracts.md) integrates #19. #19 closed after integrated tests and independent review. [Grid Daemon](docs/grid-daemon.md) adds #21 and the second Standard milestone. #21 closed after the six integrated routes. [Authority Court](docs/authority-court.md) closed #22 after [desktop exports and native motion capture](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49039749679). The [three extraction routes](docs/extraction.md) closed #23 after [native verification](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49042566336). [Review preparation](docs/review-packet.md) separates anonymous cards from operator metadata. No person has certified Gate 1 in this checkpoint. [Seven live district windows](docs/u15-districts.md#seven-playable-windows) are isolated from the title pending Gate 1. [Cue review](docs/cue-review.md) records #25 controls, checks and pending native review. Check the latest run of PR #35 and live assignments before taking a lane. The original movement course, title and district review remain separate.
+
+## Evening lighting · #24
+
+The owner requested a dusk start with a continuous transition to night. Use
+[the new timing and capture guide](docs/u15-districts.md#dusk-through-night)
+for the encounter build on PR #35. The earlier daylight packet at 573c496
+predates this change. Refresh the independent review materials from the same
+build as the playable session. The PR is ready for review. Keep main intact.
+
+## Next decision
+
+Check the current PR #35 head, workflow results and #25 resolution for the moving label,
+boarding audio and warmup interruption checks. The last reviewed extraction build
+completed Phoenix Steps with 54 HP after sidestepping. The new packet adds matched
+cutaway motion on two presets. Run the [operator procedure](docs/review-packet.md)
+with an independent human reviewer. Preserve private responses and the matching
+build identity. Keep #24 isolated and open pending Gate 1. Its approval is the
+remaining prerequisite for #26. Quick, Standard and Daily still need end-to-end
+implementation. Automatic checks and software Vulkan captures cannot certify A14,
+reference-device performance or physical input.
+
+## Resume the live project
+
+1. Use the [resume guide](docs/agents/resume.md). Verify the public origin `Zero-State-LLC/Ultimate-Surveillance-Survivor`, the clean integration tip and [PR #35](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/35). Publication is complete. Keep the historical comparison packs and unapproved media private. Skip the PowerShell bootstrap and leave main intact.
+2. Validate the plan and read [Wayfinder #1](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/1) and [implementation #2](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/2). All seven initial decisions have evidence. The validator prints the initial work list. Check live assignments, labels, blockers and resolution comments before claiming the next tickets.
+3. Review the [historical reference and title](docs/u01-oracle-and-shell.md), [legacy corridor](docs/u02-run.md), [world compiler](docs/u03-recipe.md), [movement](docs/u04-movement.md), [Civic Relay](docs/civic-relay.md) and [platform assessment](docs/u23-platforms.md). The district trial is an isolated engineering target pending Gate 1. Refresh the queue before acting. Use the new kernel for ongoing gameplay, preserve historical digests and keep unapproved content outside the title.
+4. Load the pinned Matt Pocock skills and supporting references. Use Wayfinder for decisions, then implement-spec, to-tickets, TDD and code-review for delivery. Use separate read-only reference checkouts at the recorded pins. Preserve previous SS repositories. Keep admitted source inputs separate from distribution artifacts.
+
+## Execution
+
+Assign independent ready tickets to fresh subagents in separate worktrees where supported. Keep one integration owner. Use Linux for engineering and headless checks with verified inputs. Use Windows for native graphics, physical controls, timing, shutdown and package verification. Record measured evidence and limits. Continue independent work while a lane waits. Follow [acceptance](specs/acceptance.md) for human, device and rights gates. Keep district expansion pending human review. No public release, signing, unapproved spending or automatic merge. Work toward a verified private candidate.

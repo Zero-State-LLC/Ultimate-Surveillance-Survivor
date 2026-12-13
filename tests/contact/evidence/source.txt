@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS A03 enter one field
+PASS A12 detached fields
+PASS A03 mount front
+PASS A03 A05 mount breaks contact
+PASS A03 emerge from cover
+PASS A03 outside range
+PASS A03 inclusive mirrored edge
+PASS A03 upward thresholds
+PASS A03 60 clear ticks
+PASS A03 recovery tick 61
+PASS A03 latch survives recovery
+PASS A07 suppression discards provisional gain
+PASS A07 resumed
+PASS A07 five spikes, one transition
+PASS A07 no second spike
+PASS A07 permanent floor
+PASS A07 destruction caps
+PASS A03 exact thresholds and one final transition
+Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc
+PASS A03 exact thresholds and one final transition
+Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc
+PASS A12 stable states and ordered events
+PASS A03 exact thresholds and one final transition
+Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc
+PASS A12 stable states and ordered events
+Contact failures 0

@@ -1,0 +1,292 @@
+[
+  {
+    "phase": "version",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 0.198,
+    "log_sha256": "bf8803022b574250bb04dea65053a46b7c58570725316c1f7fe2aa6735706498",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--version"
+    ]
+  },
+  {
+    "phase": "import",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 4.002,
+    "log_sha256": "22f9df97785252c43ddd707fdcd40f146f1f21d1f57d2bbee7aa15c284684833",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "<work>\\crossing-05\\src\\game",
+      "--import"
+    ]
+  },
+  {
+    "phase": "export",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 3.827,
+    "log_sha256": "4c65b311171fe14a2f178994ea447251835c2e0cbd61da02dafec619134da7ea",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "<work>\\crossing-05\\src\\game",
+      "--export-release",
+      "Windows Desktop",
+      "<work>\\crossing-05\\Windows\\UltimateCorridor.exe"
+    ]
+  },
+  {
+    "phase": "source-street_test",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 0.341,
+    "log_sha256": "39ba439ec8d4a4461e357bcf8be6ac03e201fa8e93c5e30bb981541b3ae62603",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "<work>\\crossing-05\\src\\game",
+      "--script",
+      "<checkout>\\tests\\corridor\\street_test.gd",
+      "--"
+    ]
+  },
+  {
+    "phase": "source-cast",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 0.797,
+    "log_sha256": "7ec6bb0318fefc1ecdf977e2783677b57429da559201a15a3b28bf9afb4870cf",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "<work>\\crossing-05\\src\\game",
+      "--script",
+      "<checkout>\\tests\\corridor\\cast.gd",
+      "--",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck"
+    ]
+  },
+  {
+    "phase": "source-warnings",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 0.793,
+    "log_sha256": "bb85477c24422e0cd1efd3bab034e7c7ca36ed52816c106b3870760ad3012e46",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "<work>\\crossing-05\\src\\game",
+      "--script",
+      "<checkout>\\tests\\corridor\\warnings.gd",
+      "--",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck"
+    ]
+  },
+  {
+    "phase": "source-controls",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 0.981,
+    "log_sha256": "900996b9b935e978b3a0a7968089ca620b0c7ee9d03d69ab06b78f1e6c4bb612",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "<work>\\crossing-05\\src\\game",
+      "--script",
+      "<checkout>\\tests\\corridor\\controls.gd",
+      "--",
+      "--oracle",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck"
+    ]
+  },
+  {
+    "phase": "source-replay",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 15.032,
+    "log_sha256": "266030c1d322e5aecdc01ec6afaf7208e32ca2db4b8b621c7afdc8cd84d77f7a",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--path",
+      "<work>\\crossing-05\\src\\game",
+      "--script",
+      "<checkout>\\tests\\corridor\\replay.gd",
+      "--",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck",
+      "<work>\\baseline\\source\\evidence\\signal\\20261212-0-0.tape.json"
+    ]
+  },
+  {
+    "phase": "pack-street_test",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 0.547,
+    "log_sha256": "39ba439ec8d4a4461e357bcf8be6ac03e201fa8e93c5e30bb981541b3ae62603",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--main-pack",
+      "<work>\\crossing-05\\Windows\\UltimateCorridor.pck",
+      "--script",
+      "<checkout>\\tests\\corridor\\street_test.gd",
+      "--"
+    ]
+  },
+  {
+    "phase": "pack-cast",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 1.268,
+    "log_sha256": "7ec6bb0318fefc1ecdf977e2783677b57429da559201a15a3b28bf9afb4870cf",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--main-pack",
+      "<work>\\crossing-05\\Windows\\UltimateCorridor.pck",
+      "--script",
+      "<checkout>\\tests\\corridor\\cast.gd",
+      "--",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck"
+    ]
+  },
+  {
+    "phase": "pack-warnings",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 1.424,
+    "log_sha256": "bb85477c24422e0cd1efd3bab034e7c7ca36ed52816c106b3870760ad3012e46",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--main-pack",
+      "<work>\\crossing-05\\Windows\\UltimateCorridor.pck",
+      "--script",
+      "<checkout>\\tests\\corridor\\warnings.gd",
+      "--",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck"
+    ]
+  },
+  {
+    "phase": "pack-controls",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 1.742,
+    "log_sha256": "900996b9b935e978b3a0a7968089ca620b0c7ee9d03d69ab06b78f1e6c4bb612",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--main-pack",
+      "<work>\\crossing-05\\Windows\\UltimateCorridor.pck",
+      "--script",
+      "<checkout>\\tests\\corridor\\controls.gd",
+      "--",
+      "--oracle",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck"
+    ]
+  },
+  {
+    "phase": "pack-replay",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 15.559,
+    "log_sha256": "266030c1d322e5aecdc01ec6afaf7208e32ca2db4b8b621c7afdc8cd84d77f7a",
+    "command": [
+      "<work>\\crossing-05\\engine\\Godot_v4.7.2-stable_win64_console.exe",
+      "--headless",
+      "--main-pack",
+      "<work>\\crossing-05\\Windows\\UltimateCorridor.pck",
+      "--script",
+      "<checkout>\\tests\\corridor\\replay.gd",
+      "--",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck",
+      "<work>\\baseline\\source\\evidence\\signal\\20261212-0-0.tape.json"
+    ]
+  },
+  {
+    "phase": "high",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 21.924,
+    "log_sha256": "c3428d3ce6b7ea0b83d4d21ef3f3100d53b47e06e96ed11c99f23281486a82cc",
+    "engine_log_sha256": "4bb54069c6011c6c8275835d162d39253b51930b9dbdec64040a61951925017f",
+    "command": [
+      "<work>\\crossing-05\\Windows\\UltimateCorridor.exe",
+      "--audio-driver",
+      "Dummy",
+      "--accessibility-driver",
+      "Dummy",
+      "--log-file",
+      "<work>\\crossing-05\\high-engine.log",
+      "--",
+      "--oracle",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck",
+      "--capture",
+      "<work>\\crossing-05\\high",
+      "--tape-file",
+      "<work>\\baseline\\source\\evidence\\signal\\20261212-0-0.tape.json"
+    ]
+  },
+  {
+    "phase": "check-high",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 0.262,
+    "log_sha256": "5f5622eaaa10c4ae9863101d6a151105d8f9da4541b098e12876e0d15e616e75",
+    "command": [
+      "<python>",
+      "-B",
+      "<checkout>\\tests\\corridor\\check_capture.py",
+      "<work>\\crossing-05\\high",
+      "high"
+    ]
+  },
+  {
+    "phase": "performance",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 11.712,
+    "log_sha256": "c3428d3ce6b7ea0b83d4d21ef3f3100d53b47e06e96ed11c99f23281486a82cc",
+    "engine_log_sha256": "4bb54069c6011c6c8275835d162d39253b51930b9dbdec64040a61951925017f",
+    "command": [
+      "<work>\\crossing-05\\Windows\\UltimateCorridor.exe",
+      "--audio-driver",
+      "Dummy",
+      "--accessibility-driver",
+      "Dummy",
+      "--log-file",
+      "<work>\\crossing-05\\performance-engine.log",
+      "--",
+      "--oracle",
+      "<work>\\shell\\oracle-03\\Windows\\SurveillanceSurvivor.pck",
+      "--capture",
+      "<work>\\crossing-05\\performance",
+      "--tape-file",
+      "<work>\\baseline\\source\\evidence\\signal\\20261212-0-0.tape.json",
+      "--performance"
+    ]
+  },
+  {
+    "phase": "check-performance",
+    "exit": 0,
+    "outcome": "passed",
+    "seconds": 0.182,
+    "log_sha256": "1c18e50a9c0400e165e86fa3b9687d6334158fc2ae9806fd36b1a319c995ba73",
+    "command": [
+      "<python>",
+      "-B",
+      "<checkout>\\tests\\corridor\\check_capture.py",
+      "<work>\\crossing-05\\performance",
+      "performance"
+    ]
+  }
+]

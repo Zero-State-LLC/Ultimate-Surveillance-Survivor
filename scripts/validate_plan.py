@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Validate the bootstrap plan, not the unimplemented game."""
+"""Check the original seed manifest. Use resume.py for live repository state."""
 from pathlib import Path
 import json, re, sys
 R=Path(__file__).resolve().parents[1]
-p=json.loads((R/'plan.json').read_text()); rules=json.loads((R/'contracts/gameplay-v3.json').read_text())
+p=json.loads((R/'plan.json').read_text(encoding="utf-8")); rules=json.loads((R/'contracts/gameplay-v3.json').read_text(encoding="utf-8"))
 errors=[]
 def require(c,m):
     if not c: errors.append(m)
 rows=p['wayfinder']+p['implementation']; ids=[x['id'] for x in rows]; by={x['id']:x for x in rows}
 require(len(by)==len(ids),'duplicate ticket IDs')
 require(p['repo']=='Zero-State-LLC/Ultimate-Surveillance-Survivor' and p['visibility']=='private','wrong repository target')
-accept=set(re.findall(r'^\| (A\d{2}) \|', (R/'specs/acceptance.md').read_text(),re.M))
+accept=set(re.findall(r'^\| (A\d{2}) \|', (R/'specs/acceptance.md').read_text(encoding="utf-8"),re.M))
 require(accept=={f'A{i:02d}' for i in range(1,21)},'acceptance registry missing IDs')
 for x in rows:
     i=x['id']; require(i not in x['blocked_by'],f'{i}: self-edge'); require(len(x['blocked_by'])==len(set(x['blocked_by'])),f'{i}: duplicate edge'); require(set(x['blocked_by'])<=set(by),f'{i}: unknown dependency'); require(set(x['acceptance'])<=accept and bool(x['acceptance']),f'{i}: invalid acceptance refs')
     f=R/('wayfinder/tickets' if i.startswith('WF-') else '.scratch/ultimate/issues')/(i+'.md'); require(f.exists(),f'{i}: missing ticket file')
     if f.exists():
-        s=f.read_text(); require(x['title'] in s and all(a in s for a in x['acceptance']),f'{i}: ticket text mismatch'); require(all(b in s for b in x['blocked_by']),f'{i}: dependency text mismatch')
+        s=f.read_text(encoding="utf-8"); require(x['title'] in s and all(a in s for a in x['acceptance']),f'{i}: ticket text mismatch'); require(all(b in s for b in x['blocked_by']),f'{i}: dependency text mismatch')
     if i.startswith('WF-'): require(all(b.startswith('WF-') for b in x['blocked_by']),f'{i}: planning depends on implementation')
 visited=set(); active=set(); topo=[]
 def dfs(i):
@@ -34,11 +34,11 @@ for f in required: require((R/f).is_file(),'missing '+f)
 # Markdown relative links outside code fences, ignore directory references and URL anchors.
 for f in R.rglob('*.md'):
     if '.git' in f.parts: continue
-    for m in re.finditer(r'\[[^\]]+\]\(([^)]+)\)',f.read_text()):
+    for m in re.finditer(r'\[[^\]]+\]\(([^)]+)\)',f.read_text(encoding="utf-8")):
         link=m.group(1).split('#',1)[0]
         if link and not re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:',link): require((f.parent/link).exists(),f'{f.relative_to(R)}: broken link {link}')
 if errors:
     print('FAIL: '+ '\n'.join(errors)); sys.exit(1)
 print(f'PASS: {len(p["wayfinder"])} decision tickets, {len(p["implementation"])} implementation tickets, {len(accept)} acceptance gates, acyclic graph, complete traceability, required files and relative links.')
-print('Initial frontier:', ', '.join(x['id']+' '+x['title'] for x in rows if not x['blocked_by']))
+print('Historical seed frontier (use scripts/resume.py --check-only for live tickets):', ', '.join(x['id']+' '+x['title'] for x in rows if not x['blocked_by']))
 print('NOTE: validates specification package structure only; no game build, runtime, benchmark, human review or remote publication performed.')

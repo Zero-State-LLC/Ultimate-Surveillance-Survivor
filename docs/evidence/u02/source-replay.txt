@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+contact 125 (518.9844, 378.918)
+{"events":3483,"first_contact":125,"first_hit":6858,"first_warning":121,"hp":66,"ordered":"9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08","outcome":"success","run":1,"state":"c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac","ticks":16397}
+contact 125 (518.9844, 378.918)
+{"events":3483,"first_contact":125,"first_hit":6858,"first_warning":121,"hp":66,"ordered":"9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08","outcome":"success","run":2,"state":"c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac","ticks":16397}
+contact 125 (518.9844, 378.918)
+{"events":3483,"first_contact":125,"first_hit":6858,"first_warning":121,"hp":66,"ordered":"9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08","outcome":"success","run":3,"state":"c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac","ticks":16397}
+PASS oracle admission

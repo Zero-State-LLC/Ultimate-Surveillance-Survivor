@@ -36,3 +36,41 @@ Shell is sole input owner. `InputAdapter.sample -> Command`, `RunController.star
 ## Native bridge candidate
 
 Prefer offline Rust world cooker or pure geometry crate behind CLI before a GDExtension. Optional native simulation exposes same kernel seam with batched arrays and explicit ownership; no per-agent FFI call, no GPU readback every tick, no raw object lifetime crossing. Native failures are typed, detected at load; unsupported targets use qualified GDScript fallback or are declared unsupported. No dual live authority. Version ABI and dependencies, test unload/reload, error paths, desktop exports and target matrix.
+
+## Candidate binding
+
+[Ultimate candidate 001](candidate-001.md) fixes the initial wire, numeric, recipe and registration conventions. [ADR 0005](../docs/adr/0005-implementation.md) selects GDScript and defers the optional native bridge.
+
+## Squad practice adapter
+
+[Patrol 001](../docs/squad-practice.md) adds an isolated study discriminator to the admitted Standard recipe and movement identity. The route accepts an explicit loadout and difficulty. Phase 3 coordinates against the last completed contact snapshot. Phase 9 settles budget and admissions against this tick's Exposure if alive. The director snapshot includes the RNG words, district budgets, pending warning, reports and deadlines. The combat snapshot owns actor statuses, committed forecasts and projectiles. Earlier study identities keep their original tapes. Never accept practice hashes as ranked replay results.
+
+Patrol 002 replaces 001 for new practice. Alternate arrival positions, circuit goals and the per-archetype warning deadline change the simulation. The study discriminator is part of the hash. Keep 001 evidence at 56a6bdf and never relabel its tapes. Trace and Network practice retain their prior identities.
+
+## Workshop 001
+
+`civic-workshop-001` adds a build snapshot, progress, unique node credits and deterministic offers to Patrol 002. Choices use random stream domain 2. While pending, the only accepted command names an offered ID, carries the next expected tick and has otherwise neutral fields. This transaction closes the offer without consuming a movement tick. It appends a phase 10 choicePicked fact using the saved next ordinal and insertion sequence of the frozen tick. The next movement command uses the same expected tick. Invalid input and pause preserve the offer and RNG. The trace is ordered by accepted command, including choices. Rehearsal identities cannot qualify as campaign runs.
+
+[Workshop behavior](../docs/workshop.md) includes current perk effects and practice checkpoints. The contact state owns Jammer rounding carry and Ghost raw contact. The build determines cadence, suppression duration and continuation rules. An interruption clears the shell's uncommitted button presses. Controller and keyboard samples both require neutral input after selection.
+
+## Contracts 001
+
+`civic-contracts-001` reuses the Workshop frame. For each accepted active frame record the separate side decision string, empty by default, or `accept` or `decline` while a job is available. Rejected frames and pending selections cannot change a side job. This study has no ranked command encoding. Use [the route tapes](../tests/contracts/complete.gd) for reproduction.
+
+The kernel resolves death before phase 9 objectives. Core and side completion can queue protected selections in that order. Phase 10 picks retain the frozen tick and advance event ordinals even on chained offers. The state hash includes job history, remaining time, gates, queued rewards, active guard, director reservation and deadlines. The restored link updates traversal and the displayed route together. Standard reserves two milestone perks. The first follows the Grid Relay and the second is reserved for the Daemon checkpoint.
+
+## Daemon 001
+
+`civic-daemon-001` extends Contracts practice with a post-core encounter, slot 115 interaction, Court gate and second milestone. The original Contracts tape retains its earlier identity. [Grid Junction](../docs/grid-daemon.md) defines phase boundaries, floor rings, interruption, recovery and victory. The encounter owns the clock, actor allocation and ordered facts. Each accepted projectile or bounce uses the same phase clamp. The node pass flushes late hit facts before the single contact settlement. Only a living player receives the release, Court gate and reward. The actor and warning use the existing combat snapshot for display. Daemon state includes phase deadlines and the relay hold. The observed rehearsal cannot award ranked progress.
+
+## Court 001
+
+`civic-court-001` carries the build, side history, gates, Exposure and combat timeline from Grid Junction to Authority Court. It retains the defeated Daemon snapshot and exposes a separate Moderate snapshot with policy, transition deadline, attack geometry and vulnerability interval. Movement and sensing use the same start-of-tick policy even when a later hit ends that phase. A living clear emits extractionArmed once and unlocks the moderate gate without reducing Exposure. See [Authority Court](../docs/authority-court.md) for the review route.
+
+## Extraction study · U-14
+
+`civic-extraction-001` extends Court 001 only when explicitly requested through the extraction entry point. Earlier studies and tapes keep their own identities. After a living core and both boss clears, the snapshot exposes `extraction.routes`, each with kind, surface, fixed-point position, radius, required ticks and a finite pressure cap. Token completion and the restore gate enable their respective alternates. Preview selection belongs to presentation. Only occupancy changes the authoritative active kind and hold.
+
+On living ticks the director considers the new occupancy for pressure. A hold reserves a finite response with previously earned district tokens. Each admitted arrival debits its profile cost from existing balances in recipe order. A warning never spends tokens. The warning lasts 60 ticks and arrivals stay at least 120 ticks apart within the sector. An interrupted hold cancels its uncommitted dispatch, preserves unused capacity and leaves committed actors in play. The dispatcher skips arrivals that would fall at or after success.
+
+Phase 10 emits exitReset on departure and exitEntered on fresh entry, in that order for a direct switch. A lethal tick skips occupancy credit. A living uninterrupted hold sets won and terminal `extracted`. The only terminal fact is studyEnded. Further commands return Terminal and leave the digest unchanged. See [routes and evidence](../docs/extraction.md).

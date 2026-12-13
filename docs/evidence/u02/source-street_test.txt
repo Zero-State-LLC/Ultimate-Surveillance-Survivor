@@ -1,0 +1,3 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS street. Cover matches the snapshot, the opened gate is gone and the input is unchanged.

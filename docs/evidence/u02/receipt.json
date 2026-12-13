@@ -1,0 +1,116 @@
+{
+  "source": {
+    "adapter.gd": "1fb29860c5756ee253b41e29984a9edaac5d2fb5acf4bcd784fc3d414db77668",
+    "adapter.gd.uid": "83edd146f37d934b531dfa03b9053428d58776c8a9162ac5d2e059537c3652d6",
+    "cast.gd": "1adb4dede1b1c4c6dfc3cb2911cfc570bda7dcfcb3cca6d2e1b07a0a3cbe9038",
+    "cast.gd.uid": "7b66861e2635517e6f16a48a92625f4083894ae2ef84dfe10ed05ec6b28bbba0",
+    "export_presets.cfg": "4f7a4c1f0b01d3ade579dcb4a2f452d1c0660649e6f32e704a8dc591bb8145d1",
+    "main.gd": "e1c0880249bc15aa22b5614dd002bbbf207bbe35306fd9be772d13bcae7fd9a2",
+    "main.gd.uid": "b1f463600619f878c657706421cae16b711e11b019382de4a5b75e2cc351a554",
+    "main.tscn": "c60b439c4a0d39eab7313ab63178b272fc628351eb21297ea96bb53a92cc02ca",
+    "models.gd": "6054613dcb826a2bc0fccb694ae8b023fa3ba6b855d7d24c0e9e3daaa9b4e97a",
+    "models.gd.uid": "ea31d8d93c1672933fa10a60bd26008c3e9aa18bd187c0bd9e350bd64e0f373f",
+    "overlay.gd": "f9d721ad9c4332122a3321f67e1323cc49e6c6c53b810979295f6e7e7c102a5d",
+    "overlay.gd.uid": "fdece8b9acc2585ab0c8aa5d905e2ce2d9e49b9d35ba45fab6ae425373b62e62",
+    "project.godot": "e6196280e90a7abe94bb63de646da52030021fd9f5a6791992bb64b14932f411",
+    "street.gd": "c02fbfcd9dc8b4b2b9278cbd50994d5a341ed61c292d90ffd55f6bf71cf7410a",
+    "street.gd.uid": "c25c32427ac389cf780a0912278ee41f168b65c3512e8e348cdc01fdfd558f56"
+  },
+  "interpreter": {
+    "version": "3.14.10",
+    "exe_sha256": "d718435b892db4ad5b547d12fec61be7baa7faf7a58d857ea58053be24c7a000",
+    "dll_sha256": "d8a06cc6ca3348925ea29e343e1c5c5895fe0bb433ff913e1cee44caf358aa6a",
+    "status": "pinned-windows-x64"
+  },
+  "editor": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643",
+  "exe": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562",
+  "pack": "88c629e4f9a5fba9bdd147d78345d8898d81b668c1a77ba835c68092e41db429",
+  "oracle": "d8e6b8f691f46cf0929ac3cb2da2015e081c5ee88b8ed1cc3c8a74b456bedf4c",
+  "tape": "8449c81e8795f60525c7701eee48e59d29a169ec1d0962dbe5bd99b40b97068f",
+  "runs_per_target": [
+    {
+      "events": 3483,
+      "first_contact": 125,
+      "first_hit": 6858,
+      "first_warning": 121,
+      "hp": 66,
+      "ordered": "9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08",
+      "outcome": "success",
+      "run": 1,
+      "state": "c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac",
+      "ticks": 16397
+    },
+    {
+      "events": 3483,
+      "first_contact": 125,
+      "first_hit": 6858,
+      "first_warning": 121,
+      "hp": 66,
+      "ordered": "9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08",
+      "outcome": "success",
+      "run": 2,
+      "state": "c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac",
+      "ticks": 16397
+    },
+    {
+      "events": 3483,
+      "first_contact": 125,
+      "first_hit": 6858,
+      "first_warning": 121,
+      "hp": 66,
+      "ordered": "9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08",
+      "outcome": "success",
+      "run": 3,
+      "state": "c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac",
+      "ticks": 16397
+    }
+  ],
+  "captures": {
+    "high": {
+      "adapter": "NVIDIA GeForce RTX 5060 Ti",
+      "interval_ms": {
+        "p50": 10.481,
+        "p95": 30.188,
+        "p99": 40.017,
+        "p100": 55.972
+      },
+      "sha256": {
+        "frame.png": "426289a3bf78aef681224d9a8a9148818b85a07476f48db139e929898388327c",
+        "approach.png": "c00d129475cc53cfb2b7055d2e2051e9b332c20f124d0ae7fc8f5a1f30a6c273",
+        "warning.png": "e51920c17521e27f044037e873e58bf5bafdbf08dd951b0d48289eb823d04109",
+        "before.png": "096bd336f777a5b3cc544e7f9615e44a6df3f6ccba335ac3751921acea8f8848",
+        "contact.png": "fed773c14e760de62bb4b00b9d1ce7fab3abd5e9e9cb26d49ab59f136f7cdf2a",
+        "inside.png": "745b35e55c8a9fc72b05332c149d951cce6184043602cec44a7ee10a27854cf9",
+        "clear.png": "c63f51a4995015c6de69deffc657b03c5843096b31ee3bb55037ac9f778338a0",
+        "choice-1.png": "f921ff2aa3ea2babc018dbc8f6f30d3d4a214967312eb435af7372f8a4e08b12",
+        "choice-2.png": "531b2fe99b201f3e3a3f1f12cd4416b53eff6a7d0f399342423ae28798d306c2",
+        "pre-hit.png": "aea8e8b100211a6c081212dc3710c3126f3725ba01acec2e67f59dadf339e612",
+        "hit.png": "e6d097500aeaa47f5b28fc752b6e79c4d9088f1f87dc290d4d979ed6f2adc529",
+        "success.png": "4fba7dfb68de653bf164ca3b802ca84cb6cf1e7e4d7a2608818ce8d015ba5a5f"
+      }
+    },
+    "performance": {
+      "adapter": "NVIDIA GeForce RTX 5060 Ti",
+      "interval_ms": {
+        "p50": 2.157,
+        "p95": 3.693,
+        "p99": 4.809,
+        "p100": 26.452
+      },
+      "sha256": {
+        "frame.png": "6ff1221f4cb0d7697c74fd0f46ce37be7e67ac475b4bd3aed01c027fc5d961b0",
+        "approach.png": "7494e3f499e3292dda25ca63c6dc2f9aeebb629c5914104e5c5016632ef983fb",
+        "warning.png": "bf27f31ddef623292d19601f66364b97cc49008c410ada4b5ab66990bf47734a",
+        "before.png": "92a18cfb9f2f23f062413fbe1bb53b0fa254978b9b012ff8eeac9d5b3c090a1e",
+        "contact.png": "b7fbf81c1d83f4ee1e3e1d3798f81684daf3478def51d39a43636584a8e2b0e3",
+        "inside.png": "2f5f340bb32f397311de8220e9f077b935178af87252cc88e402bc8ac2ef37f2",
+        "clear.png": "3c0f85a8a2bc8f3423b1a619b8d6b34eb97923d98af5e35ad5d6371942b375a2",
+        "choice-1.png": "b25944060596b635d83212e3b6c93d2e9be91f39f03b2524c91ed59ed24f920e",
+        "choice-2.png": "35313a8afc850c2a0ebed4244c2bc503bc361ae8dc00c728773e794b27a10fcf",
+        "pre-hit.png": "0fbfb04ccb465c0532a68ee80b5fad431a2d5da0cb73043f6fa9cc48b37a63c8",
+        "hit.png": "1c9ac650da469cb61f4c4892b77ce103f24f37c385f8f1d561aa28b6bc7539b8",
+        "success.png": "57ea5ac9258d6644d294d561aa382373ee34869b30c8b58259b3c1781f45a556"
+      }
+    }
+  }
+}

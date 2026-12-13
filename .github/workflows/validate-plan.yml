@@ -1,15 +1,161 @@
-name: Validate planning baseline
+name: Validate Ultimate
 on:
   push:
   pull_request:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ultimate-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python scripts/validate_plan.py
+      - name: Check specification and canonical command vectors
+        run: |
+          python -B scripts/validate_plan.py
+          python -B scripts/check_candidate_001.py
+      - name: Test admission, issue routing, camera protocol and capture integrity
+        run: |
+          python -B -m unittest discover -s tests -v
+          python -B -m unittest discover -s docs/research/wf05 -v
+          python -B tests/corridor/test_capture.py -v
+          python -B docs/research/wf04/check.py
+          python -B tests/movement/verify.py
+      - name: Check public repository and live GitHub dependencies on the integration branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/integration/ultimate'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B scripts/resume.py --check-only
+
+  godot:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Fetch the two pinned Godot archives
+        run: |
+          mkdir -p "$RUNNER_TEMP/cache"
+          cd "$RUNNER_TEMP/cache"
+          for file in Godot_v4.7.2-stable_linux.x86_64.zip Godot_v4.7.2-stable_export_templates.tpz; do
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+              --output "$file" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$file"
+          done
+      - name: Verify SHA-512 pins, export the Windows pack and check shutdown on Linux
+        run: python -B scripts/verify_build.py shell --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/shell"
+      - name: Compare all 300 seeded recipes in source and pack
+        run: python -B tests/world/check.py "$RUNNER_TEMP/shell"
+      - name: Replay movement and verify every state and event digest
+        run: |
+          base="$RUNNER_TEMP/shell"
+          editor="$base/engine/Godot_v4.7.2-stable_linux.x86_64"
+          mkdir -p "$RUNNER_TEMP/movement"
+          "$editor" --headless --path "$base/src/game" --script "$PWD/tests/movement/check.gd" -- --matrix 2>&1 | tee "$RUNNER_TEMP/movement/source.txt"
+          "$editor" --headless --main-pack "$base/Windows/Ultimate.pck" --script "$PWD/tests/movement/check.gd" -- --matrix 2>&1 | tee "$RUNNER_TEMP/movement/pack.txt"
+          python -B tests/movement/verify.py "$RUNNER_TEMP/movement" --matrix
+        shell: bash
+      - name: Check Linux standalone startup and cross-export the unsigned desktop title
+        run: |
+          python -B scripts/check_platforms.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/platforms"
+          grep -F "Completed load for: 'res://main.tscn'" "$RUNNER_TEMP/platforms/linux-engine.log"
+      - name: Build and run the isolated Civic Relay course without any legacy pack
+        run: python -B scripts/verify_relay.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/relay"
+      - name: Verify both relay packs against the Windows build and record member hashes
+        shell: bash
+        run: |
+          base="$RUNNER_TEMP/relay"
+          cmp "$base/Windows/CivicRelay.pck" "$base/Linux/CivicRelay.pck"
+          pack="$base/Linux/CivicRelay.pck"
+          "$base/engine/Godot_v4.7.2-stable_linux.x86_64" --headless --main-pack "$pack" \
+            --script "$PWD/tests/relay/contents.gd" -- "$pack" 2>&1 | tee "$base/inventory.log"
+          grep -q '^RELAY-INVENTORY ' "$base/inventory.log"
+          python - "$base/relay.json" "$pack" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          windows = json.loads(Path("docs/evidence/relay/windows.json").read_bytes())
+          linux = json.loads(Path(sys.argv[1]).read_bytes())
+          if (windows["host"], linux["host"]) != ("windows", "linux"):
+              raise SystemExit("Expected independent Windows and Linux builds")
+          for key in ("godot", "driver", "sources", "tests"):
+              if windows[key] != linux[key]:
+                  raise SystemExit(f"Relay {key} differs from the Windows receipt")
+          actual = hashlib.sha256(Path(sys.argv[2]).read_bytes()).hexdigest()
+          for report in (windows, linux):
+              if report["windows"] != actual or report["linux"] != actual:
+                  raise SystemExit("Relay pack differs across builds. Compare the member hashes above.")
+          print("PASS relay cross-host pack", actual)
+          PY
+      - name: Verify Residential trace source, desktop packs and native startup
+        run: python -B scripts/verify_encounter.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/trace"
+      - name: Capture the playable Residential trace with software Vulkan
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_DRIVER_FILES"
+          mkdir "$RUNNER_TEMP/cards"
+          timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" \
+            "$RUNNER_TEMP/trace/Linux/CivicPulse.x86_64" --audio-driver Dummy \
+            --rendering-method forward_plus --rendering-driver vulkan -- --cards "$RUNNER_TEMP/cards" \
+            2>&1 | tee "$RUNNER_TEMP/trace/render.log"
+          test "$(find "$RUNNER_TEMP/cards" -name "motion-*.jpg" | wc -l)" = 40
+          test "$(find "$RUNNER_TEMP/cards" -name "court-*.jpg" | wc -l)" = 30
+          test "$(find "$RUNNER_TEMP/cards" -name "district-*.jpg" | wc -l)" = 56
+          test "$(find "$RUNNER_TEMP/cards" -name "tram-*.jpg" | wc -l)" = 21
+          test "$(find "$RUNNER_TEMP/cards" -name "escape-*.jpg" | wc -l)" = 24
+          test "$(find "$RUNNER_TEMP/cards" -name "cover-*.jpg" | wc -l)" = 24
+          test -s "$RUNNER_TEMP/cards/districts.json"
+          python3 -B tests/art/native_windows.py "$RUNNER_TEMP/cards/districts.json"
+          grep -E 'Vulkan .*Forward\+' "$RUNNER_TEMP/trace/render.log"
+          if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/trace/render.log"; then exit 1; fi
+          for frame in 0000 0020 0082 0150 0808 0820 0930 1008 1020 1130 1208 1220 1330; do
+            test -s "$RUNNER_TEMP/cards/stop-$frame.png"
+          done
+          "$RUNNER_TEMP/trace/engine/Godot_v4.7.2-stable_linux.x86_64" --headless \
+            --main-pack "$RUNNER_TEMP/trace/Linux/CivicPulse.pck" \
+            --script "$PWD/tests/encounter/previews.gd" -- "$RUNNER_TEMP/cards"
+          python3 -B scripts/review_packet.py --cards "$RUNNER_TEMP/cards" \
+            --encounter "$RUNNER_TEMP/trace/encounter.json" --out "$RUNNER_TEMP/corridor"
+      - name: Retain anonymous corridor cards for engineering review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: corridor-review
+          retention-days: 3
+          path: ${{ runner.temp }}/corridor/review/
+      - name: Retain engineering views and test receipt for inspection
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: residential-trace
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/cards/stop-*.png
+            ${{ runner.temp }}/cards/motion-*.jpg
+            ${{ runner.temp }}/cards/court-*.jpg
+            ${{ runner.temp }}/cards/district-*.jpg
+            ${{ runner.temp }}/cards/cover-*.jpg
+            ${{ runner.temp }}/cards/escape-*.jpg
+            ${{ runner.temp }}/cards/tram-*.jpg
+            ${{ runner.temp }}/cards/districts.json
+            ${{ runner.temp }}/trace/encounter.json
+            ${{ runner.temp }}/corridor/operator.json

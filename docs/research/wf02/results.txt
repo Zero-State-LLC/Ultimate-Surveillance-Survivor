@@ -1,0 +1,94 @@
+Workspace 24 Apache-2.0
+eo-agents 0.1.0 {'workspace': True} deps 16 anyhow,bytemuck,eo-assets,eo-data,eo-sim,eo-street,eo-structures,glam,gltf,image-webp,meshopt,png,serde,serde_json,sha2,texpresso
+eo-app 0.1.0 {'workspace': True} deps 30 anyhow,bytemuck,eo-agents,eo-assets,eo-audio,eo-builtin,eo-data,eo-farshore,eo-hills,eo-kit,eo-landmarks,eo-look,eo-net,eo-player,eo-props,eo-render,eo-server,eo-sim,eo-sky,eo-street,eo-structures,eo-ui,eo-water,glam,hound,png,pollster,serde,serde_json,winit
+eo-assets 0.1.0 {'workspace': True} deps 10 anyhow,bytemuck,eo-data,glam,gltf,intel_tex_2,png,serde,serde_json,sha2
+eo-audio 0.1.0 {'workspace': True} deps 8 anyhow,cpal,eo-data,hound,rtrb,serde,serde_json,sha2
+eo-builtin 0.1.0 {'workspace': True} deps 1 eo-data
+eo-data 0.1.0 {'workspace': True} deps 5 anyhow,flate2,serde,serde_json,sha2
+eo-farshore 0.1.0 {'workspace': True} deps 11 anyhow,eo-data,flate2,gltf,half,jpeg-decoder,meshopt,serde,serde_json,sha2,tiff
+eo-frontage 0.1.0 {'workspace': True} deps 6 eo-data,eo-kit,flate2,serde,serde_json,sha2
+eo-hills 0.1.0 {'workspace': True} deps 6 anyhow,eo-data,eo-landmarks,flate2,serde,serde_json
+eo-kit 0.1.0 {'workspace': True} deps 5 earcut,eo-data,flate2,serde,serde_json
+eo-landmarks 0.1.0 {'workspace': True} deps 11 anyhow,earcut,eo-data,eo-farshore,eo-look,eo-sky,eo-water,flate2,serde,serde_json,sha2
+eo-look 0.1.0 {'workspace': True} deps 2 serde,serde_json
+eo-net 0.1.0 {'workspace': True} deps 12 anyhow,eo-assets,eo-data,eo-farshore,eo-landmarks,eo-player,eo-sky,eo-street,eo-structures,glam,serde,serde_json
+eo-player 0.1.0 {'workspace': True} deps 13 anyhow,earcut,eo-data,eo-farshore,eo-hills,eo-landmarks,eo-street,eo-structures,eo-water,glam,rapier3d,serde,serde_json
+eo-props 0.1.0 {'workspace': True} deps 14 ab_glyph,anyhow,eo-data,eo-landmarks,eo-street,eo-streetscape,eo-structures,flate2,meshopt,png,serde,serde_json,sha2,tiny-skia
+eo-render 0.1.0 {'workspace': True} deps 23 anyhow,bytemuck,earcut,eo-agents,eo-assets,eo-data,eo-farshore,eo-hills,eo-kit,eo-landmarks,eo-look,eo-props,eo-sky,eo-street,eo-structures,eo-water,glam,gltf,png,pollster,serde_json,sha2,wgpu
+eo-server 0.1.0 {'workspace': True} deps 10 anyhow,eo-builtin,eo-data,eo-net,eo-player,eo-sim,eo-street,eo-structures,glam,serde_json
+eo-sim 0.1.0 {'workspace': True} deps 6 anyhow,bytemuck,eo-data,flate2,serde,serde_json
+eo-sky 0.1.0 {'workspace': True} deps 1 eo-look
+eo-street 0.1.0 {'workspace': True} deps 7 anyhow,earcut,eo-data,eo-streetscape,flate2,serde,serde_json
+eo-streetscape 0.1.0 {'workspace': True} deps 10 anyhow,bytemuck,earcut,eo-data,flate2,glam,i_overlay,rstar,serde,serde_json
+eo-structures 0.1.0 {'workspace': True} deps 6 anyhow,eo-data,eo-landmarks,eo-street,eo-streetscape,sha2
+eo-ui 0.1.0 {'workspace': True} deps 8 ab_glyph,anyhow,bytemuck,earcut,eo-data,serde,serde_json,wgpu
+eo-water 0.1.0 {'workspace': True} deps 8 anyhow,eo-data,eo-farshore,flate2,libm,serde,serde_json,sha2
+Build scripts ['eo-app', 'eo-assets', 'eo-frontage', 'eo-kit', 'eo-render', 'eo-street', 'eo-structures']
+Locked 376 third-party 352 registry 351 checksummed 351
+Non-registry [('wgpu-hal', '30.0.2')]
+Declared 341 missing [('chrono', '0.4.45'), ('i_float', '5.0.0'), ('i_key_sort', '0.12.0'), ('i_overlay', '9.2.1'), ('i_shape', '5.0.0'), ('i_tree', '0.20.0'), ('iana-time-zone', '0.1.65'), ('iana-time-zone-haiku', '0.1.2'), ('las', '0.11.2'), ('laz', '0.13.0'), ('uuid', '1.29.3')] extra []
+eo-kit local 2 ['eo-data', 'eo-kit'] external names 6 ['anyhow', 'earcut', 'flate2', 'serde', 'serde_json', 'sha2']
+eo-street local 3 ['eo-data', 'eo-street', 'eo-streetscape'] external names 10 ['anyhow', 'bytemuck', 'earcut', 'flate2', 'glam', 'i_overlay', 'rstar', 'serde', 'serde_json', 'sha2']
+eo-streetscape local 2 ['eo-data', 'eo-streetscape'] external names 10 ['anyhow', 'bytemuck', 'earcut', 'flate2', 'glam', 'i_overlay', 'rstar', 'serde', 'serde_json', 'sha2']
+eo-data local 1 ['eo-data'] external names 5 ['anyhow', 'flate2', 'serde', 'serde_json', 'sha2']
+eo-props local 10 ['eo-data', 'eo-farshore', 'eo-landmarks', 'eo-look', 'eo-props', 'eo-sky', 'eo-street', 'eo-streetscape', 'eo-structures', 'eo-water'] external names 19 ['ab_glyph', 'anyhow', 'bytemuck', 'earcut', 'flate2', 'glam', 'gltf', 'half', 'i_overlay', 'jpeg-decoder', 'libm', 'meshopt', 'png', 'rstar', 'serde', 'serde_json', 'sha2', 'tiff', 'tiny-skia']
+native/Cargo.toml 50c660658595b49efb1205f1e493fc4f666ec2137f1e4f91ce9263104be26f88
+native/Cargo.lock 3dfefec985833cfbf496cd11aa46338f5983b2e2bd5437c489ca76da2d7d3c00
+LICENSE 971980736deb2bb47ca5be04a9508321cec214ced9e2a452eff9d35fff974f8b
+NOTICE ec2064f28832ef0179498bbeb79c6343f169817bd2a875a40f72720c7dcc0cdb
+THIRD_PARTY_NOTICES.md ee02af89a048d518109b6922ae5ec1687afb6eadc50b20468490735431c181e5
+native/vendor/wgpu-hal/EARTH-ONLINE.md 8d5823c234254f37eb8b1e701309c5800b299cdc26aa3a3269463bebbc04b982
+scripts/assets/build-street-props-v2.py 2ce9ad0f1d30d0bfd37e57807b1b7ab0f00a088e990e730909919ae8679aa63c
+blender.exe 739a8167f81fc3dbcabaa448bb5335923b04c91f9a2408fd979c778e14d3d642
+Godot_v4.7.2-stable_win64_console.exe c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643
+Case base
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_meshopt_bridge.dll
+11:30:54 | INFO: Starting glTF 2.0 export
+11:30:54 | INFO: Extracting primitive: Fixture
+11:30:54 | INFO: Primitives created: 1
+11:30:54 | INFO: Finished glTF 2.0 export in 0.05235099792480469 s
+
+EO export {'min': [126, 0, 7], 'max': [128, 1.25, 7.5], 'dims': [2, 1.25, 0.5], 'triangles': 12, 'materials': [], 'images': [], 'nodes': ['Fixture']}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+earth.glb sha256=ba0ef7bf43d6b6fd8c9ad187c2cb666db342356135046ee3a2fc4e54c95cc5c2 triangles=12 valid=true
+godot.glb sha256=d5798a38009f818e83b0a8c2b9e98fdb0e537b92ed09b0a4e0b435a1581134a5 triangles=12 valid=true  exit 0
+GLB byte lengths 1408 2644
+Case repeat
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_meshopt_bridge.dll
+11:30:55 | INFO: Starting glTF 2.0 export
+11:30:55 | INFO: Extracting primitive: Fixture
+11:30:55 | INFO: Primitives created: 1
+11:30:55 | INFO: Finished glTF 2.0 export in 0.05722975730895996 s
+
+EO export {'min': [126, 0, 7], 'max': [128, 1.25, 7.5], 'dims': [2, 1.25, 0.5], 'triangles': 12, 'materials': [], 'images': [], 'nodes': ['Fixture']}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+earth.glb sha256=ba0ef7bf43d6b6fd8c9ad187c2cb666db342356135046ee3a2fc4e54c95cc5c2 triangles=12 valid=true
+godot.glb sha256=d5798a38009f818e83b0a8c2b9e98fdb0e537b92ed09b0a4e0b435a1581134a5 triangles=12 valid=true  exit 0
+GLB byte lengths 1408 2644
+Case negative
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_meshopt_bridge.dll
+11:30:57 | INFO: Starting glTF 2.0 export
+11:30:57 | INFO: Extracting primitive: Fixture
+11:30:57 | INFO: Primitives created: 1
+11:30:57 | INFO: Finished glTF 2.0 export in 0.0650637149810791 s
+
+EO export {'min': [126, 0, 7], 'max': [128, 1.25, 7.5], 'dims': [2, 1.25, 0.5], 'triangles': 12, 'materials': [], 'images': [], 'nodes': ['Fixture']}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+earth.glb sha256=f01a66e01c767ece8682e031cbe0b5f9e8a210d65660879876daaad19ec5b970 triangles=12 valid=false
+godot.glb sha256=d5798a38009f818e83b0a8c2b9e98fdb0e537b92ed09b0a4e0b435a1581134a5 triangles=12 valid=true  exit 1
+GLB byte lengths 1408 2644

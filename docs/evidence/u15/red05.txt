@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS chunk generation
+FAIL lowest sole corner touches ramp
+FAIL lowest sole corner touches ramp
+FAIL duplicate renderer sample must preserve stride
+FAIL all harbor piles and four hulls intersect the water

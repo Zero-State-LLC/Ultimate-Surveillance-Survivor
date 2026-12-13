@@ -1,0 +1,857 @@
+{
+  "source-runner": [
+    "Courier planted intervals 35 of 39, failures 0"
+  ],
+  "source-plaza": [
+    "PASS plaza"
+  ],
+  "source-transit": [
+    "PASS transit"
+  ],
+  "source-score": [
+    "PASS score"
+  ],
+  "source-focus": [
+    "PASS focus"
+  ],
+  "source-mixer": [
+    "PASS mixer"
+  ],
+  "source-metrics": [
+    "PASS metrics"
+  ],
+  "source-journey": [
+    "PASS seven districts 11663 d263d28faffd2d79117c012d8f5d92071b5f4e3abe480b62da985d9b3d635dd0"
+  ],
+  "source-spatial": [
+    "U-16 spatial presentation passed"
+  ],
+  "source-large": [
+    "PASS large"
+  ],
+  "source-impact": [
+    "Impact failures 0"
+  ],
+  "source-status": [
+    "PASS enlarged markers"
+  ],
+  "source-interruption": [
+    "PASS interrupted forecasts"
+  ],
+  "source-access": [
+    "PASS settings"
+  ],
+  "source-retire": [
+    "PASS caption retirement"
+  ],
+  "source-spacing": [
+    "PASS guidance spacing"
+  ],
+  "source-standard": [
+    "PASS standard guidance"
+  ],
+  "source-daemon-view": [
+    "PASS Daemon presentation"
+  ],
+  "source-daemon-ties": [
+    "DAEMON_TIES_OK"
+  ],
+  "source-daemon-late": [
+    "PASS late ricochet"
+  ],
+  "source-daemon-optional": [
+    "PASS four Court routes [[\"civicPulse\", 6378, 35, \"bfd50d33734d0684683281bfc630876f7430449d10542479a3a36cc1d3576c18\"], [\"chorus\", 6430, 29, \"472c3c2802491144f77f1db3eb7655c181b035867f0f730ed6b89fa6840507d7\"], [\"arcLoom\", 7480, 18, \"8ee874de348d0c08aad24cf45dc2da3f54cfced1a678890837eb2278e3032278\"], [\"afterimage\", 6776, 17, \"1ca9c8fb50dad5b8151a82d0a9c1f2e490add5ced9fb0371b3dfc3dd13fcfad0\"]]"
+  ],
+  "source-boarding": [
+    "PASS boarding"
+  ],
+  "source-capture-close": [
+    "PROBE crossing close at warmup 1140"
+  ],
+  "source-tags": [
+    "PASS combat tags"
+  ],
+  "source-detour": [
+    "PASS detour ad6daece450cc0f4ddf80fe8893beccb601f5f95af6445230160c6a8ff59bca2"
+  ],
+  "source-eviction": [
+    "PASS eviction 12164 ef91c5f6e5c449526141d847e73efa389ed6a5c7f4aadafd0f2ec97270552e0c"
+  ],
+  "source-rain": [
+    "PASS rain"
+  ],
+  "source-crossings": [
+    "PASS crossings f06450f2ad8639c22f26dfd4aa578a3a3763cd453b5f08481f9bd7dfd788c997 c597555c42cb14dc46290bdd5dbfbf56861ffb76e44b8835e2fd2b2cefe98233"
+  ],
+  "source-quay": [
+    "PASS quay"
+  ],
+  "source-labels": [
+    "PASS combat labels"
+  ],
+  "source-jobs": [
+    "PASS late jobs"
+  ],
+  "source-sidestep": [
+    "PASS sidestep 54 ef91c5f6e5c449526141d847e73efa389ed6a5c7f4aadafd0f2ec97270552e0c"
+  ],
+  "source-return": [
+    "PASS return 12364 aebe862b94ebe6b3b1de4dad49701cde230e8050ffbe628506a6db5d36789a23"
+  ],
+  "source-exit-blackout": [
+    "PASS Extraction blackout 22613 fc09f1c8da1f18edb17956857ac4457a14780fe594db57755ae9b05c03cbaa1c 25a478de34dc8e42b007b26d9e287c8bac690d4acbfae1d8408e2cc96b9e770f"
+  ],
+  "source-exit-model": [
+    "EXTRACTION_MODEL_OK"
+  ],
+  "source-exit-view": [
+    "PASS exit view"
+  ],
+  "source-exit-ties": [
+    "PASS settlement exits"
+  ],
+  "source-exit-phoenixSteps": [
+    "PASS Extraction phoenixSteps 12164 6ce81f6227c3317acfc4a0617e3e0c3c2318996dad24273afbe094fa38536746 4653bc29bf7a3fb7fd3735d868faec84ecd90026b1335e49ecf58239aeeb634c"
+  ],
+  "source-exit-serviceGate": [
+    "PASS Extraction serviceGate 14034 a08f1b13086bcaaf47b7d516b9108af75c22544f8a8a5cc709aa0d76fc27492c 441e0a2e3b6e20bc41a8974ec35ec2efce6c382707b08039398bb000be48fa83"
+  ],
+  "source-exit-transitExit": [
+    "PASS Extraction transitExit 14736 a55dad4d48bfd81538885c77605e068a2c2a2555399271f93215a4ee0c2ef588 7f80d74f22f7052e95b67f180d705ed4df4e5a57ce13a83073f7fd3b42e79d81"
+  ],
+  "source-court": [
+    "PASS Court 11037 ffbb41c88c804a7abae8a9a6280bc84ead6764689700cc3fd8ceedc8ff133bc6 0a30eb72214d36d3871ed1f7df3fc8b8f54629d030bffe33a39a05b85b18f787"
+  ],
+  "source-court-model": [
+    "MODERATE_MODEL_OK"
+  ],
+  "source-moderate-ties": [
+    "MODERATE_TIES_OK"
+  ],
+  "source-pressure": [
+    "PASS Court pressure"
+  ],
+  "source-court-view": [
+    "PASS Moderate presentation"
+  ],
+  "source-court-civicPulse": [
+    "PASS Moderate kits [[\"civicPulse\", 8694, 55, \"29571cf0c93bda7a6425a6145589c98f4067eefac9d21ed79c5c2ef07f6828d3\"]]"
+  ],
+  "source-court-chorus": [
+    "PASS Moderate kits [[\"chorus\", 9006, 49, \"ed0d5002232aa50e701887c47cfc67f0fde7a25bf4682c09a2d7f161c460f458\"]]"
+  ],
+  "source-court-arcLoom": [
+    "PASS Moderate kits [[\"arcLoom\", 11017, 18, \"a89ccd085d7223d600fc4806f7e3d5457407e81922db1f8d4960b9c6c18187b8\"]]"
+  ],
+  "source-court-afterimage": [
+    "PASS Moderate kits [[\"afterimage\", 11031, 37, \"8aa044ef65c43dfd4dbdc286a13185dcc773a938d19777d6fc4a44fdfb55d464\"]]"
+  ],
+  "source-daemon-model": [
+    "DAEMON_MODEL_OK"
+  ],
+  "source-daemon-run": [
+    "PASS daemon 8452 0 9cf41e55ad76c0dd801276bcc66bc776ae813e353c47517e91f3de6a64550b92 8161bbb57eaba5e764fbb920476a15d2eef56114021c47c034275cb28eab7082 8380 3 83d36b4dd90e57375cca01d369aa927e5353d55647ccfbe3dfd25ed0759694ee 29e9a7be0c8945f46623dfa8b50bbad52609f4e9558e662d3b958daa74dddd71"
+  ],
+  "source-contract-route": [
+    "PASS contract route 320 2d03d92adb5ba83e76d1fc6a919a2941e08e1e90a2693ced168fdd0d55a8eb94"
+  ],
+  "source-contract-hud": [
+    "PASS contract HUD"
+  ],
+  "source-contract-controls": [
+    "PASS contract controls 3"
+  ],
+  "source-contract-model": [
+    "U-10 model PASS"
+  ],
+  "source-contract-waves": [
+    "U-10 waves PASS"
+  ],
+  "source-contracts-complete": [
+    "PASS district contracts 7179 [2880, 3192, 3478] [\"signalJammer\", \"tacticalReserve\", \"deadAir\", \"heal\", \"fieldDiscipline\", \"quickRecovery\"] 31f474eb5c0b6a31173920ec135d9f0b01982ba35fffbecad446814311f2405f 71884916282c9d9c0eea9e2ef900c43f379812cb91f6cb43d5794eef96f68daf expiry 5219 dfc0373c7a2c8e6ca24d8f3e1437dd0cf0b4ae414fa9e0bfd5910a16b86b869b ed650e1d5b0f4bedc5e25de666d7cc78db5e0ebb030c15649cb3c7cc61e7cc7b"
+  ],
+  "source-choices": [
+    "U-09 choices PASS"
+  ],
+  "source-sensing": [
+    "U-09 branch sensing PASS"
+  ],
+  "source-ricochet": [
+    "U-09 Ricochet vector failures 0"
+  ],
+  "source-workshop": [
+    "PASS workshop 6d3ffd56f353b0ccdea2f64628ddeac11b70e708a3521795c4e5adb8d809776b"
+  ],
+  "source-workshop-menu": [
+    "PASS checkpoint menu"
+  ],
+  "source-six": [
+    "PASS six 6dc8ce8792918eed849b704ee93f4633122e2e2c72eac811ca9caa09f1ef79a5"
+  ],
+  "source-combo": [
+    "PASS combo 89e740010b95b38235d7aa5004d13b0713dcbf907d96076ade055bf792e9d8f8"
+  ],
+  "source-caption": [
+    "PASS protected caption"
+  ],
+  "source-workshop-cues": [
+    "PASS workshop cues"
+  ],
+  "source-arsenal": [
+    "U-08 vector failures 0"
+  ],
+  "source-roles": [
+    "roles failures=0"
+  ],
+  "source-director": [
+    "U-11 PASS",
+    "Standard seeds=100 ticks=54000 reinforcements=300 kinds=7"
+  ],
+  "source-patrol": [
+    "PASS patrol 12 1a0e59ed37195244a70246d35b778acb2d186ff243341dfd311cbf909101926b"
+  ],
+  "source-patrol-controls": [
+    "PASS patrol controls"
+  ],
+  "source-pacing": [
+    "PASS pressure 0d27830ed763fde9bf1fac726df7dbd53a00f026e3e2964042c62e135504dea2"
+  ],
+  "source-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "source-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "source-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "source-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "source-registration": [
+    "PASS registration 100"
+  ],
+  "source-alerts": [
+    "PASS alerts",
+    "Alerts 0 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 1 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 2 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793"
+  ],
+  "source-nodes": [
+    "PASS nodes",
+    "Nodes 0 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 1 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 2 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a"
+  ],
+  "source-network": [
+    "PASS network",
+    "Network 0 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 1 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 2 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0"
+  ],
+  "source-blackout": [
+    "PASS blackout f1c906a7d07edaf6afbd297248ea7e7d575eb807821a587c4aab22c8c23e6d2b 14674"
+  ],
+  "source-intent": [
+    "PASS intent"
+  ],
+  "source-network-controls": [
+    "PASS network controls"
+  ],
+  "source-signals": [
+    "PASS signals"
+  ],
+  "source-street": [
+    "PASS street"
+  ],
+  "source-queued": [
+    "PASS queued controls"
+  ],
+  "source-controls": [
+    "PASS relay controls"
+  ],
+  "source-view": [
+    "PASS encounter projection"
+  ],
+  "windows-runner": [
+    "Courier planted intervals 35 of 39, failures 0"
+  ],
+  "windows-plaza": [
+    "PASS plaza"
+  ],
+  "windows-transit": [
+    "PASS transit"
+  ],
+  "windows-score": [
+    "PASS score"
+  ],
+  "windows-focus": [
+    "PASS focus"
+  ],
+  "windows-mixer": [
+    "PASS mixer"
+  ],
+  "windows-metrics": [
+    "PASS metrics"
+  ],
+  "windows-journey": [
+    "PASS seven districts 11663 d263d28faffd2d79117c012d8f5d92071b5f4e3abe480b62da985d9b3d635dd0"
+  ],
+  "windows-spatial": [
+    "U-16 spatial presentation passed"
+  ],
+  "windows-large": [
+    "PASS large"
+  ],
+  "windows-impact": [
+    "Impact failures 0"
+  ],
+  "windows-status": [
+    "PASS enlarged markers"
+  ],
+  "windows-interruption": [
+    "PASS interrupted forecasts"
+  ],
+  "windows-access": [
+    "PASS settings"
+  ],
+  "windows-retire": [
+    "PASS caption retirement"
+  ],
+  "windows-spacing": [
+    "PASS guidance spacing"
+  ],
+  "windows-standard": [
+    "PASS standard guidance"
+  ],
+  "windows-daemon-view": [
+    "PASS Daemon presentation"
+  ],
+  "windows-daemon-ties": [
+    "DAEMON_TIES_OK"
+  ],
+  "windows-daemon-late": [
+    "PASS late ricochet"
+  ],
+  "windows-daemon-optional": [
+    "PASS four Court routes [[\"civicPulse\", 6378, 35, \"bfd50d33734d0684683281bfc630876f7430449d10542479a3a36cc1d3576c18\"], [\"chorus\", 6430, 29, \"472c3c2802491144f77f1db3eb7655c181b035867f0f730ed6b89fa6840507d7\"], [\"arcLoom\", 7480, 18, \"8ee874de348d0c08aad24cf45dc2da3f54cfced1a678890837eb2278e3032278\"], [\"afterimage\", 6776, 17, \"1ca9c8fb50dad5b8151a82d0a9c1f2e490add5ced9fb0371b3dfc3dd13fcfad0\"]]"
+  ],
+  "windows-boarding": [
+    "PASS boarding"
+  ],
+  "windows-capture-close": [
+    "PROBE crossing close at warmup 1140"
+  ],
+  "windows-tags": [
+    "PASS combat tags"
+  ],
+  "windows-detour": [
+    "PASS detour ad6daece450cc0f4ddf80fe8893beccb601f5f95af6445230160c6a8ff59bca2"
+  ],
+  "windows-eviction": [
+    "PASS eviction 12164 ef91c5f6e5c449526141d847e73efa389ed6a5c7f4aadafd0f2ec97270552e0c"
+  ],
+  "windows-rain": [
+    "PASS rain"
+  ],
+  "windows-crossings": [
+    "PASS crossings f06450f2ad8639c22f26dfd4aa578a3a3763cd453b5f08481f9bd7dfd788c997 c597555c42cb14dc46290bdd5dbfbf56861ffb76e44b8835e2fd2b2cefe98233"
+  ],
+  "windows-quay": [
+    "PASS quay"
+  ],
+  "windows-labels": [
+    "PASS combat labels"
+  ],
+  "windows-jobs": [
+    "PASS late jobs"
+  ],
+  "windows-sidestep": [
+    "PASS sidestep 54 ef91c5f6e5c449526141d847e73efa389ed6a5c7f4aadafd0f2ec97270552e0c"
+  ],
+  "windows-return": [
+    "PASS return 12364 aebe862b94ebe6b3b1de4dad49701cde230e8050ffbe628506a6db5d36789a23"
+  ],
+  "windows-exit-blackout": [
+    "PASS Extraction blackout 22613 fc09f1c8da1f18edb17956857ac4457a14780fe594db57755ae9b05c03cbaa1c 25a478de34dc8e42b007b26d9e287c8bac690d4acbfae1d8408e2cc96b9e770f"
+  ],
+  "windows-exit-model": [
+    "EXTRACTION_MODEL_OK"
+  ],
+  "windows-exit-view": [
+    "PASS exit view"
+  ],
+  "windows-exit-ties": [
+    "PASS settlement exits"
+  ],
+  "windows-exit-phoenixSteps": [
+    "PASS Extraction phoenixSteps 12164 6ce81f6227c3317acfc4a0617e3e0c3c2318996dad24273afbe094fa38536746 4653bc29bf7a3fb7fd3735d868faec84ecd90026b1335e49ecf58239aeeb634c"
+  ],
+  "windows-exit-serviceGate": [
+    "PASS Extraction serviceGate 14034 a08f1b13086bcaaf47b7d516b9108af75c22544f8a8a5cc709aa0d76fc27492c 441e0a2e3b6e20bc41a8974ec35ec2efce6c382707b08039398bb000be48fa83"
+  ],
+  "windows-exit-transitExit": [
+    "PASS Extraction transitExit 14736 a55dad4d48bfd81538885c77605e068a2c2a2555399271f93215a4ee0c2ef588 7f80d74f22f7052e95b67f180d705ed4df4e5a57ce13a83073f7fd3b42e79d81"
+  ],
+  "windows-court": [
+    "PASS Court 11037 ffbb41c88c804a7abae8a9a6280bc84ead6764689700cc3fd8ceedc8ff133bc6 0a30eb72214d36d3871ed1f7df3fc8b8f54629d030bffe33a39a05b85b18f787"
+  ],
+  "windows-court-model": [
+    "MODERATE_MODEL_OK"
+  ],
+  "windows-moderate-ties": [
+    "MODERATE_TIES_OK"
+  ],
+  "windows-pressure": [
+    "PASS Court pressure"
+  ],
+  "windows-court-view": [
+    "PASS Moderate presentation"
+  ],
+  "windows-court-civicPulse": [
+    "PASS Moderate kits [[\"civicPulse\", 8694, 55, \"29571cf0c93bda7a6425a6145589c98f4067eefac9d21ed79c5c2ef07f6828d3\"]]"
+  ],
+  "windows-court-chorus": [
+    "PASS Moderate kits [[\"chorus\", 9006, 49, \"ed0d5002232aa50e701887c47cfc67f0fde7a25bf4682c09a2d7f161c460f458\"]]"
+  ],
+  "windows-court-arcLoom": [
+    "PASS Moderate kits [[\"arcLoom\", 11017, 18, \"a89ccd085d7223d600fc4806f7e3d5457407e81922db1f8d4960b9c6c18187b8\"]]"
+  ],
+  "windows-court-afterimage": [
+    "PASS Moderate kits [[\"afterimage\", 11031, 37, \"8aa044ef65c43dfd4dbdc286a13185dcc773a938d19777d6fc4a44fdfb55d464\"]]"
+  ],
+  "windows-daemon-model": [
+    "DAEMON_MODEL_OK"
+  ],
+  "windows-daemon-run": [
+    "PASS daemon 8452 0 9cf41e55ad76c0dd801276bcc66bc776ae813e353c47517e91f3de6a64550b92 8161bbb57eaba5e764fbb920476a15d2eef56114021c47c034275cb28eab7082 8380 3 83d36b4dd90e57375cca01d369aa927e5353d55647ccfbe3dfd25ed0759694ee 29e9a7be0c8945f46623dfa8b50bbad52609f4e9558e662d3b958daa74dddd71"
+  ],
+  "windows-contract-route": [
+    "PASS contract route 320 2d03d92adb5ba83e76d1fc6a919a2941e08e1e90a2693ced168fdd0d55a8eb94"
+  ],
+  "windows-contract-hud": [
+    "PASS contract HUD"
+  ],
+  "windows-contract-controls": [
+    "PASS contract controls 3"
+  ],
+  "windows-contract-model": [
+    "U-10 model PASS"
+  ],
+  "windows-contract-waves": [
+    "U-10 waves PASS"
+  ],
+  "windows-contracts-complete": [
+    "PASS district contracts 7179 [2880, 3192, 3478] [\"signalJammer\", \"tacticalReserve\", \"deadAir\", \"heal\", \"fieldDiscipline\", \"quickRecovery\"] 31f474eb5c0b6a31173920ec135d9f0b01982ba35fffbecad446814311f2405f 71884916282c9d9c0eea9e2ef900c43f379812cb91f6cb43d5794eef96f68daf expiry 5219 dfc0373c7a2c8e6ca24d8f3e1437dd0cf0b4ae414fa9e0bfd5910a16b86b869b ed650e1d5b0f4bedc5e25de666d7cc78db5e0ebb030c15649cb3c7cc61e7cc7b"
+  ],
+  "windows-choices": [
+    "U-09 choices PASS"
+  ],
+  "windows-sensing": [
+    "U-09 branch sensing PASS"
+  ],
+  "windows-ricochet": [
+    "U-09 Ricochet vector failures 0"
+  ],
+  "windows-workshop": [
+    "PASS workshop 6d3ffd56f353b0ccdea2f64628ddeac11b70e708a3521795c4e5adb8d809776b"
+  ],
+  "windows-workshop-menu": [
+    "PASS checkpoint menu"
+  ],
+  "windows-six": [
+    "PASS six 6dc8ce8792918eed849b704ee93f4633122e2e2c72eac811ca9caa09f1ef79a5"
+  ],
+  "windows-combo": [
+    "PASS combo 89e740010b95b38235d7aa5004d13b0713dcbf907d96076ade055bf792e9d8f8"
+  ],
+  "windows-caption": [
+    "PASS protected caption"
+  ],
+  "windows-workshop-cues": [
+    "PASS workshop cues"
+  ],
+  "windows-arsenal": [
+    "U-08 vector failures 0"
+  ],
+  "windows-roles": [
+    "roles failures=0"
+  ],
+  "windows-director": [
+    "U-11 PASS",
+    "Standard seeds=100 ticks=54000 reinforcements=300 kinds=7"
+  ],
+  "windows-patrol": [
+    "PASS patrol 12 1a0e59ed37195244a70246d35b778acb2d186ff243341dfd311cbf909101926b"
+  ],
+  "windows-patrol-controls": [
+    "PASS patrol controls"
+  ],
+  "windows-pacing": [
+    "PASS pressure 0d27830ed763fde9bf1fac726df7dbd53a00f026e3e2964042c62e135504dea2"
+  ],
+  "windows-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "windows-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "windows-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "windows-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "windows-registration": [
+    "PASS registration 100"
+  ],
+  "windows-alerts": [
+    "PASS alerts",
+    "Alerts 0 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 1 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 2 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793"
+  ],
+  "windows-nodes": [
+    "PASS nodes",
+    "Nodes 0 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 1 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 2 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a"
+  ],
+  "windows-network": [
+    "PASS network",
+    "Network 0 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 1 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 2 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0"
+  ],
+  "windows-blackout": [
+    "PASS blackout f1c906a7d07edaf6afbd297248ea7e7d575eb807821a587c4aab22c8c23e6d2b 14674"
+  ],
+  "windows-intent": [
+    "PASS intent"
+  ],
+  "windows-network-controls": [
+    "PASS network controls"
+  ],
+  "windows-signals": [
+    "PASS signals"
+  ],
+  "windows-street": [
+    "PASS street"
+  ],
+  "windows-queued": [
+    "PASS queued controls"
+  ],
+  "windows-controls": [
+    "PASS relay controls"
+  ],
+  "windows-view": [
+    "PASS encounter projection"
+  ],
+  "linux-runner": [
+    "Courier planted intervals 35 of 39, failures 0"
+  ],
+  "linux-plaza": [
+    "PASS plaza"
+  ],
+  "linux-transit": [
+    "PASS transit"
+  ],
+  "linux-score": [
+    "PASS score"
+  ],
+  "linux-focus": [
+    "PASS focus"
+  ],
+  "linux-mixer": [
+    "PASS mixer"
+  ],
+  "linux-metrics": [
+    "PASS metrics"
+  ],
+  "linux-journey": [
+    "PASS seven districts 11663 d263d28faffd2d79117c012d8f5d92071b5f4e3abe480b62da985d9b3d635dd0"
+  ],
+  "linux-spatial": [
+    "U-16 spatial presentation passed"
+  ],
+  "linux-large": [
+    "PASS large"
+  ],
+  "linux-impact": [
+    "Impact failures 0"
+  ],
+  "linux-status": [
+    "PASS enlarged markers"
+  ],
+  "linux-interruption": [
+    "PASS interrupted forecasts"
+  ],
+  "linux-access": [
+    "PASS settings"
+  ],
+  "linux-retire": [
+    "PASS caption retirement"
+  ],
+  "linux-spacing": [
+    "PASS guidance spacing"
+  ],
+  "linux-standard": [
+    "PASS standard guidance"
+  ],
+  "linux-daemon-view": [
+    "PASS Daemon presentation"
+  ],
+  "linux-daemon-ties": [
+    "DAEMON_TIES_OK"
+  ],
+  "linux-daemon-late": [
+    "PASS late ricochet"
+  ],
+  "linux-daemon-optional": [
+    "PASS four Court routes [[\"civicPulse\", 6378, 35, \"bfd50d33734d0684683281bfc630876f7430449d10542479a3a36cc1d3576c18\"], [\"chorus\", 6430, 29, \"472c3c2802491144f77f1db3eb7655c181b035867f0f730ed6b89fa6840507d7\"], [\"arcLoom\", 7480, 18, \"8ee874de348d0c08aad24cf45dc2da3f54cfced1a678890837eb2278e3032278\"], [\"afterimage\", 6776, 17, \"1ca9c8fb50dad5b8151a82d0a9c1f2e490add5ced9fb0371b3dfc3dd13fcfad0\"]]"
+  ],
+  "linux-boarding": [
+    "PASS boarding"
+  ],
+  "linux-capture-close": [
+    "PROBE crossing close at warmup 1140"
+  ],
+  "linux-tags": [
+    "PASS combat tags"
+  ],
+  "linux-detour": [
+    "PASS detour ad6daece450cc0f4ddf80fe8893beccb601f5f95af6445230160c6a8ff59bca2"
+  ],
+  "linux-eviction": [
+    "PASS eviction 12164 ef91c5f6e5c449526141d847e73efa389ed6a5c7f4aadafd0f2ec97270552e0c"
+  ],
+  "linux-rain": [
+    "PASS rain"
+  ],
+  "linux-crossings": [
+    "PASS crossings f06450f2ad8639c22f26dfd4aa578a3a3763cd453b5f08481f9bd7dfd788c997 c597555c42cb14dc46290bdd5dbfbf56861ffb76e44b8835e2fd2b2cefe98233"
+  ],
+  "linux-quay": [
+    "PASS quay"
+  ],
+  "linux-labels": [
+    "PASS combat labels"
+  ],
+  "linux-jobs": [
+    "PASS late jobs"
+  ],
+  "linux-sidestep": [
+    "PASS sidestep 54 ef91c5f6e5c449526141d847e73efa389ed6a5c7f4aadafd0f2ec97270552e0c"
+  ],
+  "linux-return": [
+    "PASS return 12364 aebe862b94ebe6b3b1de4dad49701cde230e8050ffbe628506a6db5d36789a23"
+  ],
+  "linux-exit-blackout": [
+    "PASS Extraction blackout 22613 fc09f1c8da1f18edb17956857ac4457a14780fe594db57755ae9b05c03cbaa1c 25a478de34dc8e42b007b26d9e287c8bac690d4acbfae1d8408e2cc96b9e770f"
+  ],
+  "linux-exit-model": [
+    "EXTRACTION_MODEL_OK"
+  ],
+  "linux-exit-view": [
+    "PASS exit view"
+  ],
+  "linux-exit-ties": [
+    "PASS settlement exits"
+  ],
+  "linux-exit-phoenixSteps": [
+    "PASS Extraction phoenixSteps 12164 6ce81f6227c3317acfc4a0617e3e0c3c2318996dad24273afbe094fa38536746 4653bc29bf7a3fb7fd3735d868faec84ecd90026b1335e49ecf58239aeeb634c"
+  ],
+  "linux-exit-serviceGate": [
+    "PASS Extraction serviceGate 14034 a08f1b13086bcaaf47b7d516b9108af75c22544f8a8a5cc709aa0d76fc27492c 441e0a2e3b6e20bc41a8974ec35ec2efce6c382707b08039398bb000be48fa83"
+  ],
+  "linux-exit-transitExit": [
+    "PASS Extraction transitExit 14736 a55dad4d48bfd81538885c77605e068a2c2a2555399271f93215a4ee0c2ef588 7f80d74f22f7052e95b67f180d705ed4df4e5a57ce13a83073f7fd3b42e79d81"
+  ],
+  "linux-court": [
+    "PASS Court 11037 ffbb41c88c804a7abae8a9a6280bc84ead6764689700cc3fd8ceedc8ff133bc6 0a30eb72214d36d3871ed1f7df3fc8b8f54629d030bffe33a39a05b85b18f787"
+  ],
+  "linux-court-model": [
+    "MODERATE_MODEL_OK"
+  ],
+  "linux-moderate-ties": [
+    "MODERATE_TIES_OK"
+  ],
+  "linux-pressure": [
+    "PASS Court pressure"
+  ],
+  "linux-court-view": [
+    "PASS Moderate presentation"
+  ],
+  "linux-court-civicPulse": [
+    "PASS Moderate kits [[\"civicPulse\", 8694, 55, \"29571cf0c93bda7a6425a6145589c98f4067eefac9d21ed79c5c2ef07f6828d3\"]]"
+  ],
+  "linux-court-chorus": [
+    "PASS Moderate kits [[\"chorus\", 9006, 49, \"ed0d5002232aa50e701887c47cfc67f0fde7a25bf4682c09a2d7f161c460f458\"]]"
+  ],
+  "linux-court-arcLoom": [
+    "PASS Moderate kits [[\"arcLoom\", 11017, 18, \"a89ccd085d7223d600fc4806f7e3d5457407e81922db1f8d4960b9c6c18187b8\"]]"
+  ],
+  "linux-court-afterimage": [
+    "PASS Moderate kits [[\"afterimage\", 11031, 37, \"8aa044ef65c43dfd4dbdc286a13185dcc773a938d19777d6fc4a44fdfb55d464\"]]"
+  ],
+  "linux-daemon-model": [
+    "DAEMON_MODEL_OK"
+  ],
+  "linux-daemon-run": [
+    "PASS daemon 8452 0 9cf41e55ad76c0dd801276bcc66bc776ae813e353c47517e91f3de6a64550b92 8161bbb57eaba5e764fbb920476a15d2eef56114021c47c034275cb28eab7082 8380 3 83d36b4dd90e57375cca01d369aa927e5353d55647ccfbe3dfd25ed0759694ee 29e9a7be0c8945f46623dfa8b50bbad52609f4e9558e662d3b958daa74dddd71"
+  ],
+  "linux-contract-route": [
+    "PASS contract route 320 2d03d92adb5ba83e76d1fc6a919a2941e08e1e90a2693ced168fdd0d55a8eb94"
+  ],
+  "linux-contract-hud": [
+    "PASS contract HUD"
+  ],
+  "linux-contract-controls": [
+    "PASS contract controls 3"
+  ],
+  "linux-contract-model": [
+    "U-10 model PASS"
+  ],
+  "linux-contract-waves": [
+    "U-10 waves PASS"
+  ],
+  "linux-contracts-complete": [
+    "PASS district contracts 7179 [2880, 3192, 3478] [\"signalJammer\", \"tacticalReserve\", \"deadAir\", \"heal\", \"fieldDiscipline\", \"quickRecovery\"] 31f474eb5c0b6a31173920ec135d9f0b01982ba35fffbecad446814311f2405f 71884916282c9d9c0eea9e2ef900c43f379812cb91f6cb43d5794eef96f68daf expiry 5219 dfc0373c7a2c8e6ca24d8f3e1437dd0cf0b4ae414fa9e0bfd5910a16b86b869b ed650e1d5b0f4bedc5e25de666d7cc78db5e0ebb030c15649cb3c7cc61e7cc7b"
+  ],
+  "linux-choices": [
+    "U-09 choices PASS"
+  ],
+  "linux-sensing": [
+    "U-09 branch sensing PASS"
+  ],
+  "linux-ricochet": [
+    "U-09 Ricochet vector failures 0"
+  ],
+  "linux-workshop": [
+    "PASS workshop 6d3ffd56f353b0ccdea2f64628ddeac11b70e708a3521795c4e5adb8d809776b"
+  ],
+  "linux-workshop-menu": [
+    "PASS checkpoint menu"
+  ],
+  "linux-six": [
+    "PASS six 6dc8ce8792918eed849b704ee93f4633122e2e2c72eac811ca9caa09f1ef79a5"
+  ],
+  "linux-combo": [
+    "PASS combo 89e740010b95b38235d7aa5004d13b0713dcbf907d96076ade055bf792e9d8f8"
+  ],
+  "linux-caption": [
+    "PASS protected caption"
+  ],
+  "linux-workshop-cues": [
+    "PASS workshop cues"
+  ],
+  "linux-arsenal": [
+    "U-08 vector failures 0"
+  ],
+  "linux-roles": [
+    "roles failures=0"
+  ],
+  "linux-director": [
+    "U-11 PASS",
+    "Standard seeds=100 ticks=54000 reinforcements=300 kinds=7"
+  ],
+  "linux-patrol": [
+    "PASS patrol 12 1a0e59ed37195244a70246d35b778acb2d186ff243341dfd311cbf909101926b"
+  ],
+  "linux-patrol-controls": [
+    "PASS patrol controls"
+  ],
+  "linux-pacing": [
+    "PASS pressure 0d27830ed763fde9bf1fac726df7dbd53a00f026e3e2964042c62e135504dea2"
+  ],
+  "linux-contact": [
+    "Contact failures 0",
+    "Replay 0 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 1 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc",
+    "Replay 2 fb75b16e975f4d4302bf86b135d635c6262d6fe803eea05e6eca829489c1c3bc"
+  ],
+  "linux-pulse": [
+    "pulse failures=0",
+    "A12 seed 0 standard 0 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 1 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919",
+    "A12 seed 0 standard 2 2d38b920328919b58b564c9d1123a2ce1ff57adb5eb8ef8e4dfda91bc4833919"
+  ],
+  "linux-trace": [
+    "PASS encounter return",
+    "Trace 0 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 1 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd",
+    "Trace 2 fd9dfbb71f85e23874b25fb93071eb9015cf2972b1ea0904ca6b061b0f2a69dd"
+  ],
+  "linux-settlement": [
+    "PASS settlement",
+    "Lockdown 480 9ca68214c8048f98c25bff30a69c28a40fa1cc93f8ffd523dd2636a865919f8f",
+    "Lockdown 481 ea9b37a94adef1fc1fbe21f97961e53fa065fea6f34d7edd0ba1b09231a80341"
+  ],
+  "linux-registration": [
+    "PASS registration 100"
+  ],
+  "linux-alerts": [
+    "PASS alerts",
+    "Alerts 0 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 1 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793",
+    "Alerts 2 14b786cce7ed50a272a9f3ba88e5db250291ccbe1d31a0477959ceea9db39793"
+  ],
+  "linux-nodes": [
+    "PASS nodes",
+    "Nodes 0 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 1 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a",
+    "Nodes 2 a90b53843bbb18c0e79230423a86f311df46f055364f4947d0ffa37a096c2a8a"
+  ],
+  "linux-network": [
+    "PASS network",
+    "Network 0 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 1 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0",
+    "Network 2 a4b3ee7372a1c465b62e5d4979f93d1c054d6092a5c6c79abff72429858766f0"
+  ],
+  "linux-blackout": [
+    "PASS blackout f1c906a7d07edaf6afbd297248ea7e7d575eb807821a587c4aab22c8c23e6d2b 14674"
+  ],
+  "linux-intent": [
+    "PASS intent"
+  ],
+  "linux-network-controls": [
+    "PASS network controls"
+  ],
+  "linux-signals": [
+    "PASS signals"
+  ],
+  "linux-street": [
+    "PASS street"
+  ],
+  "linux-queued": [
+    "PASS queued controls"
+  ],
+  "linux-controls": [
+    "PASS relay controls"
+  ],
+  "linux-view": [
+    "PASS encounter projection"
+  ]
+}

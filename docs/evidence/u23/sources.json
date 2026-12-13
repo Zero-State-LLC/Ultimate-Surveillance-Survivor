@@ -1,0 +1,15 @@
+{
+  "game/export_presets.cfg": "b42a69bb61f96c46a726ce9bdf56d579c1338304ba7b78005a5807f8468e0aca",
+  "game/main.gd": "35e15f37e13dcef03e1c17f50d02bb738a39d62b97cf7d8d147f3bfa233c3f7a",
+  "game/main.gd.uid": "c15a4abef2164839a916c0b6c1ad1706b1b5e427530ff315e7eb5416c60c4ba5",
+  "game/main.tscn": "ffabbf09109ad27e1ad01205f2200a2b087ab93c0432b432e2bf87954c2ad476",
+  "game/project.godot": "2395b39192c6595524c04c09db01514a576b39122523fbd70ad40efe02192314",
+  "game/world_geometry.gd": "76c0200edb917be3f08252d46e457353f2d2ae40305cc0c7fb79bef6ee848ade",
+  "game/world_geometry.gd.uid": "e74a87af8a03c365526cada9a4278722dfe9420c2756d6f568ba29c8b93ab643",
+  "game/world_recipe.gd": "b757d06f5f14a851987d536f6ae696de226554e96fc1356a398efd8eb74d0dc1",
+  "game/world_recipe.gd.uid": "7e89ea7ef8980d40fc8762e0e2f64f0304ebbae206a98e0501fbbeaae7cf348b",
+  "game/world_rng.gd": "208b445dd888d8d429010052a169f4cf3ec162bd7b8b36206554a516dd0aae9d",
+  "game/world_rng.gd.uid": "14d9fdf1d09f35ae685792407f8bd34dea8ede575de5cbba510efe6c840392f2",
+  "game/world_source.gd": "eb48e10da13f4e3047d53fd8376b44c7eb9bde8f0807a61eb066e255afb3f2b0",
+  "game/world_source.gd.uid": "06782f2d7cc8cbcf4dc327d12d0e5f249db6a442de36d261d952857b1c5717e7"
+}

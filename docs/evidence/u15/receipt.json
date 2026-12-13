@@ -1,0 +1,169 @@
+{
+  "District.exe": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562",
+  "District.pck": "2de47211c7bb647b5657d7fa67b904e4f71cf11d5d2ae6d0f37e881e9677fab9",
+  "high": {
+    "counters": {
+      "draws": {
+        "p100": 247.0,
+        "p50": 184.0,
+        "p95": 247.0,
+        "p99": 247.0
+      },
+      "engine_static_bytes": {
+        "p100": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "gpu_ms": {
+        "p100": 4.904,
+        "p50": 2.211,
+        "p95": 4.65,
+        "p99": 4.772
+      },
+      "primitives": {
+        "p100": 119014.0,
+        "p50": 87706.0,
+        "p95": 119014.0,
+        "p99": 119014.0
+      },
+      "render_cpu_ms": {
+        "p100": 0.882,
+        "p50": 0.393,
+        "p95": 0.59,
+        "p99": 0.7
+      },
+      "video_bytes": {
+        "p100": 369076720.0,
+        "p50": 368966128.0,
+        "p95": 369076720.0,
+        "p99": 369076720.0
+      },
+      "wall_us": {
+        "p100": 4939.0,
+        "p50": 2361.0,
+        "p95": 4695.0,
+        "p99": 4815.0
+      }
+    },
+    "density": [
+      2148,
+      2880,
+      2936,
+      1936,
+      2084,
+      1796,
+      1152
+    ],
+    "frames_sha256": "1c22d24b826e25cb938e9c0109ab97c6578dbd4ad68ea0f98add9d88cb842a78",
+    "png_sha256": {
+      "01.png": "a04447ad0ddf9fbd25e774ecfb2647a21b1abb0c8a49cec1ef3e004fe9a28a19",
+      "02.png": "2ca658dbc31fa5819ac5391cbe4cccc682f12fc9213414714b31245aa63a4cc4",
+      "03.png": "3fa7187986cedb522631bee77f2134e2c711173ca2302d81a73eafe5ec47abf1",
+      "04.png": "92397cafbfe8f4ea92b4714a1fc6e1c71fbde61ab8b82328070c538909c3d9a6",
+      "05.png": "d7ef624aaefdf7aeabc2b51f4632a5271ec08da74dd83abbeb4d74ccd029d9a8",
+      "06.png": "aaaedbd3db51a860c3946eb5aaa857c9cb465f8a96884b6e0b259ee418ec6035",
+      "07.png": "fd3879fd515019db50775249ae99cddd6c40c4d04255b1bb935186ba100ea96e"
+    },
+    "sample_count": 336,
+    "study_sha256": "82ba92f2ee39ad0043b6e429ff8de2fb25dbce4837c532e09a9a39d31f696c28"
+  },
+  "performance": {
+    "counters": {
+      "draws": {
+        "p100": 230.0,
+        "p50": 171.0,
+        "p95": 230.0,
+        "p99": 230.0
+      },
+      "engine_static_bytes": {
+        "p100": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "gpu_ms": {
+        "p100": 1.397,
+        "p50": 0.904,
+        "p95": 1.148,
+        "p99": 1.262
+      },
+      "primitives": {
+        "p100": 91582.0,
+        "p50": 55966.0,
+        "p95": 91582.0,
+        "p99": 91582.0
+      },
+      "render_cpu_ms": {
+        "p100": 1.51,
+        "p50": 0.383,
+        "p95": 0.633,
+        "p99": 0.915
+      },
+      "video_bytes": {
+        "p100": 136505840.0,
+        "p50": 136395248.0,
+        "p95": 136505840.0,
+        "p99": 136505840.0
+      },
+      "wall_us": {
+        "p100": 5493.0,
+        "p50": 1548.0,
+        "p95": 2265.0,
+        "p99": 3528.0
+      }
+    },
+    "density": [
+      1196,
+      1676,
+      1848,
+      1568,
+      1772,
+      1176,
+      668
+    ],
+    "frames_sha256": "af80ee06cd24ab4816132827d4768a7d9f338f12e79ae586e9eca46f0caa6f98",
+    "png_sha256": {
+      "01.png": "041ac52a7dde687d4b6a4404140965246497a56a6b18ae123544b47496fe4f2d",
+      "02.png": "25a0d4aae81101d3b9500025f311253f361286be7941c0e4d4747933f1a5704f",
+      "03.png": "349bcb0555594d88b5683542a3a4c6f0cf2e3a68a60719fec60f18623f164014",
+      "04.png": "e7ac47045e0bb2e57862c3b062ada7cf726e6dd113a78b2b3bfe9bc54fed2874",
+      "05.png": "646a180a617ffdc19736f7ec29fd2032c6f4ae0486d7101e80ded40b47bd5f82",
+      "06.png": "ff59ae6c33842c06a6b399a11d3c4554d1a41db405372e9826007997eb822073",
+      "07.png": "c28becc251c8a102f9d8a1016b1699338c8e7a9814e1eeb055ffa3d11eb4ebbd"
+    },
+    "sample_count": 336,
+    "study_sha256": "d424b23a0a646b1a2f0dbd9df16dbea7889c821621f6c67154ba1f974a9065cf"
+  },
+  "source": {
+    "game/world_geometry.gd": "76c0200edb917be3f08252d46e457353f2d2ae40305cc0c7fb79bef6ee848ade",
+    "game/world_recipe.gd": "b757d06f5f14a851987d536f6ae696de226554e96fc1356a398efd8eb74d0dc1",
+    "game/world_rng.gd": "208b445dd888d8d429010052a169f4cf3ec162bd7b8b36206554a516dd0aae9d",
+    "game/world_source.gd": "eb48e10da13f4e3047d53fd8376b44c7eb9bde8f0807a61eb066e255afb3f2b0",
+    "lab/districts/atmosphere.gd": "2020c86f6116ed67e6ed436ab1b9a89bed16ef4ddf9211e1b2fcaa4d303df1a3",
+    "lab/districts/atmosphere.gd.uid": "912394167ae06a058306c08bc4b88371420a830d97fe8ed71a9f4f82a2b5090a",
+    "lab/districts/city.gd": "d2217c6ce7f0055131a5f4e5ad7402238f7ec2ffd83d273a62c3ff0f9ebd6b02",
+    "lab/districts/city.gd.uid": "8e21e8ab38e39c19d860d3f099366d24483052f10d53eff25290c9486c59a925",
+    "lab/districts/courier.gd": "0bb046453178a6918a2baf83d50aa370bbc7b512fd759b63248e4d4c8bb2b2a7",
+    "lab/districts/courier.gd.uid": "6db40c1d70956cfe3f88e5ef13bf009ef27caa6db59614b4d7ecee07d64dcc08",
+    "lab/districts/cover.gdshader": "c3ca7416729bc7938c17bc76e0ecdd0e46e401adb612117f7d8eca5514a6e6fd",
+    "lab/districts/cover.gdshader.uid": "eacb3d6eaaed3d9d4d8bfe00ca7841a1bdf3a57a3a670b301374d70b2df32c94",
+    "lab/districts/export_presets.cfg": "9dabe4e18852d36a9cf5d7f6cf041805c47bd6e55c28f130c29167ec27ca5f80",
+    "lab/districts/frontage.gd": "b652cd546949bf1b8557fd42b0101c0a7333c4426175c83e2b9dee7e2acfe452",
+    "lab/districts/frontage.gd.uid": "55acb07a6051f170245d8c87e192e23544bba62480181454c8e1dd11a548dd3a",
+    "lab/districts/frontage.gdshader": "108da87b13a81ae0a3907271d16071bab45ec11faedd577f5fe4f205b13c8b93",
+    "lab/districts/frontage.gdshader.uid": "0c27b4e258ee21815936e4e2015e86108d3ba838a1d98ca43ee0bac28ec19704",
+    "lab/districts/main.gd": "b73cbbd378b6f78c8e6cf7ae17e7c0767a4166d793555a7584b51b4ead4296af",
+    "lab/districts/main.gd.uid": "2666bc9fcc72e63a14168bf123338a371a859360bc88ba5ef51d323d45a9125f",
+    "lab/districts/main.tscn": "62ba60bab55116c331a456ec8b380062114ba43d2f84f2920750a344c5cdc2f8",
+    "lab/districts/pavement.gdshader": "abe22f36ac786c3648110866d8446f6f9d07b589b0b3e2ebbf657491f7334911",
+    "lab/districts/pavement.gdshader.uid": "af9e020690bf292beba3ae0cd71f1104c93e1de8e2b7397c51e1770b6444fd06",
+    "lab/districts/project.godot": "5ddf7aafa49773cb1bf706c362aed33b5cb8421e9638c0073451c095b628fe65",
+    "lab/districts/residency.gd": "44496ee798c5f861bad7d8005234b5b7cd396366037fc18106b70284eac32c3a",
+    "lab/districts/residency.gd.uid": "958adbb478a5d11c59dba661695ad131add9042b7311a5150722fb4b060ae96d",
+    "lab/districts/shore.gdshader": "70cd34e5dcaa361b3776604459cbb07ebd766912d3e5373b413e323b7ce098b8",
+    "lab/districts/shore.gdshader.uid": "578b8ea8ef88b082cf687dc065157570ddde82b48484905ab2080de823d218f1",
+    "lab/districts/stream.gd": "70936f3f73af073de5f22ae9f864a16b7f37c5f5547976420b00ba757e13e082",
+    "lab/districts/stream.gd.uid": "769a942c268cfbde09c7e43e5e69faf958bee5467b15ab91153e6b5e220f7461"
+  }
+}

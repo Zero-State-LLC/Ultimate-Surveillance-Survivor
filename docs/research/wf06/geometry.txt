@@ -1,0 +1,35 @@
+Offline on Windows x64, no drawing. SHA-256 unless noted.
+blender.exe 739a8167f81fc3dbcabaa448bb5335923b04c91f9a2408fd979c778e14d3d642
+Godot_v4.7.2-stable_win64.exe ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424
+Godot_v4.7.2-stable_win64_console.exe c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643
+audit.py 3995ba2ee2231f6f9a1166c03966271ecc043b7c47f2346086adaaafd02176c7
+inspect_masters.py 677df539216048f0c6bce8eb1b6bde693106ce564233aad548c88dca6f952e76
+marker.py 7655e2d8d730abe26d06c4f8d9675dd44515a1c44994c7923835f1ce9cb359cf
+check.gd 0abf76c65fdb7cea48260a6ab201b4da8b6a3b86f54fea81ac2d79c19d0bd0b1
+
+Saved-frame inspection, exit 0. Only mesh vertices contribute to bounds.
+Blender 5.3.0 02f0899d78e3
+Market.blend {"CAMERA":1,"LIGHT":3,"MESH":121,"external":0,"linked":0,"materials":7,"packed":0}
+Signal-camera.blend {"CAMERA":1,"CURVE":3,"EMPTY":1,"LIGHT":2,"MESH":5,"bones":0,"external":0,"frame":1,"frames":[1,16],"linked":0,"markers":6,"materials":5,"mesh_bounds_BU":[[-0.53454,-0.72191,0.14],[0.36636,0.32779,2.72]],"packed":3}
+Signal-Districts.blend {"CAMERA":14,"EMPTY":14,"LIGHT":2,"MESH":2446,"bones":0,"external":0,"frames":[1,250],"guides":{"solid_01_residential_west":[128,512],"solid_02_residential_north":[384,192],"solid_03_transit_kiosk":[128,128],"solid_04_civic_west":[192,384],"solid_05_civic_dais":[160,96],"solid_06_service_yard_a":[192,320],"solid_07_service_yard_b":[256,192],"solid_08_service_divider":[96,224],"solid_09_grid_island_a":[128,128],"solid_10_grid_island_b":[128,128],"solid_11_court_column_a":[64,144],"solid_12_court_column_b":[64,144],"solid_13_phoenix_west":[64,256],"solid_14_phoenix_east":[64,256]},"linked":0,"markers":0,"materials":21,"packed":0}
+Signal-player.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":3,"bones":15,"external":0,"frame":1,"frames":[1,204],"linked":0,"markers":36,"materials":3,"mesh_bounds_BU":[[-0.393,-0.17292,0.0],[0.39302,0.30285,1.8]],"packed":3}
+camera_master.blend {"CAMERA":1,"CURVE":3,"EMPTY":1,"LIGHT":2,"MESH":5,"external":0,"linked":0,"materials":5,"packed":3}
+algorithmicModerate_master.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":1,"external":0,"linked":0,"materials":1,"packed":3}
+autonomousInformant_master.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":1,"external":0,"linked":0,"materials":1,"packed":3}
+cableCarCorrelator_master.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":1,"external":0,"linked":0,"materials":1,"packed":3}
+fogAnalyticsCloud_master.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":1,"external":0,"linked":0,"materials":1,"packed":3}
+improperSearchDaemon_master.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":1,"external":0,"linked":0,"materials":1,"packed":3}
+sutroSignalWitch_master.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":1,"external":0,"linked":0,"materials":1,"packed":3}
+victorianVendor_master.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":1,"external":0,"linked":0,"materials":1,"packed":3}
+player_master.blend {"ARMATURE":1,"CAMERA":1,"LIGHT":2,"MESH":3,"external":0,"linked":0,"materials":3,"packed":3}
+
+Two fresh Y-up exports and one Z-up control. Blender exit 0 for all.
+Godot Y-up exit 0 9408 bytes
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+marker sha256=f760a44868d9a501a5c8c4db79f482535d5fc215022d57e407b0e2f88387230e meshes=5 triangles=132 valid=true
+Godot Y-up exit 0 9408 bytes
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+marker sha256=f760a44868d9a501a5c8c4db79f482535d5fc215022d57e407b0e2f88387230e meshes=5 triangles=132 valid=true
+Godot Z-up exit 1 9412 bytes
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+marker sha256=009a12c0c82b21878b240d58867e9b83a93680317f18571cd99d637260ff9aa1 meshes=0 triangles=0 valid=false

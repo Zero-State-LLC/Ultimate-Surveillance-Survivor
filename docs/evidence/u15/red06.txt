@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS chunk generation
+FAIL lowest sole corner touches ramp
+FAIL lowest sole corner touches ramp
+FAIL duplicate renderer sample must preserve stride
+FAIL all harbor piles and four hulls intersect the water
+FAIL 59 m Civic detail remains visible
+FAIL 60 m only Civic massing remains
+FAIL 95 m Civic still visible
+FAIL worker starvation
+FAIL detached city can resume

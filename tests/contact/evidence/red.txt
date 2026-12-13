@@ -1,0 +1,15 @@
+SCRIPT ERROR: Parse Error: Preload file "res://contact.gd" does not exist.
+FAIL A03 mount front
+FAIL A03 A05 mount breaks contact
+FAIL A03 emerge from cover
+FAIL A03 outside range
+FAIL A03 inclusive mirrored edge
+FAIL A03 upward thresholds
+FAIL A03 60 clear ticks
+FAIL A03 recovery tick 61
+FAIL A03 latch survives recovery
+FAIL A07 suppression discards provisional gain
+FAIL A07 resumed
+FAIL A07 five spikes, one transition
+FAIL A07 no second spike
+FAIL A07 permanent floor

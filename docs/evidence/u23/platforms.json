@@ -1,0 +1,185 @@
+{
+  "ios_template_bytes": 202976946,
+  "linux_sha256": "d9f79ab89b5ae369aeed11c6052d402e8218cd503bf85b4a235f9c30c46a7c63",
+  "macos_architectures": [
+    "arm64",
+    "x86_64"
+  ],
+  "macos_zip_sha256": "c4d2c867aec210500ee4b92ebd72bda4f6351f282f6ab611fe12135a8e925317",
+  "macos_template_sha256": "88df5e2e6fee99088699be66e6d42e4da4fb0c5619d054297d755a49558a4792",
+  "pack_sha256": {
+    "linux": "aaf1e5bb81575802c5bbdac87de28e9681a25f55d8dda27aae86895a570370c6",
+    "macos": "d2719553e1c790a390057303ea6774919c6950c3691cfa9a6226b8777d64ac7c",
+    "windows": "aaf1e5bb81575802c5bbdac87de28e9681a25f55d8dda27aae86895a570370c6"
+  },
+  "host": "windows",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "interpreter": {
+    "version": "3.14.10",
+    "exe_sha256": "d718435b892db4ad5b547d12fec61be7baa7faf7a58d857ea58053be24c7a000",
+    "dll_sha256": "d8a06cc6ca3348925ea29e343e1c5c5895fe0bb433ff913e1cee44caf358aa6a",
+    "status": "pinned-windows-x64"
+  },
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "shutdown": {
+    "close-source": "passed",
+    "forced-source": "passed",
+    "close-pack": "passed",
+    "forced-pack": "passed",
+    "forced-standalone": "passed"
+  },
+  "lock_sha256": "10e26290acacf72f608dd294d423190a02e6b40b634fc829e3b480551803962d",
+  "windows_sha256": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562",
+  "inventory_sha256": "2902887db67259e5e0f3baf7059e29462542e8c8aac2893abb1e8ad166b37eee",
+  "runner_sha256": "fa38bba3354af44e78da8a3d67fadb7a20b1b3bed88f980fcc64e64cb2558cce",
+  "editor_sha256": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643",
+  "smoke_sha256": "65e70186c878b7abf068177bbe85bd992aba02a860beacc87b3e5a85402f90b0",
+  "build_sha256": "55570d356e3a0e100325e30a1cc93dcf66fe1ba212709c59d96c9c91d86ea2d8",
+  "evidence": {
+    "windows": "headless-startup",
+    "linux": "cross-export",
+    "macos": "cross-export",
+    "iphone": "unsupported"
+  },
+  "phases": [
+    {
+      "phase": "version",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.2,
+      "log_sha256": "bf8803022b574250bb04dea65053a46b7c58570725316c1f7fe2aa6735706498"
+    },
+    {
+      "phase": "import",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 4.186,
+      "log_sha256": "9b5e37b85c8c4f11090de482aee3734b6c7993ad884a62121b2adcc9dfdd6003"
+    },
+    {
+      "phase": "export",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 4.17,
+      "log_sha256": "9e305bfd038507172933d229fe8057ba1c94a628aca19fb76790e387acfe3bfd"
+    },
+    {
+      "phase": "source-accept",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.359,
+      "log_sha256": "7a194084857ba9d5a02eb265a9f140f76404563f2871d9ea78e321aa0b39fa7c"
+    },
+    {
+      "phase": "source-cancel",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.348,
+      "log_sha256": "92a1b68fba80d3031d12714f58cb724986485c25ad2d7eb22592b8b1f6713e62"
+    },
+    {
+      "phase": "pack-accept",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.342,
+      "log_sha256": "7a194084857ba9d5a02eb265a9f140f76404563f2871d9ea78e321aa0b39fa7c"
+    },
+    {
+      "phase": "pack-cancel",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.35,
+      "log_sha256": "92a1b68fba80d3031d12714f58cb724986485c25ad2d7eb22592b8b1f6713e62"
+    },
+    {
+      "phase": "close-source",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.352,
+      "log_sha256": "209a056bea338e63b72db8b1e9fe793e68d5d5035e7ca389b35736f6413fff9a",
+      "engine_log_sha256": "9d4458781e5b3ff7c1da536c350d8b4319302970f8e79e50a7f5e6607348d21c"
+    },
+    {
+      "phase": "forced-source",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.324,
+      "log_sha256": "c3b41d77b1dfab98980bc0802c49b396b95d5bd9d529c6f4a37d40bc899d45b5",
+      "engine_log_sha256": "1ba095146ac8987c3559445ebc42c026002c247e562caa6b1afb9dcefe2f7103"
+    },
+    {
+      "phase": "close-pack",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.31,
+      "log_sha256": "0dde016c5075a89f5c4490f48e8361c629315d063eb75dbb8adddd941c89b29d",
+      "engine_log_sha256": "718da0ac3ad83b24b4b049b133483dec172f4f1e5c00d59435f66fae39250239"
+    },
+    {
+      "phase": "forced-pack",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.316,
+      "log_sha256": "1cc594403e85f1decfb1d439df0eb1463c49c5b58102963a1d377d3fb06fcfb5",
+      "engine_log_sha256": "cbedd696da4ee16f5b8734aaefcee8f3a6db4d50e19bc241075bcc0bcc10695a"
+    },
+    {
+      "phase": "forced-standalone",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.375,
+      "log_sha256": "71f899ad24531725b8ba25e901cfabc4b66c0fc8af81ffe8b06374e7f020785b",
+      "engine_log_sha256": "a2688ccd2988d9e9ef281a131bdf1155c79cd65f57d8a291fdfcb8da0a417eb1"
+    },
+    {
+      "phase": "export-Linux",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 3.154,
+      "log_sha256": "9e305bfd038507172933d229fe8057ba1c94a628aca19fb76790e387acfe3bfd"
+    },
+    {
+      "phase": "import-macOS",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 2.949,
+      "log_sha256": "b728de0c23f24d9aa31bc7608b177d7ca13857d7c3aca862a08506d00675123b"
+    },
+    {
+      "phase": "export-macOS",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 9.663,
+      "log_sha256": "d2bd55c5d5350e74558f1649cea433ad88d64d81f2539cf004e6daf2f6a9b43f"
+    },
+    {
+      "phase": "linux-accept",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.482,
+      "log_sha256": "7a194084857ba9d5a02eb265a9f140f76404563f2871d9ea78e321aa0b39fa7c"
+    },
+    {
+      "phase": "linux-cancel",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.49,
+      "log_sha256": "92a1b68fba80d3031d12714f58cb724986485c25ad2d7eb22592b8b1f6713e62"
+    },
+    {
+      "phase": "macos-accept",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.466,
+      "log_sha256": "7a194084857ba9d5a02eb265a9f140f76404563f2871d9ea78e321aa0b39fa7c"
+    },
+    {
+      "phase": "macos-cancel",
+      "exit": 0,
+      "outcome": "passed",
+      "seconds": 0.436,
+      "log_sha256": "92a1b68fba80d3031d12714f58cb724986485c25ad2d7eb22592b8b1f6713e62"
+    }
+  ]
+}

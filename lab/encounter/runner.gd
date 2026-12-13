@@ -1,0 +1,167 @@
+extends Node3D
+## #25 U-16. Original procedural rain suit. All lengths in street metres.
+const INK := "13243d"
+const SLATE := "304c68"
+const AMBER := "ffae18"
+const RUST := "d34c1c"
+const ICE := "d9fff9"
+const STEP := 0.86
+const BONE := 0.445
+
+var _heading: Node3D
+var _coat: Node3D
+var _hood: Node3D
+var _hips: Array[Node3D]
+var _knees: Array[Node3D]
+var _boots: Array[Node3D]
+var _arms: Array[Node3D]
+var _elbows: Array[Node3D]
+var _palette := {}
+var _phase := 0.0
+var _tick := -1
+var _running := false
+var _reduced := false
+var _brace := 0.0
+var _facing := Vector3.ZERO
+
+func _joint(parent: Node3D, at: Vector3) -> Node3D:
+	var node := Node3D.new()
+	parent.add_child(node)
+	node.position = at
+	return node
+
+func _part(parent: Node3D, at: Vector3, size: Vector3, color: String, mesh: Mesh = null) -> MeshInstance3D:
+	if mesh == null:
+		var round_part := SphereMesh.new()
+		round_part.radial_segments = 12
+		round_part.rings = 6
+		mesh = round_part
+	if not _palette.has(color):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = Color(color)
+		paint.roughness = 0.34 if color == INK else 0.72
+		if color in [AMBER,ICE]:
+			paint.emission_enabled = true
+			paint.emission = Color(color)
+			paint.emission_energy_multiplier = 0.5
+		_palette[color] = paint
+	var part := MeshInstance3D.new()
+	parent.add_child(part)
+	part.position = at
+	part.scale = size
+	part.mesh = mesh
+	part.material_override = _palette[color]
+	return part
+
+func _taper(top: float) -> CylinderMesh:
+	var shape := CylinderMesh.new()
+	shape.height = 1
+	shape.radial_segments = 12
+	shape.top_radius = top*0.5
+	return shape
+
+func _ready():
+	_heading = _joint(self,Vector3.ZERO)
+	_coat = _joint(_heading,Vector3.ZERO)
+	_hood = _joint(_coat,Vector3(0,0.63,-0.042))
+	for side: int in [-1,1]:
+		var hip := _joint(_heading,Vector3.ZERO)
+		var knee := _joint(hip,Vector3.DOWN*BONE)
+		var boot := _joint(_heading,Vector3.ZERO)
+		_hips.append(hip)
+		_knees.append(knee)
+		_boots.append(boot)
+		_part(hip,Vector3(0,-0.21,0),Vector3(0.21,0.44,0.22),INK,_taper(1.22))
+		_part(knee,Vector3(0,0,-0.016),Vector3(0.217,0.23,0.239),SLATE)
+		_part(knee,Vector3(0,-0.21,0),Vector3(0.143,0.43,0.153),INK,_taper(1.36))
+		_part(knee,Vector3(0,-0.32,0),Vector3(0.177,0.067,0.18),AMBER,_taper(1.04))
+		_part(boot,Vector3(0,0.102,-0.04),Vector3(0.199,0.174,0.357),INK)
+		_part(boot,Vector3(0,0.018,-0.04),Vector3(0.18,0.036,0.32),ICE,BoxMesh.new())
+		var arm := _joint(_coat,Vector3(side*0.309,0.49,0))
+		var elbow := _joint(arm,Vector3(0,-0.334,0))
+		_arms.append(arm)
+		_elbows.append(elbow)
+		_part(arm,Vector3(0,-0.116,0),Vector3(0.232,0.48,0.251),AMBER)
+		_part(arm,Vector3(0,-0.193,0),Vector3(0.232,0.057,0.249),ICE,_taper(1.025))
+		_part(elbow,Vector3(0,-0.092,0),Vector3(0.185,0.37,0.21),RUST)
+		_part(elbow,Vector3(0,-0.298,0),Vector3(0.163,0.216,0.186),INK)
+
+	_part(_coat,Vector3(0,0.304,0),Vector3(0.426,0.486,0.32),AMBER,_taper(1.33))
+	_part(_coat,Vector3(0,0.487,0),Vector3(0.665,0.27,0.432),AMBER)
+	_part(_coat,Vector3(0,0.03,0),Vector3(0.623,0.26,0.466),RUST,_taper(0.73))
+	_part(_coat,Vector3(0,0.047,0),Vector3(0.564,0.055,0.427),INK,_taper(0.95))
+	_part(_coat,Vector3(0,0.318,-0.192),Vector3(0.033,0.495,0.027),INK,BoxMesh.new()).rotation.x = -0.11
+	# Waterproof parcel with a reflective chevron pointing up the back.
+	_part(_coat,Vector3(0,0.297,0.224),Vector3(0.41,0.492,0.188),INK,BoxMesh.new())
+	_part(_coat,Vector3(0,0.517,0.248),Vector3(0.427,0.12,0.205),SLATE,BoxMesh.new())
+	for side: int in [-1,1]:
+		_part(_coat,Vector3(side*0.083,0.317,0.321),Vector3(0.205,0.081,0.018),ICE,BoxMesh.new()).rotation.z = -side*0.46
+		_part(_coat,Vector3(side*0.164,0.329,-0.155),Vector3(0.055,0.455,0.055),INK,BoxMesh.new()).rotation.x = -0.13
+	_part(_hood,Vector3.ZERO,Vector3(0.54,0.212,0.492),RUST)
+	_part(_hood,Vector3(0,0.18,-0.021),Vector3(0.46,0.475,0.482),AMBER)
+	_part(_hood,Vector3(0,0.159,-0.159),Vector3(0.398,0.33,0.267),INK)
+	_part(_hood,Vector3(0,0.186,-0.265),Vector3(0.285,0.068,0.085),ICE)
+	_part(_hood,Vector3(0,0.289,-0.185),Vector3(0.421,0.071,0.286),AMBER)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.72
+	rim.outer_radius = 0.782
+	rim.rings = 32
+	rim.ring_segments = 6
+	var halo := _part(self,Vector3.UP*0.026,Vector3.ONE,"fff19e",rim)
+	halo.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# City also uses pose alone in its district tests.
+func presentation(state: Dictionary, reduced: bool):
+	var player: Dictionary = state.player
+	_reduced = reduced
+	_facing = Vector3(player.get("facingX",0),0,player.get("facingZ",0))
+	var left := int(player.get("dodgeTicks",0))
+	# Sink quickly into the slide, then rise over the last six accepted ticks.
+	_brace = smoothstep(0,4,19-left)*smoothstep(0,7,left)
+	if _reduced:
+		_brace = 0.27 if left>0 else 0.0
+
+func pose(at: Vector3, normal: Vector3, tick: int):
+	basis = Basis(Quaternion(Vector3.UP,normal))
+	if tick != _tick or position != at:
+		var travel := basis.inverse()*(at-position)
+		var distance := Vector2(travel.x,travel.z).length()
+		_running = _tick>=0 and tick>_tick and distance>0.001 and distance<1.0
+		if _running:
+			_phase = fposmod(_phase + distance/(2*STEP),1.0)
+			_heading.rotation.y = atan2(-travel.x,-travel.z)
+		else:
+			_phase = 0.0
+			if tick <= _tick:
+				_heading.rotation.y = 0.0
+		position = at
+		_tick = tick
+	if not _facing.is_zero_approx() and (not _running or _brace>0):
+		var local := basis.inverse()*_facing
+		_heading.rotation.y = atan2(-local.x,-local.z)
+	_animate()
+
+func _animate():
+	var run := float(_running and not _reduced)*(1.0-_brace)
+	var sweep := cos(TAU*_phase)*run
+	var hip_y := 0.856 - 0.049*sweep*sweep - 0.233*_brace
+	_coat.position.y = hip_y
+	_coat.rotation = Vector3(-0.06-0.225*run-0.71*_brace,-0.19*sweep+0.28*_brace,0.057*sweep+0.19*_brace)
+	_hood.rotation.x = 0.174*run + 0.49*_brace
+	for i in 2:
+		var side := 2*i-1
+		var cycle := fposmod(_phase + 0.5*i,1.0)
+		var swing := maxf(0.0,cycle*2.0-1.0)
+		# Linear retreat during stance cancels the accepted forward displacement.
+		var z := STEP*(cycle*2.0-0.5-2.0*smoothstep(0,1,swing))*run + side*0.416*_brace
+		var lift := 0.267*sin(PI*swing)*run
+		_boots[i].position = Vector3(side*0.135,lift,z)
+		_hips[i].position = Vector3(side*0.135,hip_y,0)
+		# Equal length thigh and shin. The knee bends towards local -Z.
+		var drop := hip_y-lift-0.1
+		var bend := acos(clampf(Vector2(z,drop).length()/(2*BONE),0,1))
+		_hips[i].rotation.x = atan2(-z,drop)+bend
+		_knees[i].rotation.x = -2.0*bend
+		_arms[i].rotation = Vector3(-0.28+side*sweep*0.74+(0.56+side*0.91)*_brace,0,side*(0.134+0.41*_brace))
+		_elbows[i].rotation.x = 0.46+run*0.86+side*sweep*0.194+0.49*_brace

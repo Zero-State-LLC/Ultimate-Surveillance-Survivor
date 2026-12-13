@@ -1,0 +1,23 @@
+{
+  "engine": [
+    "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+    "Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5060 Ti",
+    "",
+    "READY Civic Relay 9bc770cf578385596d1854d03691bcd8bef29473b02f3ebe341d7660cbc8a2d5",
+    "PASS relay cards 6c0259908a18094548dd6f43246d8b19c6b853d95cf986fd458535e4d1b55eb1 [54, 907, 1725, 2541, 3359]"
+  ],
+  "png": {
+    "stop-0000.png": "fa71fb2d5b36dcb680176b93242bc213ebbbc411a2fb8411904c4a02d0ccf5de",
+    "stop-0035.png": "e0ae21e1d988a58ee14e976734987704a6189a5a2537d60f06ec2c43f150d210",
+    "stop-0093.png": "ae2767c701bf02a93519c2d6d83297800be592e443869fbbb1496684c45b427d",
+    "stop-0415.png": "c3f4a0d4f807b88d266eda44b9f282f1d8c8f2d3d1cd4938933bdee61316fe83",
+    "stop-0840.png": "fad449c232d313c48d48de148595f0d949b7393629ceac86603dd69844698711",
+    "stop-1570.png": "dd464e0cf73f981d9e724c9e92e060efba18b1836e121fdd0fe494c293cdfee2",
+    "stop-2170.png": "bb9b178c11211f307e5eb660a9924433ac95d66c436f872b6dd9b97f41233a58",
+    "stop-2800.png": "59a7731e7efcbbaf9dd05979fbd800237bae13d939304fc2ddfdd4a296cdc134",
+    "stop-3359.png": "c7e71e9d054544e02a42efc05c0bd54c67567e0ad7c06e516ba954e5ddcdd578"
+  },
+  "width": 1920,
+  "height": 1080,
+  "pack": "055f6bfd2f62960c1f7d4e8183b92b61b4ff4851c416959f423bd4c6a3fdb31a"
+}
