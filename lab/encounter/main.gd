@@ -972,7 +972,7 @@ func _cards(folder: String):
 			get_tree().quit(12)
 			return
 		_review_feedback(before)
-		if before.tick != course.clock() and course.clock() in [7330,7640,7740,8180,8460]:
+		if before.tick != course.clock() and course.clock() in [7330,7640,7720,7740,8180,8460]:
 			await _picture(folder,course.clock())
 			print("DAEMON ",course.clock()," ",course.kernel.digest())
 	if "daemon" not in course.state.gates:

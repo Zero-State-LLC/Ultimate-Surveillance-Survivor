@@ -1,4 +1,13 @@
 extends Control
+const DISRUPT_TICKS := preload("res://tribunal.gd").DISRUPT_TICKS
+
+# Interrupt resolves before pulse damage, so the impact tick counts.
+static func relay_in_time(boss: Dictionary, tick: int) -> bool:
+	if not boss.relayOpen:
+		return false
+	var forecast: Dictionary = boss.get("forecast",{})
+	return forecast.is_empty() or forecast.dueTick-tick >= DISRUPT_TICKS-boss.hold
+
 const Study := preload("res://encounter.gd")
 ## Read-only projection. All world positions are kernel Q8, including field edges.
 func field_polygon(cam: Camera3D, rect: Dictionary, y: int) -> PackedVector2Array:
@@ -519,7 +528,7 @@ func contract_goal() -> Dictionary:
 	elif goal.is_empty() and state.get("daemon",{}):
 		var boss: Dictionary = state.daemon
 		if boss.status == "active":
-			if not boss.relayOpen:
+			if not relay_in_time(boss,state.tick):
 				return {} if boss.relay.surface == state.player.surface else _ramp_to(boss.relay.surface)
 			goal = boss.relay.duplicate()
 			goal.kind = "relay"
@@ -573,7 +582,12 @@ func _contract_marker(cam: Camera3D):
 		goal.radius = ENTRY_METRES*256 if entry else goal.get("radius",Contracts.RADIUS)
 		_outline(forecast_polygon(cam,goal),MINT,4)
 	var title: String = {"disrupt":"RELAY","moderate":"COURT","phoenixSteps":"PHOENIX","serviceGate":"SERVICE","transitExit":"TRANSIT"}.get(goal.kind,goal.kind.to_upper())
-	if state.get("extraction",{}).get("active",""):
+	if goal.kind=="relay" and state.get("daemon",{}).get("hold",0)>0:
+		var center := cam.unproject_position(_point(state.player))
+		var ratio: float = float(state.daemon.hold)/DISRUPT_TICKS
+		draw_arc(center,42,-PI/2,TAU-PI/2,60,INK,10,true)
+		draw_arc(center,42,-PI/2,ratio*TAU-PI/2,60,MINT,6,true)
+	elif state.get("extraction",{}).get("active",""):
 		var center := cam.unproject_position(_point(state.player))
 		var ratio: float = float(state.extraction.hold)/goal.required
 		draw_arc(center,61,-PI/2,TAU-PI/2,60,INK,10,true)
@@ -979,6 +993,15 @@ func _danger(cam: Camera3D, f: Dictionary):
 			draw_colored_polygon(PackedVector2Array([outer[i],outer[j],inner[j],inner[i]]),Color(ROSE,0.26))
 		_outline(outer,ROSE,4)
 		_outline(inner,ROSE,4)
+		if f.get("kind")=="improperSearchDaemon":
+			# Keep both inclusive damage edges red. A dashed inset marks the
+			# clear center without implying protection from other actors.
+			core.radius = f.innerRadius*0.78
+			var inset := forecast_polygon(cam,core)
+			for i in range(0,inset.size(),8):
+				var dash := inset.slice(i,i+5)
+				draw_polyline(dash,INK,8,true)
+				draw_polyline(dash,MINT,4,true)
 		return
 	var points := PackedVector2Array()
 	if shape == "disk":

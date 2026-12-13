@@ -82,7 +82,7 @@
       "id": "encounter.main",
       "kind": "visual",
       "recipe": "lab/encounter/main.gd",
-      "version": "sha256:9f600c24548f36fcbcb4a17f22bb42868cfb5b6d4a45a8c6760ffaabdcda7d64",
+      "version": "sha256:b63fd511c6c5013eaa44ec3005222566e23b0358713ecead8eb13ca246381746",
       "output": "enemy silhouettes"
     },
     {
@@ -103,7 +103,7 @@
       "id": "encounter.overlay",
       "kind": "visual",
       "recipe": "lab/encounter/overlay.gd",
-      "version": "sha256:164ee5c0bd09018a8a29c2408bcec7e2e24f7905258ee50b1ed8c06364a59e8c",
+      "version": "sha256:ce62d869621b2f9c7e5168808bdcbe6e0540add9875002eeb5e81ac1fa1e468a",
       "output": "combat, objective and field graphics"
     },
     {
@@ -145,7 +145,7 @@
       "id": "encounter.signals",
       "kind": "visual",
       "recipe": "lab/encounter/signals.gd",
-      "version": "sha256:4cbbd40c91c4a7f244ec666e4e685ad49df0b6e6ead2a935b90866f0947efdb3",
+      "version": "sha256:78d7b487e25dfeca62c48b19a3eadff78aaff2cabf2c1207685aa7917ac3ba5a",
       "output": "network indicators"
     },
     {

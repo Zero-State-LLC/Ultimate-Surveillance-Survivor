@@ -240,7 +240,22 @@ func _moderate(text: Dictionary, boss: Dictionary):
 		"defeated":
 			text.checkpoint = "Moderate defeated   •   Phoenix Steps unlocked"
 
-const DISRUPT_TICKS := 30
+const DISRUPT_TICKS := Info.DISRUPT_TICKS
+
+func _ring_action(f: Dictionary) -> String:
+	var p: Dictionary = state.player
+	if p.surface != f.surface:
+		return "Pulse on another level"
+	var dx: int = p.x-f.x
+	var dz: int = p.z-f.z
+	var squared := dx*dx+dz*dz
+	if squared < f.innerRadius*f.innerRadius:
+		return "Inside the clear center"
+	if squared > f.radius*f.radius:
+		return "Outside the pulse ring"
+	var span: int = f.radius+f.innerRadius
+	return "Move to the clear center" if 4*squared <= span*span else "Move outward past the rim"
+
 
 func _daemon(text: Dictionary, boss: Dictionary):
 	match boss.status:
@@ -253,24 +268,37 @@ func _daemon(text: Dictionary, boss: Dictionary):
 			text.checkpoint = "Daemon defeated   •   Authority Court unlocked"
 		"active":
 			text.target = "Daemon   •   Phase %d/3   •   %d/%d HP" % [boss.phase,boss.hp,boss.maxHp]
+			var timely := Info.relay_in_time(boss,state.tick)
 			if state.tick < boss.transitionUntil:
 				text.checkpoint = "Phase %d in %.1f s   •   Damage blocked" % [
 					boss.phase+1,ceilf((boss.transitionUntil-state.tick)/6.0)/10.0]
 			elif state.tick < boss.vulnerableUntil:
 				text.checkpoint = "Vulnerable   •   %.1f s left" % (ceilf((boss.vulnerableUntil-state.tick)/6.0)/10.0)
-			elif boss.relayOpen:
+			elif timely:
 				text.checkpoint = "Relay open   •   Disrupt to expose the Daemon"
 			else:
 				text.checkpoint = "Auto-fire   •   Avoid the pulse rings"
-			if boss.relayOpen:
+			var ring: Dictionary = boss.get("forecast",{})
+			if ring and not timely:
+				var remaining: int = ring.dueTick-state.tick
+				text.action = _ring_action(ring)
+				text.relay = true
+				text.checkpoint = ("Too late to disrupt" if boss.relayOpen else "Pulse ring")+"   •   %.2f s" % (remaining/60.0)
+			elif timely:
 				var offset := _point(state.player) - _point(boss.relay)
 				if state.player.surface == boss.relay.surface and Vector2(offset.x,offset.z).length() <= Contracts.RADIUS/256.0:
-					text.action = "Hold %s   •   Disrupt relay   %.1f s   •   %d%%" % [
-						_button("interact"),DISRUPT_TICKS/60.0,floori(100.0*boss.hold/DISRUPT_TICKS)]
+					text.action = "Hold %s   •   Disrupt   %.2f s left   •   %d%%" % [
+						_button("interact"),(DISRUPT_TICKS-boss.hold)/60.0,floori(100.0*boss.hold/DISRUPT_TICKS)]
 					text.relay = true
 				elif not selected:
 					text.action = "Move within %d m of the marked relay" % (Contracts.RADIUS/256)
 					text.relay = true
+				if ring:
+					var slack: int = ring.dueTick-state.tick-DISRUPT_TICKS+boss.hold
+					if boss.hold:
+						text.checkpoint = "Keep holding   •   Damage resets progress"
+					else:
+						text.checkpoint = "Relay open   •   Start now" if slack==0 else "Relay open   •   Start within %.2f s" % (slack/60.0)
 
 func _point(node: Dictionary) -> Vector3:
 	return Vector3(node.x,node.y,node.z)/256.0

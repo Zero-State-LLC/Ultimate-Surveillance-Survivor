@@ -11,6 +11,19 @@ Start [District Contracts](district-contracts.md) with `-- --contracts`. Clear t
 
 Surviving the final hit clears summoned hazards, opens Authority Court, sets Exposure to 700 and grants 120 protected ticks. Choose a second milestone perk. Death on the same tick ends the run before the unlock. Court's Moderate and extraction are separate tickets.
 
+## Interrupt timing and escape
+
+Watch for the relay marker and the time left to start a hold. The HUD
+uses the current Interact binding. Once you start, a mint arc fills around
+the courier. The countdown switches to time left to complete the hold.
+Damage resets progress. An interrupt that completes on the impact tick
+still cancels that pulse.
+
+If there are too few ticks left to finish, the relay marker disappears.
+The prompt then points toward the nearer clear edge of the ring. The
+dashed mint circle sits inside the red inner boundary. Moving inside
+avoids this pulse only. Other warnings can still hit you.
+
 ## Evidence and scope
 
 [Two end-to-end tapes](../tests/daemon/run.gd) start at Residential Wedge and take all three jobs. Chorus Assist opened Court at 8,452 ticks with direct damage and 8,380 with three interruptions. [Four more routes](../tests/daemon/optional.gd) let the token expire. A fixed departure from Civic Plaza left Arc Loom behind before its last guard fell. Waiting for actual clearance worked, but the first Arc Loom build died with 60 boss HP remaining. Picking Vitality enabled that route. This is a regression fixture on one seed, not balance evidence.

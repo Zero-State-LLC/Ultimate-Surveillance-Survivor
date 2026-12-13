@@ -17,9 +17,9 @@ Settings. Exercise mouse selection at both sizes, save and reopen, and
 check hazard-specific retry advice. The existing game shell remains
 separate. The playable study uses Godot 4.7.2 on Linux x86_64.
 Matching Windows and Linux packs have SHA-256
-`794d4b9ff1f303bb6dca97864534db5a0cc7b0af21201f11dbbd079c11676499`.
+`28105f49398dbee7753662492bdb10118b20639163fc27d627495e71c5b75108`.
 Two private ZIP exports produced
-`630ee0d0d6474def0196887ce137e13caed86b27337b6520e3c5c64102536109`.
+`d8dd4c19437c322fb338758d18d1597ac8c519bdcaa649619a8770c8d97149fe`.
 Local import and export reported a sandbox-denied editor TCP listener.
 Native Linux headless startup and Unicode extraction with Linux Godot
 passed. Windows execution, a physical controller and release rights are open.
@@ -29,15 +29,19 @@ The current pack clips enemy panels outside the viewport. Verify with
 `python3 -B tests/load/soak.py Linux.pck --window` and run again with
 a fresh JSON output path in place of `--window` for a full soak.
 See the [eight-run comparison](tests/load/soak.md) for the fixed pack at 59b2771.
-The follow-up changes only Settings help and the enlarged setup backdrop.
+The [Grid Junction cues](docs/grid-daemon.md#interrupt-timing-and-escape)
+now retire the relay marker when the hold cannot finish. Compare native
+frames 7720 and 7740. Check the two command paths in tests/daemon/run.gd
+for the same tick with and without hold progress. Existing replay digests
+and tuning stay fixed.
 
 The [full #30 grid](tests/balance/README.md) finished all 7,200 attempts.
 Blackout had 273 wins in 2,400 tries. All 24 builds extracted with zero
 and all Cameras in the separate 48-route check at d0bbc1a. Three needed
 the alternate strategy. Do not count these selected successes as extra
 grid wins. Next measure unaided play at Grid Junction before tuning.
-The [latest hosted interface run](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49095661817)
-matched the private build above. Linux headless completed a second
+The [earlier hosted interface run](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49095661817)
+matched the earlier pack at d0bbc1a. Linux headless completed a second
 eight-operation soak with no engine errors. The reference Windows GPU,
 physical controller, independent usability and rights checks remain open.
 
