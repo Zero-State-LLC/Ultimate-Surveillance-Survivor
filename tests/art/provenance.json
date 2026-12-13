@@ -103,7 +103,7 @@
       "id": "encounter.overlay",
       "kind": "visual",
       "recipe": "lab/encounter/overlay.gd",
-      "version": "sha256:7daafafb0a3eeb3899912eb32590c66758fdf59faaf6dad85cc50984d3389364",
+      "version": "sha256:6276dfa42950216b47a353a77c5769771cd3e281dbb00a4ec14a903ae48c5fb8",
       "output": "combat, objective and field graphics"
     },
     {

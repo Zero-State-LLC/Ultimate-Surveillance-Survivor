@@ -133,6 +133,7 @@ func hit_labels(cam: Camera3D, tags := {}) -> Array:
 		tags = large_tags(cam,state) if enlarged else standard_tags(cam,state)
 	var blocked: Array[Rect2] = []
 	if enlarged:
+		_reserve_openings(cam,state,blocked)
 		var player := cam.unproject_position(_point(state.player))
 		blocked.append(Rect2(player-Vector2(70,100),Vector2(140,170)))
 		for plate in tags.values():
@@ -281,10 +282,24 @@ static func _clear_plate(plate: Rect2, reserved: Array[Rect2], field: Rect2, hea
 				least = area
 	return best
 
+# Keep the destination visible when a ring closes, including the dashed inset.
+static func _reserve_openings(cam: Camera3D, frame: Dictionary, zones: Array[Rect2]):
+	for f in frame.pulse.get("forecasts",[]):
+		if f.get("shape")!="ring" or f.get("spent",false) or cam.is_position_behind(_point(f)):
+			continue
+		var center := _point(f)
+		var opening := Rect2(cam.unproject_position(center),Vector2.ZERO)
+		for x in [-1,1]:
+			for z in [-1,1]:
+				var edge := center+Vector3(x,0,z)*float(f.innerRadius)/256.0
+				opening = opening.expand(cam.unproject_position(edge))
+		zones.append(opening.grow(6))
+
 static func large_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 	var tags := {}
 	var player := cam.unproject_position(_point(frame.player))
 	var reserved: Array[Rect2] = [Rect2(player-Vector2(78,108),Vector2(156,176))]
+	_reserve_openings(cam,frame,reserved)
 	for enemy in frame.pulse.enemies:
 		if enemy.hp<=0 or cam.is_position_behind(_point(enemy)):
 			continue
@@ -323,6 +338,7 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 	var zones: Array[Rect2] = [Rect2(player-Vector2(64,90),Vector2(128,154))]
 	zones.append(Rect2(605,190,710,80))
 	var occupied: Array[Rect2] = [zones[0],zones[1]]
+	_reserve_openings(cam,frame,occupied)
 	for enemy in frame.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
 			continue

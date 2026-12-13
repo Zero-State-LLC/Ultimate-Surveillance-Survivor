@@ -4,6 +4,7 @@ const SCREEN := Rect2(0,0,1920,1080)
 const CARDS := [7720,7740,8180]
 var camera := Camera3D.new()
 var faults := {}
+var cores := 0
 
 func _initialize():
 	run.call_deferred()
@@ -20,6 +21,17 @@ func point(actor: Dictionary) -> Vector3:
 func measure(frame: Dictionary, player: Vector2, tags: Dictionary, mode: String):
 	var courier := Rect2(player-Vector2(40,67),Vector2(80,96))
 	var occupied: Array[Rect2] = []
+	var openings: Array[PackedVector2Array] = []
+	for warning in frame.pulse.forecasts:
+		if warning.get("shape")!="ring" or warning.get("spent",false) or camera.is_position_behind(point(warning)):
+			continue
+		var rim := PackedVector2Array()
+		for i in 32:
+			var angle := TAU*i/32
+			var offset := Vector3(cos(angle),0,sin(angle))*float(warning.innerRadius)/256.0
+			rim.append(camera.unproject_position(point(warning)+offset))
+		openings.append(rim)
+		cores += 1
 	var size := Vector2(162,43) if mode=="standard" else Vector2(376,62)
 	for enemy in frame.pulse.enemies:
 		if enemy.hp <= 0 or camera.is_position_behind(point(enemy)):
@@ -31,6 +43,11 @@ func measure(frame: Dictionary, player: Vector2, tags: Dictionary, mode: String)
 		if not plate.is_finite() or plate.size!=size or not SCREEN.encloses(plate):
 			problem(mode+" missing",frame.tick,enemy.id)
 			continue
+		for rim in openings:
+			for edge in rim:
+				if plate.grow(3).has_point(edge):
+					problem(mode+" covers opening",frame.tick,enemy.id)
+					break
 		if plate.intersects(courier):
 			problem(mode+" covers courier",frame.tick,enemy.id)
 		for other in occupied:
@@ -69,7 +86,7 @@ func run():
 		measure(frame,center,overlay.large_tags(camera,frame),"large")
 		if before!=frame:
 			problem("mutated snapshot",frame.tick,"")
-	if cards!=CARDS.size():
+	if cards!=CARDS.size() or cores==0:
 		problem("missing coverage",route.clock(),"")
 	if not faults.is_empty():
 		print("FAIL contact plates ",faults)

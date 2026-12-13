@@ -17,9 +17,9 @@ Settings. Exercise mouse selection at both sizes, save and reopen, and
 check hazard-specific retry advice. The existing game shell remains
 separate. The playable study uses Godot 4.7.2 on Linux x86_64.
 Matching Windows and Linux packs have SHA-256
-`3aaaf0c3209c4292c7d7af0a19c44f5fb697bb4d3abaa929906fc31eafadebc4`.
+`38fa0d226a7da5eb3ffb2af6c2b76f498a504a5a404dbaaf9fc6a48dcc182917`.
 Two private ZIP exports produced
-`c64c48f8faca3b386513b11bd86d4df8f6f196a638f9f06e5c3020183f1cfb22`.
+`e6544f54b05bbdc9a28ca1d65cbf122249b959020219a73c8c98dcb417da19e1`.
 Local import and export reported a sandbox-denied editor TCP listener.
 Native Linux headless startup and Unicode extraction with Linux Godot
 passed. Windows execution, a physical controller and release rights are open.
@@ -31,6 +31,16 @@ times. Enlarged plates overlapped one another 98 times. The current headless
 replay found neither issue and no clipped plates. Compare native frames
 7740 and 17740 at identical simulation time and both text sizes. The
 geometry test covers one route and does not certify visual quality.
+
+Frame 17740 at 0590fcf showed the enlarged Daemon plate covering the
+safe center. Sampling the inner rim at 32 points found 3 standard and
+173 enlarged plate intersections. Reserving the projected opening removed
+all observed intersections. Check the dashed center while dodging.
+
+The preceding 0590fcf High Linux headless soak matched all nine receipts
+over 35 minutes with zero engine errors. Investigate the 978.173 ms
+update in Transit Exit run six between ticks 10008 and 10256. The
+five-second sample does not identify the cause. Keep A15 open.
 
 A profile path containing a parent segment exposed a Godot directory
 listing mismatch. Generation discovery now uses the global path of the
