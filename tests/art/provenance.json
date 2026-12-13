@@ -61,7 +61,7 @@
       "id": "encounter.home",
       "kind": "visual",
       "recipe": "lab/encounter/home.gd",
-      "version": "sha256:6b34445a85d92456a839668b80de3fd9baec0aef8bd8f3b664d59cfb2d70a028",
+      "version": "sha256:2d6df1349be01d3d080c5b9e36fd298190bcdb71fb37955ebbf1aaf2a549fb5f",
       "output": "dusk title and mode navigation"
     },
     {

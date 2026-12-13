@@ -187,6 +187,8 @@ def exercise_encounter(build, pack, linux_pack):
             ("return-window", "tests/load/soak_window.gd", "PASS return route"),
             ("options", "tests/access/options.gd", "PASS access options"),
             ("home", "tests/modes/home.gd", "PASS home navigation"),
+            ("first-use", "tests/art/first_use.gd", "PASS first use"),
+            ("session-only", "tests/access/session_only.gd", "PASS first use session only and keyboard focus"),
             ("archive-awards", "tests/archive/awards.gd", "PASS archive awards"),
             ("archive-history", "tests/archive/history.gd", "PASS archive history"),
             ("bindings", "tests/bindings/check.gd", "PASS bindings"),
@@ -243,7 +245,7 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
-            if task in ("home", "title-options", "pointer"):
+            if task in ("home", "session-only", "first-use", "title-options", "pointer"):
                 flags = ("--", "--home")
             if task == "return-window":
                 flags = ("--", "--operations", "--high")

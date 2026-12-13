@@ -29,6 +29,11 @@ func _ready():
 	size = Vector2(1920,1080)
 	hide()
 
+func _notification(what: int):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and confirm_quit:
+		confirm_quit = false
+		queue_redraw()
+
 func open(data: Dictionary, day: String, controller: bool):
 	profile = data
 	date = day

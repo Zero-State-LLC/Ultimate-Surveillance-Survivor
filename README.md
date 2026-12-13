@@ -16,6 +16,8 @@ The repository became public on 12 December 2026. Keep historical source checkou
 
 ## Continue development
 
+See [handoff.md](handoff.md) for the playable build, verification commands, current blockers and prioritized backlog.
+
 Use the [Linux and Windows resume guide](docs/agents/resume.md) and [Codex instructions](CODEX-HANDOFF.md). From a clean checkout on `integration/ultimate`, run `python3 scripts/resume.py --directory .` to verify live dependencies and launch Codex. Add `--check-only` for a read-only check. Publication is complete. Leave the [original bootstrap](docs/bootstrap.md) archived.
 
 ## Developer builds

@@ -12,14 +12,16 @@ current PR job and mode receipts. Local bests require verified playback. The rem
 
 ## Current playtest
 
+See [handoff.md](handoff.md) for the backlog and measurements. Interrupt Quit by switching applications. Returning should require two fresh confirmations.
+
 Start the private encounter from its executable. The title now offers
 Settings. Exercise mouse selection at both sizes, save and reopen, and
 check hazard-specific retry advice. The existing game shell remains
 separate. The playable study uses Godot 4.7.2 on Linux x86_64.
 Matching Windows and Linux packs have SHA-256
-`38fa0d226a7da5eb3ffb2af6c2b76f498a504a5a404dbaaf9fc6a48dcc182917`.
+`a97f81f8dc711d4e61682e8fb1c33f6e9efff035d74427a7d1c60abe3056c080`.
 Two private ZIP exports produced
-`e6544f54b05bbdc9a28ca1d65cbf122249b959020219a73c8c98dcb417da19e1`.
+`244c3b5c6e382f5b600a4b75df3c8453d8ab90cb105f7b67191af828a31a1a70`.
 Local import and export reported a sandbox-denied editor TCP listener.
 Native Linux headless startup and Unicode extraction with Linux Godot
 passed. Windows execution, a physical controller and release rights are open.
