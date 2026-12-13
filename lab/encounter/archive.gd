@@ -142,7 +142,9 @@ func _path(serial: int) -> String:
 func _generations() -> Array[int]:
 	var result: Array[int] = []
 	if DirAccess.dir_exists_absolute(ROOT):
-		for name in DirAccess.get_directories_at(ROOT):
+		# A parent segment in XDG_DATA_HOME can send a user:// directory
+		# listing to the process cwd. Enumerate the same physical root as I/O.
+		for name in DirAccess.get_directories_at(ProjectSettings.globalize_path(ROOT)):
 			var suffix := name.trim_prefix("generation-")
 			if name.begins_with("generation-") and suffix.is_valid_int() and str(int(suffix)) == suffix and int(suffix) > 0:
 				result.append(int(suffix))

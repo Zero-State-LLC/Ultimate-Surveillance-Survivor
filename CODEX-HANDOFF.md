@@ -17,12 +17,19 @@ Settings. Exercise mouse selection at both sizes, save and reopen, and
 check hazard-specific retry advice. The existing game shell remains
 separate. The playable study uses Godot 4.7.2 on Linux x86_64.
 Matching Windows and Linux packs have SHA-256
-`28105f49398dbee7753662492bdb10118b20639163fc27d627495e71c5b75108`.
+`e592777093656783517a9e08ed324a152aa958445d321e118377f7922e0f1422`.
 Two private ZIP exports produced
-`d8dd4c19437c322fb338758d18d1597ac8c519bdcaa649619a8770c8d97149fe`.
+`b0e4890f9b8ae59a3824b550c458a74fd21b21fb5c4c45a333f784eb55c21a51`.
 Local import and export reported a sandbox-denied editor TCP listener.
 Native Linux headless startup and Unicode extraction with Linux Godot
 passed. Windows execution, a physical controller and release rights are open.
+
+A profile path containing a parent segment exposed a Godot directory
+listing mismatch. Generation discovery now uses the global path of the
+archive. Test with `python3 -B tests/archive/profile_path.py godot Linux.pck`
+on Linux. The regression failed before the fix and passed on both new packs.
+The [timing probe](tests/balance/relay_probe.md) measured 290 relay-open
+ticks too late to complete a disruption across 12 scripted Blackout runs.
 
 A sustained Linux test exposed HUD polygon errors on return routes.
 The current pack clips enemy panels outside the viewport. Verify with

@@ -60,3 +60,23 @@ The [hosted build](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survi
 produced the same pack SHA-256 as the playtest. Inspection of frame 1741
 confirmed the Settings help text on first open. Frame 1721 showed a solid
 background behind the entire enlarged picker.
+
+## Relay deadline and profile path follow-up
+
+The [relay pack summary](soak-relay.json) and [samples](soak-relay.samples.jsonl)
+cover 108,122 commands over 1,862.831 seconds. All eight operations matched
+their expected event and state digests, with no engine errors. Peak sampled
+resident memory was 200.14 MiB. The largest measured update took 29.540 ms.
+The same shared-host and headless limitations apply.
+
+All 117 checks agreed across source and both exported data packs, including
+the relay prompt at ticks 7,732, 7,733 and 7,740 with and without accrued
+progress. The [48 route examples](../balance/README.md) also matched.
+The [previous capture](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49127494615)
+shows the timely prompt in frame 7720 and the fallback in frame 7740.
+
+An earlier run with a parent segment in the profile path failed all three
+title settings checks. Godot wrote the file but enumerated the process
+working directory. After resolving the archive root for enumeration, all
+351 checks passed with the indirect path. The separate profile regression
+also exercised backup recovery and a decoy working directory on both packs.
