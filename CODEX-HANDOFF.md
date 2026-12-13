@@ -8,8 +8,7 @@ Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbo
 continues on integration/ultimate. The owner deferred review for development.
 Keep #24 open until genuine evidence is recorded. #26 now has playable
 [operations](docs/operations.md) inside the isolated encounter. Verify the
-current PR job and mode receipts. Continue #27 storage, receipt and replay
-work independently. Keep promotion off until replay validation passes.
+current PR job and mode receipts. Local bests require verified playback. The remaining device and human gates stay open.
 
 ## Residential trace
 
@@ -27,17 +26,21 @@ district trial or authorize a release. The current branch improves courier
 visibility during close contact and distinguishes Camera edges from neon paving.
 Compare the new cards with [the first evening run](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49054801759).
 
-## Next decision
+## Verification and continuation
 
-Check the current integration head, workflow results and #25 resolution for the moving label,
-boarding audio and warmup interruption checks. The last reviewed extraction build
-completed Phoenix Steps with 54 HP after sidestepping. The new packet adds matched
-cutaway motion on two presets. Run the [operator procedure](docs/review-packet.md)
-with an independent human reviewer. Preserve private responses and the matching
-build identity. Keep #24 isolated and open pending Gate 1. Its approval is the
-remaining prerequisite for #26. Quick, Standard and Daily still need end-to-end
-implementation. Automatic checks and software Vulkan captures cannot certify A14,
-reference-device performance or physical input.
+The owner deferred review for ongoing work. #24 remains isolated pending real
+human evidence. #26 has paired Quick, Standard and Daily completions. For #27
+and #28 read [the operation guide](docs/operations.md). Exercise the archive,
+rehearsal, tutorial and remapping tests. The current private study pack
+bd22c8a has a [load comparison](tests/load/README.md) under #29. Rerun
+`scripts/balance.py` on its matching staged game with the same JSONL file
+to resume #30. The full grid uses `--shard 0/1`. Reject mismatched source
+fingerprints. For #31 use `scripts/private_desktop.py` with a verified editor
+and template. No release approval or hardware claim accompanies the ZIP.
+
+Check the current [integration PR](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/36)
+for hosted results. Use the [operator procedure](docs/review-packet.md) for
+future independent human review. Keep measurements private until anonymized.
 
 ## Resume the live project
 

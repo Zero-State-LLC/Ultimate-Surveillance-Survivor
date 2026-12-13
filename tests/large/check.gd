@@ -87,6 +87,14 @@ func _test():
 	for index in 4:
 		view.present(frame,false,index%2 == 0,{"kit":index,"difficulty":1,"workshop":true},0,"",{},false)
 		screen(["Workshop","Normal","Start","Back","› "+["Civic Pulse","Chorus","Afterimage","Arc Loom"][index]])
+	for preset in ["quick","standard","daily","tutorial"]:
+		var setup := {"mode":preset,"locked":true,"kit":1,"difficulty":1,"seed":"18446744073709551615","date":"2026-12-13"}
+		for pad in [true,false]:
+			view.present(frame,false,pad,setup,0,"",{},false)
+			screen([preset.capitalize(),"Controls"])
+			var editor := {"row":4,"listening":false,"notice":"Choosing an assigned input swaps the two actions"}
+			view.present(frame,false,pad,editor,0,"",{},false)
+			screen(["Dodge","Select exit","Defaults"])
 	var choices := preload("res://choices.gd").new()
 	choices.reset("20261212","standard")
 	for kind in ["branch","specialization","perk","optional"]:

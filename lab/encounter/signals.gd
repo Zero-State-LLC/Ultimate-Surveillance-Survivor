@@ -2,6 +2,8 @@ extends Control
 ## U06. Read-only captions and Q8 world marks for the network study.
 const Choices := preload("res://choices.gd")
 const Nodes := preload("res://nodes.gd")
+var bindings := preload("res://bindings.gd").new()
+var operation := ""
 var exit_cursor := 0
 var enlarged := false
 var controller := false
@@ -78,7 +80,7 @@ func _side(c: Dictionary) -> String:
 	var title: String = c.side.capitalize()
 	if c.sideState == "available":
 		var previous: String = results[-1] if results else "Optional"
-		var keys := "L3   Accept    B   Decline" if controller else "Y   Accept    J   Decline"
+		var keys := "%s   Accept    %s   Decline" % [_button("accept"), _button("decline")]
 		var meters := ceili(_point(state.player).distance_to(_point(c.sideTarget)))
 		return "%s   •   %s   %d m   /   %d s     %s" % [previous,title,meters,Contracts.SIDE_TICKS/60,keys]
 	if c.sideState == "active":
@@ -86,6 +88,23 @@ func _side(c: Dictionary) -> String:
 			"refuge":"Escort to refuge","restore":"Reach link"}[c.sideTarget.kind]
 		return "%s   •   %s   •   %.1f s left" % [title,action,ceilf(c.remaining/6.0)/10.0]
 	return title+" "+c.sideState
+
+func _button(action: String) -> String:
+	return bindings.label(action,controller).to_upper()
+
+func _movement() -> String:
+	var keys := PackedStringArray()
+	var compact := true
+	for action in ["up","left","down","right"]:
+		var key := _button(action)
+		if controller:
+			key = {"D-UP":"↑", "D-LEFT":"←", "D-DOWN":"↓", "D-RIGHT":"→"}.get(key,key)
+		compact = compact and key.length()==1
+		keys.append(key)
+	var layout := "".join(keys) if compact else " ".join(keys)
+	if controller:
+		return "STICK" if layout=="↑←↓→" else "STICK / "+layout
+	return layout
 
 func captions() -> Dictionary:
 	var net: Dictionary = state.nodes
@@ -100,7 +119,11 @@ func captions() -> Dictionary:
 			target += "    /    Suppressed " + _timer(selected)
 		elif net.holdTicks:
 			target += "    /    Suppressing %d%%" % floori(100.0*net.holdTicks/Nodes.HOLD_TICKS)
-	var action := "Hold RB  1 s   Suppress      RB + X   Fire at node" if controller else "Hold E  1 s   Suppress      E + TAB / LMB   Fire at node"
+	var interact := _button("interact")
+	var cycle := _button("target") + ("" if controller else " / LMB")
+	var action := "Hold %s  1 s   Suppress      %s + %s   Fire at node" % [interact,interact,cycle]
+	var hints := "%s   Move      %s   Cycle      %s   Pause      %s   Retry" % [
+		_movement(),cycle,"START" if controller else "ESC","Y" if controller else "R"]
 	if state.has("director"):
 		var incoming: Dictionary = state.director.pending
 		summary = "%s    •    %d HOSTILES    •    %d LIVE CAMERAS" % [
@@ -119,7 +142,7 @@ func captions() -> Dictionary:
 	var feedback := "Camera loss raises Exposure"
 	if state.tick < disruption_expiry:
 		feedback = disruption
-	var text := {"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
+	var text := {"hints":hints,"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
 	if state.has("checkpoint"):
 		if state.has("contracts"):
 			text.checkpoint = _core(state.contracts)
@@ -129,7 +152,7 @@ func captions() -> Dictionary:
 			text.checkpoint = "CHECKPOINT %02d    %d/%d    •    Defeat +1    •    First disable +2 per node" % [
 				c.clears+1,c.progress,c.goal]
 		var build: Dictionary = state.build
-		text.path = Choices.title(build.branch) if build.branch else ("CONTRACTS" if state.has("contracts") else "WORKSHOP")
+		text.path = Choices.title(build.branch) if build.branch else (operation.to_upper() if operation else ("CONTRACTS" if state.has("contracts") else "WORKSHOP"))
 		if build.specialization:
 			text.path += "   /   " + Choices.title(build.specialization)
 		var names: Array = build.perks.map(Choices.title)
@@ -149,7 +172,7 @@ func captions() -> Dictionary:
 			effects.append("Guard")
 		text.effect = "  •  ".join(effects)
 		if effects.is_empty():
-			text.effect = "R3   Practice setup" if controller else "P   Practice setup"
+			text.effect = ("R3" if controller else "P")+("   Setup" if operation else "   Practice setup")
 		var duration: int = net.get("suppressionTicks",Nodes.BASE_TICKS)
 		text.action = action.replace("Suppress","Suppress %d s" % (duration/60))
 	if state.get("moderate",{}):
@@ -167,7 +190,7 @@ func captions() -> Dictionary:
 			text.checkpoint = "%s   •   Hold %d s   •   %s pressure" % [name,route.required/60,["","Light","Medium","Heavy"][route.pressure]]
 			text.side = "Enter the ring to begin"
 			if e.routes.size()>1:
-				text.side += "   •   %s   Switch guide %d/%d" % ["LB" if controller else "V",exit_cursor+1,e.routes.size()]
+				text.side += "   •   %s   Switch guide %d/%d" % [_button("exit"),exit_cursor+1,e.routes.size()]
 		var jobs: Dictionary = state.contracts
 		if jobs.side and jobs.sideState in ["available","active"]:
 			if jobs.sideState=="active" and not e.active:
@@ -238,7 +261,7 @@ func _daemon(text: Dictionary, boss: Dictionary):
 				var offset := _point(state.player) - _point(boss.relay)
 				if state.player.surface == boss.relay.surface and Vector2(offset.x,offset.z).length() <= Contracts.RADIUS/256.0:
 					text.action = "Hold %s   •   Disrupt relay   %.1f s   •   %d%%" % [
-						"RB" if controller else "E",DISRUPT_TICKS/60.0,floori(100.0*boss.hold/DISRUPT_TICKS)]
+						_button("interact"),DISRUPT_TICKS/60.0,floori(100.0*boss.hold/DISRUPT_TICKS)]
 					text.relay = true
 				elif not selected:
 					text.action = "Move within %d m of the marked relay" % (Contracts.RADIUS/256)
@@ -380,8 +403,7 @@ func _draw():
 	if net.holdTicks:
 		draw_rect(Rect2(617,142,686.0*net.holdTicks/Nodes.HOLD_TICKS,6),MINT)
 	draw_rect(Rect2(440,958,1040,86),PANEL)
-	var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if controller else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
 	var wait_ticks: int = net.ready-state.tick
 	var cooldown := "     •     %.1f s" % (ceilf(wait_ticks/6.0)/10.0) if wait_ticks > 1 and not text.has("relay") else ""
 	_label(Vector2(960,992),text.action+cooldown,23,MINT)
-	_label(Vector2(960,1027),hints,20,WHITE)
+	_label(Vector2(960,1027),text.hints,20,WHITE)

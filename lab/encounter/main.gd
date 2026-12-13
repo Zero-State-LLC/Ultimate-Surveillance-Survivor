@@ -7,9 +7,23 @@ const Gate := preload("res://movement_input.gd")
 const Cues := preload("res://spatial.gd")
 const SEED := "20261212"
 const Calendar := preload("res://calendar.gd")
-const MODES := ["patrol","workshop","contracts","quick","standard","daily"]
+const MODES := ["patrol","workshop","contracts","quick","standard","daily","tutorial"]
 var utc := Callable(Calendar,"today")
 var operation := ""
+const Archive := preload("res://archive.gd")
+const Awards := preload("res://awards.gd")
+var home := preload("res://home.gd").new()
+var history := preload("res://history.gd").new()
+var history_row := 0
+var from_title := false
+var explicit_seed := false
+var earns_progress := false
+var journal := preload("res://journal.gd").new()
+var ghost := preload("res://ghost.gd").new()
+var controls := preload("res://bindings.gd").new()
+var lessons: RefCounted
+var rehearsal := false
+var copied := false
 var run_seed := SEED
 var run_date := ""
 var scenery: Node3D
@@ -69,6 +83,7 @@ func _ready():
 			get_tree().quit(2)
 			return
 		run_seed = args[slot]
+		explicit_seed = true
 	shooting = args.has("--cards") or args.has("--crossings")
 	contracts = args.has("--contracts") and not shooting
 	workshop = not contracts and args.has("--workshop") and not shooting
@@ -76,7 +91,15 @@ func _ready():
 	network = patrol or args.has("--network")
 	if args.has("--high"):
 		quality = "high"
+	if not shooting:
+		var prefs: Variant = preload("res://archive.gd").new().load().get("preferences",{}).get("controls")
+		if prefs is Dictionary:
+			controls.restore(prefs)
+	info.controls = controls
+	signals.bindings = controls
+	large.controls = controls
 	add_child(city)
+	add_child(ghost)
 	add_child(cues)
 	add_child(score)
 	add_child(impact)
@@ -87,6 +110,8 @@ func _ready():
 	ui.add_child(info)
 	ui.add_child(signals)
 	ui.add_child(large)
+	ui.add_child(home)
+	ui.add_child(history)
 	large.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	large.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	signals.hide()
@@ -95,9 +120,11 @@ func _ready():
 	info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not reset():
 		return
-	if args.has("--operations") and not shooting:
-		_open_picker("quick")
+	if (args.has("--operations") or args.has("--tutorial")) and not shooting:
+		_open_picker("tutorial" if args.has("--tutorial") else "quick")
 		_show_state()
+	if args.has("--home") or (args.is_empty() and not OS.has_feature("editor")):
+		_title()
 	print("READY Civic Pulse ", course.world.recipeDigest)
 	if shooting:
 		get_window().set_flag(Window.FLAG_NO_FOCUS,true)
@@ -142,7 +169,11 @@ func _install_scenery():
 	scenery.add_child(plaza)
 	plaza.install(course.world.recipe)
 
-func reset() -> bool:
+func reset(prefix = null) -> bool:
+	journal.leave(course)
+	lessons = null
+	rehearsal = prefix != null
+	copied = false
 	exit_cursor = 0
 	decision = ""
 	generation += 1
@@ -161,7 +192,15 @@ func reset() -> bool:
 	confirm = false
 	cursor = 0
 	var admitted := false
-	if operation:
+	if rehearsal:
+		course = prefix
+		gate.pause()
+		admitted = true
+	elif operation=="tutorial":
+		lessons = preload("res://lessons.gd").new()
+		lessons.controls = controls
+		admitted = course.operation("quick",SEED,"chorus","assist")
+	elif operation:
 		admitted = course.operation(operation,run_seed,KITS[kit],LEVELS[difficulty])
 	elif contracts:
 		admitted = course.extraction(SEED,KITS[kit],LEVELS[difficulty])
@@ -176,10 +215,17 @@ func reset() -> bool:
 		get_tree().quit(1)
 		return false
 	_install_scenery()
+	signals.operation = operation
 	info.run_label = ""
 	if operation:
 		var key := run_date+" UTC" if operation=="daily" else "Seed "+run_seed
 		info.run_label = "     /     "+operation.capitalize()+"     /     "+key
+		if rehearsal:
+			info.run_label = "     /     COURT REHEARSAL     /     UNRANKED"
+		elif lessons:
+			info.run_label = "     /     TUTORIAL"
+		elif not shooting:
+			journal.begin(course,run_date,earns_progress)
 	info.layout = course.world.recipe
 	previous = Vector2i(course.state.player.x,course.state.player.z)
 	_show_state()
@@ -187,6 +233,12 @@ func reset() -> bool:
 
 func _show_state() -> Dictionary:
 	city._actor.presentation(course.state,reduced)
+	var p: Dictionary = course.state.player
+	ghost.present(journal.positions,course.clock(),Vector3(p.x,p.y,p.z)/256.0,reduced)
+	info.lesson = lessons.hint(course.state,gamepad) if lessons else ""
+	info.record = journal.status(gamepad) if operation and not rehearsal else ""
+	if operation and not lessons and course.complete() and journal.last and not gamepad and not rehearsal:
+		info.record += "     /     "+("Copied" if copied else "F6   Copy summary")
 	info.mix = mix
 	var zones: Array = course.state.get("extraction",{}).get("routes",[])
 	for i in zones.size():
@@ -229,7 +281,7 @@ func _show_state() -> Dictionary:
 		model.visible = enemy.hp > 0
 	impact.present(course.state,vendors,reduced,reduced)
 	info.reduced = reduced
-	info.enlarged = enlarged
+	info.enlarged = enlarged or (choosing and _selection.has("row"))
 	info.caption = cues.caption() if captions else ""
 	info.captions = captions
 	info.quality = quality
@@ -240,17 +292,80 @@ func _show_state() -> Dictionary:
 	if network and not choosing and not _offered():
 		signals.present(course.state,course.events,gamepad,gate.paused)
 
-	large.visible = enlarged
-	if enlarged:
+	large.visible = info.enlarged
+	if large.visible:
 		var text := {}
 		if network and not choosing and not _offered():
 			text = signals.captions()
 		elif not network:
 			text.target = info.guidance(course.state.contact.cameras.any(func(cam): return cam.contact))
-		text.merge({"run_label":info.run_label,"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
+		text.merge({"lesson":info.lesson,"record":info.record,"run_label":info.run_label,"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
 		large.present(course.state,gate.paused,gamepad,info.selection,cursor,info.caption,text,cues.muted)
 
+	if home.visible or history.visible:
+		_title_view()
 	return report
+
+func _title_view():
+	info.hide()
+	large.hide()
+	signals.hide()
+	# Frame the courier against the far side of the crossing.
+	var at := city._actor.position
+	city._camera.position = at+Vector3(4.6,3.9,7)
+	city._camera.look_at(at+Vector3(-3.1,1.4,1.7))
+
+func _title():
+	history.hide()
+	home.hide()
+	operation = ""
+	choosing = false
+	from_title = false
+	launching = false
+	network = false
+	patrol = false
+	workshop = false
+	contracts = false
+	_retry = false
+	_switch_mode = false
+	if not reset():
+		return
+	home.open({"receipts":[],"unlocks":{}} if shooting else Archive.new().load(),utc.call(),gamepad)
+	_title_view()
+	print("HOME Residential Wedge")
+
+func _front_input(event: InputEvent):
+	gamepad = event is InputEventJoypadButton
+	if history.visible:
+		var key: int = event.keycode if event is InputEventKey else -1
+		var button: int = event.button_index if gamepad else -1
+		if key==KEY_ESCAPE or button==JOY_BUTTON_B:
+			history.hide()
+			home.show()
+			return
+		var receipts: Array = home.profile.get("receipts",[])
+		if key==KEY_UP or button==JOY_BUTTON_DPAD_UP:
+			history_row = maxi(0,history_row-1)
+		elif key==KEY_DOWN or button==JOY_BUTTON_DPAD_DOWN:
+			history_row = mini(maxi(0,receipts.size()-1),history_row+1)
+		elif (key==KEY_C or button==JOY_BUTTON_X) and history.summary and DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+			DisplayServer.clipboard_set(history.summary)
+		history.present(receipts,history_row,gamepad,enlarged)
+		return
+	var action := home.event_action(event)
+	if not action:
+		return
+	if action=="quit":
+		close_lab()
+		return
+	home.hide()
+	if action=="history":
+		history_row = 0
+		history.present(home.profile.get("receipts",[]),0,gamepad,enlarged)
+	else:
+		info.show()
+		from_title = true
+		_open_picker(action)
 
 func _notification(what):
 	# A crossing may still be awaiting draws inside _ready. It cannot
@@ -266,6 +381,10 @@ func _notification(what):
 	elif shooting:
 		return
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if choosing and from_title:
+			from_title = false
+			home.show()
+			_title_view()
 		choosing = false
 		confirm = false
 		launching = false
@@ -284,7 +403,11 @@ func _notification(what):
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focused = true
 
+func _exit_tree():
+	journal.leave(course)
+
 func silence():
+	journal.leave(course)
 	leaving = true
 	set_physics_process(false)
 	set_process_input(false)
@@ -306,23 +429,34 @@ func _offered() -> bool:
 	return course.state.has("build") and course.state.build.pending != ""
 
 func _open_picker(mode: String):
+	signals.hide()
 	choosing = true
 	_selection = {"kit":kit,"difficulty":difficulty,"seed":run_seed if operation!="daily" else SEED}
+	_selection.loom = shooting or Awards.has_loom(Archive.new().load().get("unlocks",{}))
 	_select_mode(mode)
 
 func _select_mode(mode: String):
 	_selection.mode = mode
+	_selection.eligible = not shooting and (mode=="daily" or (not explicit_seed and mode in ["quick","standard"]))
+	_selection.locked = _selection.eligible and not _selection.loom
+	if _selection.locked and _selection.kit==KITS.find("arcLoom"):
+		_selection.kit = 0
 	_selection.workshop = mode=="workshop"
 	_selection.contracts = mode=="contracts"
-	if mode=="daily":
+	if mode=="tutorial":
+		_selection.kit = KITS.find("chorus")
+		_selection.difficulty = 0
+	elif mode=="daily":
 		_selection.difficulty = 1
 		_selection.date = utc.call()
 
 func _launch():
+	from_title = false
+	earns_progress = _selection.eligible
 	kit = _selection.kit
 	difficulty = _selection.difficulty
 	var mode: String = _selection.mode
-	operation = mode if mode in ["quick","standard","daily"] else ""
+	operation = mode if mode in ["quick","standard","daily","tutorial"] else ""
 	contracts = _selection.contracts or operation!=""
 	workshop = _selection.workshop
 	run_date = utc.call()
@@ -330,6 +464,36 @@ func _launch():
 	network = true
 	patrol = true
 	reset()
+
+func _edit_bindings(event, key: int, button: int):
+	gamepad = event is InputEventJoypadButton
+	if _selection.listening:
+		if key==KEY_ESCAPE or button==JOY_BUTTON_START:
+			_selection.listening = false
+			_selection.notice = ""
+		elif controls.capture(controls.ACTIONS[_selection.row],event):
+			_selection.listening = false
+			_selection.notice = "Assigned"
+		else:
+			_selection.notice = "Reserved. Try another input."
+	elif key==KEY_ESCAPE or button==JOY_BUTTON_B:
+		if journal.save_controls(controls.preferences()):
+			_selection.erase("row")
+		else:
+			_selection.notice = "Session only. Press Back again to leave."
+			if _selection.has("unsaved"):
+				_selection.erase("row")
+			_selection.unsaved = true
+	elif key==KEY_UP or button==JOY_BUTTON_DPAD_UP:
+		_selection.row = posmod(_selection.row-1,controls.ACTIONS.size())
+	elif key==KEY_DOWN or button==JOY_BUTTON_DPAD_DOWN:
+		_selection.row = (_selection.row+1)%controls.ACTIONS.size()
+	elif key==KEY_ENTER or button==JOY_BUTTON_A:
+		_selection.listening = true
+		_selection.notice = "Press a gameplay key or button"
+	elif key==KEY_DELETE or button==JOY_BUTTON_Y:
+		controls.reset()
+		_selection.notice = "Defaults restored"
 
 func _menu(event) -> bool:
 	var key: int = event.keycode if event is InputEventKey else -1
@@ -359,20 +523,33 @@ func _menu(event) -> bool:
 		_retry = false
 		_switch_mode = false
 		signals.hide()
+	elif _selection.has("row"):
+		_edit_bindings(event,key,button)
+		return true
+	elif key==KEY_K or button==JOY_BUTTON_BACK:
+		_selection.row = 0
+		_selection.listening = false
+		_selection.notice = "Choosing an assigned input swaps the two actions"
+	elif key==KEY_HOME or button==JOY_BUTTON_LEFT_SHOULDER:
+		_title()
 	elif key == KEY_ESCAPE or button == JOY_BUTTON_B:
 		choosing = false
+		if from_title:
+			_title()
 	elif key == KEY_ENTER or button == JOY_BUTTON_A:
 		choosing = false
 		launching = true
 	elif key == KEY_TAB or button == JOY_BUTTON_X:
 		_select_mode(MODES[(MODES.find(_selection.mode)+1)%MODES.size()])
+	elif _selection.mode=="tutorial":
+		return true
 	elif key == KEY_G or button == JOY_BUTTON_Y:
 		if _selection.mode in ["quick","standard"]:
 			_selection.seed = str(randi())
 	elif key == KEY_LEFT or button == JOY_BUTTON_DPAD_LEFT:
-		_selection.kit = posmod(_selection.kit-1,KITS.size())
+		_selection.kit = posmod(_selection.kit-1,3 if _selection.locked else KITS.size())
 	elif key == KEY_RIGHT or button == JOY_BUTTON_DPAD_RIGHT:
-		_selection.kit = (_selection.kit+1)%KITS.size()
+		_selection.kit = (_selection.kit+1)%(3 if _selection.locked else KITS.size())
 	elif _selection.mode=="daily":
 		return true
 	elif key == KEY_UP or button == JOY_BUTTON_DPAD_UP:
@@ -408,22 +585,47 @@ func _access(event) -> bool:
 	return true
 
 func _input(event):
-	if shooting or leaving or not focused or not event.is_pressed() or event.is_echo():
+	if shooting or leaving or not focused:
+		return
+	if home.visible and event is InputEventMouseMotion:
+		home.event_action(event)
+		return
+	if not event.is_pressed() or event.is_echo():
+		return
+	if home.visible or history.visible:
+		_front_input(event)
+		return
+	if not choosing and (gate.paused or course.complete()) and event is InputEventKey and event.keycode==KEY_HOME:
+		_title()
 		return
 	if launching or _access(event) or _menu(event):
 		decision = ""
 		return
-	if contracts and not gate.paused and not course.complete() and course.state.extraction.routes:
-		if (event is InputEventKey and event.keycode==KEY_V) or (event is InputEventJoypadButton and event.button_index==JOY_BUTTON_LEFT_SHOULDER):
-			gamepad = event is InputEventJoypadButton
+	if operation and not lessons and not rehearsal and (gate.paused or course.complete()):
+		if (event is InputEventKey and event.keycode==KEY_J) or (event is InputEventJoypadButton and event.button_index==JOY_BUTTON_LEFT_STICK):
+			journal.rehearse()
+			return
+		if event is InputEventKey and event.keycode==KEY_F6 and course.complete() and journal.last:
+			var summary := journal.Receipt.share(journal.last)
+			if summary and DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+				DisplayServer.clipboard_set(summary)
+				copied = true
+			return
+	var action := controls.action_for(event)
+	if action and not gate.paused and not course.complete():
+		gamepad = event is InputEventJoypadButton
+		if action=="exit" and contracts and course.state.extraction.routes:
 			if not course.state.extraction.active and course.state.contracts.sideState!="active":
 				exit_cursor = (exit_cursor+1)%course.state.extraction.routes.size()
-			return
-	if contracts and not gate.paused and course.state.contracts.sideState == "available" and course.state.contracts.side:
-		if event is InputEventKey and event.keycode in [KEY_Y,KEY_J]:
-			decision = "accept" if event.keycode == KEY_Y else "decline"
-		if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_LEFT_STICK,JOY_BUTTON_B]:
-			decision = "accept" if event.button_index == JOY_BUTTON_LEFT_STICK else "decline"
+		elif contracts and action in ["accept","decline"] and course.state.contracts.sideState=="available" and course.state.contracts.side:
+			decision = action
+		elif action=="dodge":
+			dash = true
+		elif action=="target":
+			cycle = true
+		elif action=="exit" and gamepad and course.clock()==0:
+			_switch_mode = true
+		return
 	if event is InputEventKey:
 		gamepad = false
 		match event.keycode:
@@ -432,8 +634,6 @@ func _input(event):
 			KEY_R: _retry = true
 			KEY_N: _switch_mode = true
 			KEY_M: cues.toggle()
-			KEY_SPACE: dash = true
-			KEY_TAB: cycle = true
 	elif event is InputEventMouseButton:
 		gamepad = false
 		match event.button_index:
@@ -443,8 +643,6 @@ func _input(event):
 		gamepad = true
 		match event.button_index:
 			JOY_BUTTON_START: acknowledge = true
-			JOY_BUTTON_A: dash = true
-			JOY_BUTTON_X: cycle = true
 			JOY_BUTTON_Y: _retry = true
 			JOY_BUTTON_LEFT_SHOULDER: _switch_mode = true
 			JOY_BUTTON_BACK: cues.toggle()
@@ -453,34 +651,28 @@ func _input(event):
 					close_lab()
 
 func _axes() -> Vector2i:
-	var ax := int(Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	var az := int(Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
-	if ax or az:
+	var axes := controls.axes()
+	if axes!=Vector2i.ZERO:
 		gamepad = false
-		return Vector2i(ax,az)*127
+		return axes
 	for id in Input.get_connected_joypads():
-		var pad := Vector2(Input.get_joy_axis(id, JOY_AXIS_LEFT_X),Input.get_joy_axis(id, JOY_AXIS_LEFT_Y))
-		var x := int(Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_RIGHT))-int(Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_LEFT))
-		var z := int(Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_DOWN))-int(Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_UP))
-		if x or z:
+		axes = controls.axes(id,confirm)
+		if axes!=Vector2i.ZERO:
 			gamepad = true
-			return Vector2i(x,z)*127
-		if pad.length() > 0.18:
-			gamepad = true
-			return Vector2i((pad.normalized()*minf(1.0,(pad.length()-0.18)/0.82)*127).round())
+			return axes
 	return Vector2i.ZERO
 
-func _held(key: Key, mouse: MouseButton, button: JoyButton) -> bool:
-	if Input.is_key_pressed(key) or Input.is_mouse_button_pressed(mouse):
+func _held(action: String) -> bool:
+	if controls.held(action):
 		return true
 	for id in Input.get_connected_joypads():
-		if Input.is_joy_button_pressed(id, button):
+		if controls.held(action,id,confirm):
 			return true
 	return false
 
 
 func _physics_process(_delta):
-	if shooting or not focused:
+	if shooting or not focused or home.visible or history.visible:
 		return
 	if launching:
 		launching = false
@@ -491,6 +683,11 @@ func _physics_process(_delta):
 			_selection.date = utc.call()
 		_show_state()
 		return
+	if not _switch_mode and not _retry:
+		var prefix: Variant = journal.poll()
+		if prefix:
+			reset(prefix)
+			return
 	var axes := _axes()
 	if _switch_mode:
 		_switch_mode = false
@@ -512,22 +709,15 @@ func _physics_process(_delta):
 		acknowledge = false
 	# Pause admission needs held levels. Gameplay consumes the non-echo press
 	# events directly so taps on adjacent ticks each produce a single command.
-	var held_dash := dash or _held(KEY_SPACE, MOUSE_BUTTON_RIGHT, JOY_BUTTON_A)
-	var held_cycle := cycle or _held(KEY_TAB, MOUSE_BUTTON_LEFT, JOY_BUTTON_X)
-	var interact := network and Input.is_physical_key_pressed(KEY_E)
-	if network:
-		for id in Input.get_connected_joypads():
-			if Input.is_joy_button_pressed(id, JOY_BUTTON_RIGHT_SHOULDER):
-				interact = true
-				gamepad = true
+	var held_dash := dash or _held("dodge") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var held_cycle := cycle or _held("target") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var interact := network and _held("interact")
 	var choice = null
 	if (workshop or contracts) and not gate.paused and not confirm and Input.is_key_pressed(KEY_ENTER):
 		held_dash = true
 	if _offered() and not gate.paused:
 		if confirm:
 			choice = course.state.build.options[cursor]
-			# Controller A is mapped to confirm while the offer is visible.
-			held_dash = Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 
 	confirm = false
 	var sample := gate.sample({"moveX":axes.x,"moveZ":axes.y,"dodge":held_dash,
@@ -546,6 +736,8 @@ func _advance(command: Dictionary):
 	var before := course.state
 	if not course.move(command,decision):
 		return
+	if lessons:
+		lessons.observe(course.state,course.events)
 	info.consume(course.events,before)
 	for event in course.events:
 		match event.eventType:
@@ -684,6 +876,9 @@ func _cards(folder: String):
 	enlarged = false
 	if not reset():
 		return
+	var witness := preload("res://ghost_review.gd").new()
+	witness.begin(course)
+	var best_identity: Dictionary = course.state.identity.duplicate()
 	var tour := preload("res://tour.gd").new()
 	while course.clock() < 8460:
 		var before := course.state
@@ -701,6 +896,10 @@ func _cards(folder: String):
 	if not await _exit_cards(folder):
 		push_error("Incomplete extraction review")
 		get_tree().quit(17)
+		return
+	var trace := witness.finish(course)
+	if trace.size()!=12165:
+		get_tree().quit(23)
 		return
 	if not await preload("res://district_review.gd").new().record(self,folder):
 		push_error("Incomplete district windows")
@@ -736,6 +935,41 @@ func _cards(folder: String):
 	choosing = false
 	_launch()
 	await _picture(folder,1722)
+	gamepad = false
+	_select_mode("tutorial")
+	_launch()
+	await _picture(folder,1730)
+	for tick in 68:
+		_advance({"moveX":0,"moveZ":-127 if tick<54 else 127,"dodge":tick==54,
+			"targetCycle":false,"interact":false,"choiceId":null})
+		if tick==45:
+			await _picture(folder,1731)
+	enlarged = true
+	gamepad = true
+	await _picture(folder,1732)
+	enlarged = false
+	_open_picker("standard")
+	_selection.kit = KITS.find(best_identity.loadout)
+	_selection.difficulty = LEVELS.find(best_identity.difficulty)
+	_selection.seed = best_identity.seed
+	_selection.row = 4
+	_selection.listening = true
+	_selection.notice = "Press a gameplay key or button"
+	await _picture(folder,1733)
+	choosing = false
+	_launch()
+	if course.state.identity!=best_identity:
+		get_tree().quit(24)
+		return
+	journal.positions = trace
+	for tick in 88:
+		_advance({"moveX":0,"moveZ":127,"dodge":false,"targetCycle":false,"interact":false,"choiceId":null})
+	await _picture(folder,1734)
+	if not ghost.visible:
+		get_tree().quit(25)
+		return
+	_title()
+	await _picture(folder,1740)
 	close_lab()
 
 func _exit_cards(folder: String) -> bool:

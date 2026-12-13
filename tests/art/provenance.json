@@ -37,6 +37,20 @@
       "output": "Daemon"
     },
     {
+      "id": "encounter.evening",
+      "kind": "visual",
+      "recipe": "lab/encounter/evening.gd",
+      "version": "sha256:ff3d0465591ebd3ecbf2fee2e0646d96f410ce6fb361707c4ed80bd99b239148",
+      "output": "dusk, twilight, moonlight and street lamps"
+    },
+    {
+      "id": "encounter.ghost",
+      "kind": "visual",
+      "recipe": "lab/encounter/ghost.gd",
+      "version": "sha256:1620e699b0111cd1f9825e4fdcbb40d390096cb674b0dcfca7329d5f6ce24871",
+      "output": "translucent local replay courier"
+    },
+    {
       "id": "encounter.impact",
       "kind": "visual",
       "recipe": "lab/encounter/impact.gd",
@@ -47,14 +61,14 @@
       "id": "encounter.large",
       "kind": "visual",
       "recipe": "lab/encounter/large.gd",
-      "version": "sha256:6d9cc80ce72877fb83013a508260b40e7004020d8725cf096fac05db67f927a1",
+      "version": "sha256:8069f648b715c94e57fbcd908f01010a4c30a94687fcadd33691a18c6c79a9db",
       "output": "enlarged HUD"
     },
     {
       "id": "encounter.main",
       "kind": "visual",
       "recipe": "lab/encounter/main.gd",
-      "version": "sha256:24abada15b11d8464544319312ecaba57ba236fc1377de7c218e3e9f85c37cf3",
+      "version": "sha256:fb8bda83fb7eb60fd4b6b7f66e3db998d8d8e5569ab8379d165e06fdc117c1df",
       "output": "enemy silhouettes"
     },
     {
@@ -68,7 +82,7 @@
       "id": "encounter.overlay",
       "kind": "visual",
       "recipe": "lab/encounter/overlay.gd",
-      "version": "sha256:bcde50c27168cf63630a216afe30a89c11d81d95aad9fbcdcf6320ce6f255235",
+      "version": "sha256:9935029b2a601366407f34b2cad9b64609a04e0a2cd0ce22ea968b094e350e0f",
       "output": "combat, objective and field graphics"
     },
     {
@@ -79,31 +93,45 @@
       "output": "Court mosaic and Grid paint"
     },
     {
+      "id": "encounter.quay",
+      "kind": "visual",
+      "recipe": "lab/encounter/quay.gd",
+      "version": "sha256:4ec77b228c906212b57f8dba344c3229132d9ad8d62df8b9a31fb8e64b2f97fe",
+      "output": "Phoenix ferry landing"
+    },
+    {
+      "id": "encounter.rain",
+      "kind": "visual",
+      "recipe": "lab/encounter/rain.gd",
+      "version": "sha256:bf0df57e7f9c630c27881cd7362380eb3333cdab3c7c0861547d03a627b1dfdc",
+      "output": "Service Seam drizzle and ripples"
+    },
+    {
       "id": "encounter.runner",
       "kind": "visual",
       "recipe": "lab/encounter/runner.gd",
-      "version": "sha256:79b794318c23944ce5221427f0ba623daa94f06cf204e325ab5cc5bcd81ba631",
+      "version": "sha256:9e9ad666caff74d01c69f344018bd663e2d741040fac68110241e994ac37047d",
       "output": "articulated courier"
     },
     {
       "id": "encounter.score",
       "kind": "audio",
       "recipe": "lab/encounter/score.gd",
-      "version": "sha256:0507d8684db91e2bb4ed45f953a2f1076d25c3c83e3dce5ee693046c3257b042",
+      "version": "sha256:50797f4d4e82e897323a1f9234aaeac64b1f56be8fa5f14d8f34d96265e00af2",
       "output": "Last Transfer"
     },
     {
       "id": "encounter.signals",
       "kind": "visual",
       "recipe": "lab/encounter/signals.gd",
-      "version": "sha256:69f8ba11aef825b607afc9fb7b4d3a99f42b5c2d40eca10255d6592ff68f5128",
+      "version": "sha256:b10e78d126e1034edf4c7c28f89ae14857e474c374445c89a500e06e9f8fa42f",
       "output": "network indicators"
     },
     {
       "id": "encounter.spatial",
       "kind": "audio",
       "recipe": "lab/encounter/spatial.gd",
-      "version": "sha256:edb9e9d6f20056279ad439afc6406bbac0d06a5d55b0d4e9839064a03492ba0c",
+      "version": "sha256:f08fb97f495bef4b8cb27ac63ba9a9b6d1ace1bf816e2eecfef65be6f6c46a56",
       "output": "positional cues"
     },
     {

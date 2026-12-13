@@ -7,6 +7,7 @@ var kernel := Kernel.new()
 var world: Dictionary
 var state: Dictionary
 var events := []
+signal accepted(command: Dictionary, decision: String)
 
 func begin(seed: String, network := false) -> bool:
 	return _start(seed, network, false, "civicPulse", "normal")
@@ -66,4 +67,5 @@ func move(command: Dictionary, decision := "") -> bool:
 		return false
 	state = reply.snapshot
 	events = reply.events
+	accepted.emit(input,decision)
 	return true

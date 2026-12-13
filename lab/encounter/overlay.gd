@@ -37,6 +37,9 @@ static func mixer(values: Array, controller: bool) -> String:
 var quality := ""
 var state := {}
 var layout := {}
+var controls := preload("res://bindings.gd").new()
+var lesson := ""
+var record := ""
 var run_label := ""
 var selection := {}
 var cursor := 0
@@ -752,12 +755,12 @@ func _draw():
 	_panel(36,958,376,86)
 	var cooldown: int = state.player.cooldownTicks
 	_label(61,998,"»   DODGE",24,MINT,true)
-	var key := "A" if pad else "SPACE / RMB"
+	var key := controls.label("dodge",pad)+("" if pad else " / RMB")
 	_label(230,998,"%.1f s" % (ceilf(cooldown/6.0)/10.0) if cooldown else key,21,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,153)
 	_meter(61,1016,322,1.0-float(cooldown)/Study.Movement.COOLDOWN,MINT)
 	if not state.has("nodes"):
 		_panel(536,966,848,70)
-		var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if pad else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
+		var hints := controls.movement(pad)+"   Move      "+controls.label("target",pad)+("   Cycle      START   Pause      Y   Retry" if pad else " / LMB   Cycle      ESC   Pause      R   Retry")
 		_label(536,1010,hints,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,848)
 	if not state.has("build"):
 		_panel(1510,958,374,86)
@@ -773,6 +776,20 @@ func _draw():
 		return
 	if stopped or state.terminal != "":
 		_result()
+	elif lesson:
+		var box := lesson_bounds(cam,state)
+		var x := int(box.position.x)
+		var y := int(box.position.y)
+		_panel(x,y,768,84)
+		draw_rect(Rect2(x,y,5,84),MINT)
+		var lines := lesson.split("\n")
+		for i in lines.size():
+			_label(x+24,y+34+i*33,lines[i],24,MINT if i==0 else WHITE,true)
+
+static func lesson_bounds(cam: Camera3D, frame: Dictionary) -> Rect2:
+	# Reserve the caption strip at y 219–263 even between voice cues.
+	var boxes: Array[Rect2] = [Rect2(576,274,768,84),Rect2(36,274,768,84),Rect2(1116,274,768,84)]
+	return _place(cam,frame,boxes,true) if cam else boxes.front()
 
 func _result():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("04152187"))
@@ -818,24 +835,30 @@ func _result():
 	if state.terminal == "":
 		actions = ("START   Resume      " if pad else "ESC   Resume      ")+actions
 	_label(560,705,actions,23,MINT,true)
+	_label(560,744,record,21,SUN,true)
 	_label(560,623,("R3" if pad else "P")+"   Loadout and run modes",20,BLUE,true)
 	_label(560,656,("LB" if pad else "N") + ("   Start Residential trace" if state.has("nodes") else "   Start network practice"),21,BLUE,true)
 
 static func heading(setup: Dictionary, controller: bool) -> String:
+	var scope := "LOCAL" if setup.get("eligible",false) else "UNRANKED"
 	match setup.get("mode",""):
+		"tutorial": return "FIELD TRAINING     /     GUIDED RUN     /     NO SAVE"
 		"daily":
-			return "DAILY     /     "+setup.date+" UTC     /     UNRANKED"
+			return "DAILY     /     "+setup.date+" UTC     /     "+scope
 		"quick","standard":
-			return "UNRANKED     /     SEED "+setup.seed+"     /     "+("Y" if controller else "G")+"   New seed"
+			return scope+"     /     SEED "+setup.seed+"     /     "+("Y" if controller else "G")+"   New seed"
 	return "SQUAD PRACTICE     /     NO SAVE OR UNLOCKS"
 
 static func level_text(setup: Dictionary) -> String:
+	if setup.get("mode")=="tutorial":
+		return "Chorus    •    Assist"
 	if setup.get("mode")=="daily":
 		return "Normal    •    Fixed for Daily"
 	return "↑ ↓    "+["Assist","Normal","Hard"][setup.difficulty]
 
 static func practice_mode(setup: Dictionary) -> String:
 	match setup.get("mode",""):
+		"tutorial": return "Tutorial   •   Learn to dodge, break contact and extract"
 		"quick": return "Quick   •   Take the shortcut to Civic Plaza"
 		"standard": return "Standard   •   Cross seven districts and extract"
 		"daily": return "Daily   •   Seven districts on today's shared route"
@@ -852,13 +875,17 @@ func _picker():
 	for i in 4:
 		var x := 464+i*250
 		draw_rect(Rect2(x,359,240,64),MINT if index == i else LINE)
-		_label(x,400,NAMES[i],26,INK if index == i else WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,240)
+		_label(x,400,"Loom locked" if i==3 and selection.get("locked",false) else NAMES[i],26,INK if index == i else WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,240)
 	_label(464,499,TRAITS[index],28,WHITE,true)
 	_label(464,550,"Auto-fire    •    %d m range    •    %s" % [RANGES[index],BRIEF[index]],24,BLUE)
 	_label(464,648,level_text(selection),34,SUN,true)
 	var preset := practice_mode(selection)
 	_label(464,705,("X" if pad else "TAB")+"   Mode     /     "+preset,24,MINT,true)
-	_label(464,795,"D-PAD    Select             A    Start             B    Back" if pad else "← →    Loadout            ENTER    Start            ESC    Back",26,MINT,true)
+	var foot := "LB   Title" if pad else "Home   Title"
+	if selection.get("locked",false):
+		foot += "      •      Extract on Standard to unlock Arc Loom"
+	_label(464,748,foot,22,BLUE,true)
+	_label(464,805,"D-PAD   Select       A   Start       BACK   Controls       B   Back" if pad else "← →   Loadout       ENTER   Start       K   Controls       ESC   Back",26,MINT,true)
 
 func _danger(cam: Camera3D, f: Dictionary):
 	var shape: String = f.get("shape","disk")

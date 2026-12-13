@@ -31,6 +31,8 @@ jobs:
       - name: Test admission, issue routing, camera protocol and capture integrity
         run: |
           python -B -m unittest discover -s tests -v
+          python -B -m unittest discover -s tests/load -v
+          python -B tests/balance/check.py -v
           python -B -m unittest discover -s docs/research/wf05 -v
           python -B tests/corridor/test_capture.py -v
           python -B docs/research/wf04/check.py
@@ -45,7 +47,7 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 42
+    timeout-minutes: 48
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -129,7 +131,7 @@ jobs:
           python3 -B tests/art/native_windows.py "$RUNNER_TEMP/cards/districts.json"
           grep -E 'Vulkan .*Forward\+' "$RUNNER_TEMP/trace/render.log"
           if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/trace/render.log"; then exit 1; fi
-          for frame in 0000 0020 0082 0150 0808 0820 0930 1008 1020 1130 1208 1220 1330 1720 1721 1722; do
+          for frame in 0000 0020 0082 0150 0808 0820 0930 1008 1020 1130 1208 1220 1330 1720 1721 1722 1730 1731 1732 1733 1734 1740; do
             test -s "$RUNNER_TEMP/cards/stop-$frame.png"
           done
           "$RUNNER_TEMP/trace/engine/Godot_v4.7.2-stable_linux.x86_64" --headless \

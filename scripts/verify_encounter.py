@@ -37,7 +37,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("calendar", "large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
+    for script in ("home", "history", "awards", "ghost_review", "bindings", "lessons", "journal", "archive", "receipt", "tape", "playback", "ghost", "calendar", "large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -54,6 +54,7 @@ def procedural_assets(sources):
         "city": "courts, streets, walls and links",
         "frontage": "facades and street furniture",
         "runner": "articulated courier",
+        "ghost": "translucent local replay courier",
         "main": "enemy silhouettes",
         "street_detail": "street props",
         "plaza": "Court mosaic and Grid paint",
@@ -176,6 +177,18 @@ def exercise_encounter(build, pack, linux_pack):
               for kit in ("civicPulse", "chorus", "arcLoom", "afterimage")),
             ("daemon-model", "tests/daemon/model.gd", "DAEMON_MODEL_OK"),
             ("daemon-run", "tests/daemon/run.gd", "PASS daemon "),
+            ("crowd", "tests/load/stress.gd", "PASS load stress"),
+            ("home", "tests/modes/home.gd", "PASS home navigation"),
+            ("archive-awards", "tests/archive/awards.gd", "PASS archive awards"),
+            ("archive-history", "tests/archive/history.gd", "PASS archive history"),
+            ("bindings", "tests/bindings/check.gd", "PASS bindings"),
+            ("binding-menu", "tests/bindings/menu.gd", "PASS binding menu"),
+            ("binding-hints", "tests/bindings/signals.gd", "PASS binding signals"),
+            ("lessons", "tests/lessons/check.gd", "PASS lessons "),
+            ("tutorial", "tests/lessons/launch.gd", "PASS tutorial launch"),
+            ("storage", "tests/archive/storage.gd", "PASS storage"),
+            *((f"archive-{part}", f"tests/archive/{part}.gd", f"PASS archive {part}")
+              for part in ("receipt", "tape", "playback", "ghost", "journal")),
             ("calendar", "tests/modes/calendar.gd", "PASS calendar"),
             ("mode-kernel", "tests/modes/kernel.gd", "PASS mode kernel"),
             ("selection", "tests/modes/selection.gd", "PASS mode selection"),
@@ -222,6 +235,10 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
+            if task == "home":
+                flags = ("--", "--home")
+            if task == "tutorial":
+                flags = ("--", "--tutorial")
             if task == "selection":
                 flags = ("--", "--operations", "--seed", "18446744073709551615")
             if task == "capture-close":
@@ -231,7 +248,7 @@ def exercise_encounter(build, pack, linux_pack):
             if test in ("tests/modes/finish.gd", "tests/moderate/kits.gd", "tests/extraction/routes.gd"):
                 flags = ("--", task.split("-", 1)[1])
             output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
-                               "--script", ROOT / test, *flags, engine_log=log, timeout=170 if task.startswith("finish-") else 60,
+                               "--script", ROOT / test, *flags, engine_log=log, timeout=170 if task.startswith(("finish-", "archive-")) else 60,
                                expected_exit=20 if task == "capture-close" else 0)
             lines = evidence(task, marker, output)
             if checks.get("source-" + task, lines) != lines:
