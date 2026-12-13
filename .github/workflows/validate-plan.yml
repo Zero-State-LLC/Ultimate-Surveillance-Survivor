@@ -34,6 +34,7 @@ jobs:
           python -B -m unittest discover -s tests/load -v
           python -B tests/balance/check.py -v
           python -B tests/balance/test_report.py -v
+          python -B tests/balance/test_routes.py -v
           python -B -m unittest discover -s docs/research/wf05 -v
           python -B tests/corridor/test_capture.py -v
           python -B docs/research/wf04/check.py

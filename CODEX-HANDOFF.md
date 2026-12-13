@@ -31,14 +31,15 @@ a fresh JSON output path in place of `--window` for a full soak.
 See the [eight-run comparison](tests/load/soak.md) for the fixed pack at 59b2771.
 The follow-up changes only Settings help and the enlarged setup backdrop.
 
-Keep the original #30 grid independent of the
-[alternate Blackout route](tests/balance/alternate.md).
-Use `python3 -B scripts/balance_report.py grid.jsonl` after all 7,200
-attempts have finished. Only use `--seeds N` on a copy of the first
-72 × N complete rows. The report rejects mixed manifests and counts
-matching builds that achieved the route objective. The earlier grid uses
-the staged game from local dev/full-play at b9244c9. Do not append from
-a newer game to that file.
+The [full #30 grid](tests/balance/README.md) finished all 7,200 attempts.
+Blackout had 273 wins in 2,400 tries. All 24 builds extracted with zero
+and all Cameras in the separate 48-route check at d0bbc1a. Three needed
+the alternate strategy. Do not count these selected successes as extra
+grid wins. Next measure unaided play at Grid Junction before tuning.
+The [latest hosted interface run](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49095661817)
+matched the private build above. Linux headless completed a second
+eight-operation soak with no engine errors. The reference Windows GPU,
+physical controller, independent usability and rights checks remain open.
 
 ## Residential trace
 
@@ -61,11 +62,10 @@ Compare the new cards with [the first evening run](https://github.com/Zero-State
 The owner deferred review for ongoing work. #24 remains isolated pending real
 human evidence. #26 has paired Quick, Standard and Daily completions. For #27
 and #28 read [the operation guide](docs/operations.md). Exercise the archive,
-rehearsal, tutorial and remapping tests. The current private study pack
-bd22c8a has a [load comparison](tests/load/README.md) under #29. Rerun
-`scripts/balance.py` on its matching staged game with the same JSONL file
-to resume #30. The full grid uses `--shard 0/1`. Reject mismatched source
-fingerprints. For #31 use `scripts/private_desktop.py` with a verified editor
+rehearsal, tutorial and remapping tests. Earlier pack bd22c8a has a
+[load comparison](tests/load/README.md) under #29. Use the
+[soak procedure](tests/load/soak.md) for the current encounter.
+For #31 use `scripts/private_desktop.py` with a verified editor
 and template. No release approval or hardware claim accompanies the ZIP.
 
 Check the current [integration PR](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/36)

@@ -1,0 +1,377 @@
+{
+  "byPolicy": {
+    "blackout": {
+      "allCameraWins": 273,
+      "attempts": {
+        "cameraKills": {
+          "p0": 6,
+          "p100": 14,
+          "p50": 10,
+          "p90": 14
+        },
+        "damageDealt": {
+          "p0": 723,
+          "p100": 4284,
+          "p50": 1995,
+          "p90": 3973
+        },
+        "damageTaken": {
+          "p0": 40,
+          "p100": 120,
+          "p50": 120,
+          "p90": 120
+        },
+        "hp": {
+          "p0": 0,
+          "p100": 80,
+          "p50": 0,
+          "p90": 4
+        },
+        "interruptions": {
+          "p0": 1,
+          "p100": 31,
+          "p50": 10,
+          "p90": 18
+        },
+        "lostContact": {
+          "p0": 6,
+          "p100": 15,
+          "p50": 10,
+          "p90": 15
+        },
+        "peakExposure": {
+          "p0": 729,
+          "p100": 1000,
+          "p50": 992,
+          "p90": 1000
+        },
+        "ticks": {
+          "p0": 7954,
+          "p100": 21494,
+          "p50": 12722,
+          "p90": 19018
+        }
+      },
+      "failureTargets": {
+        "daemon": 1159,
+        "destroy": 96,
+        "disrupt": 286,
+        "exit": 326,
+        "moderate": 177,
+        "pulse": 4,
+        "walk": 79
+      },
+      "fatalSources": {
+        "algorithmicModerate": 137,
+        "autonomousInformant": 38,
+        "cableCarCorrelator": 144,
+        "fogAnalyticsCloud": 111,
+        "improperSearchDaemon": 621,
+        "interceptorDrone": 34,
+        "relayWarden": 742,
+        "sutroSignalWitch": 168,
+        "victorianVendor": 132
+      },
+      "outcomes": {
+        "death": 2127,
+        "extracted": 273
+      },
+      "policyWins": 273,
+      "unreachedBuild": [
+        1430,
+        1433,
+        1436,
+        1439
+      ],
+      "winningTicks": {
+        "p0": 18590,
+        "p100": 21422,
+        "p50": 18986,
+        "p90": 19700
+      },
+      "winsByBuild": {
+        "afterimage": {
+          "closedCircuit": 9,
+          "deadAir": 0,
+          "longFade": 3,
+          "longWire": 2,
+          "shortMemory": 0,
+          "slipstream": 0
+        },
+        "arcLoom": {
+          "closedCircuit": 1,
+          "deadAir": 6,
+          "longFade": 3,
+          "longWire": 2,
+          "shortMemory": 6,
+          "slipstream": 2
+        },
+        "chorus": {
+          "closedCircuit": 30,
+          "deadAir": 23,
+          "longFade": 18,
+          "longWire": 23,
+          "shortMemory": 23,
+          "slipstream": 22
+        },
+        "civicPulse": {
+          "closedCircuit": 20,
+          "deadAir": 12,
+          "longFade": 22,
+          "longWire": 17,
+          "shortMemory": 12,
+          "slipstream": 17
+        }
+      },
+      "winsPerSeed": {
+        "p0": 0,
+        "p100": 14,
+        "p50": 2,
+        "p90": 8
+      },
+      "wrongBuild": [],
+      "zeroCameraWins": 0
+    },
+    "jobs": {
+      "allCameraWins": 0,
+      "attempts": {
+        "cameraKills": {
+          "p0": 0,
+          "p100": 0,
+          "p50": 0,
+          "p90": 0
+        },
+        "damageDealt": {
+          "p0": 2152,
+          "p100": 2687,
+          "p50": 2444,
+          "p90": 2530
+        },
+        "damageTaken": {
+          "p0": 0,
+          "p100": 155,
+          "p50": 51,
+          "p90": 92
+        },
+        "hp": {
+          "p0": 0,
+          "p100": 120,
+          "p50": 83,
+          "p90": 110
+        },
+        "interruptions": {
+          "p0": 1,
+          "p100": 18,
+          "p50": 7,
+          "p90": 12
+        },
+        "lostContact": {
+          "p0": 0,
+          "p100": 1,
+          "p50": 0,
+          "p90": 0
+        },
+        "peakExposure": {
+          "p0": 700,
+          "p100": 700,
+          "p50": 700,
+          "p90": 700
+        },
+        "ticks": {
+          "p0": 12770,
+          "p100": 16564,
+          "p50": 14427,
+          "p90": 16108
+        }
+      },
+      "failureTargets": {
+        "exit": 12,
+        "moderate": 2,
+        "walk": 1
+      },
+      "fatalSources": {
+        "algorithmicModerate": 2,
+        "fogAnalyticsCloud": 7,
+        "relayWarden": 3,
+        "sutroSignalWitch": 1,
+        "victorianVendor": 2
+      },
+      "outcomes": {
+        "death": 15,
+        "extracted": 2385
+      },
+      "policyWins": 2385,
+      "unreachedBuild": [],
+      "winningTicks": {
+        "p0": 13638,
+        "p100": 16564,
+        "p50": 14349,
+        "p90": 16107
+      },
+      "winsByBuild": {
+        "afterimage": {
+          "closedCircuit": 100,
+          "deadAir": 100,
+          "longFade": 100,
+          "longWire": 100,
+          "shortMemory": 100,
+          "slipstream": 100
+        },
+        "arcLoom": {
+          "closedCircuit": 93,
+          "deadAir": 99,
+          "longFade": 99,
+          "longWire": 96,
+          "shortMemory": 99,
+          "slipstream": 99
+        },
+        "chorus": {
+          "closedCircuit": 100,
+          "deadAir": 100,
+          "longFade": 100,
+          "longWire": 100,
+          "shortMemory": 100,
+          "slipstream": 100
+        },
+        "civicPulse": {
+          "closedCircuit": 100,
+          "deadAir": 100,
+          "longFade": 100,
+          "longWire": 100,
+          "shortMemory": 100,
+          "slipstream": 100
+        }
+      },
+      "winsPerSeed": {
+        "p0": 18,
+        "p100": 24,
+        "p50": 24,
+        "p90": 24
+      },
+      "wrongBuild": [],
+      "zeroCameraWins": 2385
+    },
+    "quiet": {
+      "allCameraWins": 0,
+      "attempts": {
+        "cameraKills": {
+          "p0": 0,
+          "p100": 0,
+          "p50": 0,
+          "p90": 0
+        },
+        "damageDealt": {
+          "p0": 1233,
+          "p100": 2212,
+          "p50": 2034,
+          "p90": 2099
+        },
+        "damageTaken": {
+          "p0": 9,
+          "p100": 120,
+          "p50": 35,
+          "p90": 74
+        },
+        "hp": {
+          "p0": 0,
+          "p100": 111,
+          "p50": 85,
+          "p90": 101
+        },
+        "interruptions": {
+          "p0": 1,
+          "p100": 14,
+          "p50": 5,
+          "p90": 9
+        },
+        "lostContact": {
+          "p0": 0,
+          "p100": 1,
+          "p50": 0,
+          "p90": 0
+        },
+        "peakExposure": {
+          "p0": 700,
+          "p100": 700,
+          "p50": 700,
+          "p90": 700
+        },
+        "ticks": {
+          "p0": 9003,
+          "p100": 12490,
+          "p50": 10266,
+          "p90": 12193
+        }
+      },
+      "failureTargets": {
+        "exit": 2,
+        "moderate": 3
+      },
+      "fatalSources": {
+        "algorithmicModerate": 1,
+        "sutroSignalWitch": 4
+      },
+      "outcomes": {
+        "death": 5,
+        "extracted": 2395
+      },
+      "policyWins": 2395,
+      "unreachedBuild": [],
+      "winningTicks": {
+        "p0": 9681,
+        "p100": 12490,
+        "p50": 10266,
+        "p90": 12193
+      },
+      "winsByBuild": {
+        "afterimage": {
+          "closedCircuit": 100,
+          "deadAir": 100,
+          "longFade": 100,
+          "longWire": 100,
+          "shortMemory": 100,
+          "slipstream": 100
+        },
+        "arcLoom": {
+          "closedCircuit": 97,
+          "deadAir": 100,
+          "longFade": 100,
+          "longWire": 100,
+          "shortMemory": 100,
+          "slipstream": 100
+        },
+        "chorus": {
+          "closedCircuit": 99,
+          "deadAir": 100,
+          "longFade": 100,
+          "longWire": 99,
+          "shortMemory": 100,
+          "slipstream": 100
+        },
+        "civicPulse": {
+          "closedCircuit": 100,
+          "deadAir": 100,
+          "longFade": 100,
+          "longWire": 100,
+          "shortMemory": 100,
+          "slipstream": 100
+        }
+      },
+      "winsPerSeed": {
+        "p0": 22,
+        "p100": 24,
+        "p50": 24,
+        "p90": 24
+      },
+      "wrongBuild": [],
+      "zeroCameraWins": 2395
+    }
+  },
+  "complete": true,
+  "count": 7200,
+  "digest": "aed16b164ae0a350c5d10e948c1f4ad633f64a61ff79959dd42039d6947fe4fa",
+  "manifest": {
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "sha256": "328866a85c42b40b4c598cdc05a3bac5d49cd5301058a11a22b435dcdd3f2ffb"
+  }
+}

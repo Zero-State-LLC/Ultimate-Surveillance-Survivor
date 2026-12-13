@@ -47,3 +47,16 @@ python3 -B tests/load/soak.py /path/to/Linux.pck soak-result.json
 ```
 
 The original pack failed the short probe. Pack `3e20c291b667bae012747f00d4be6d70e5d96220cd4654c5f87ca67b10911005` passed it after the projection fix. An additional independent attempt on that pack received SIGTERM after the 635-second sample. Its first two routes matched and logged no engine errors before interruption. It is excluded from sustained qualification.
+
+## Settings and setup follow-up at d0bbc1a
+
+The [current playtest pack](soak-interface.json) repeated the eight
+operations in 1,878.749 seconds. All digests matched with no engine errors.
+Peak sampled RSS was 186.45 MiB and the slowest measured update took
+30.704 ms. The [five-second samples](soak-interface.samples.jsonl) use the
+column order and page size in the summary. Concurrent automation differed
+between these runs, so the lower maximum cannot establish a speedup.
+The [hosted build](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49095661817)
+produced the same pack SHA-256 as the playtest. Inspection of frame 1741
+confirmed the Settings help text on first open. Frame 1721 showed a solid
+background behind the entire enlarged picker.
