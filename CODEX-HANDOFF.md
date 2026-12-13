@@ -17,12 +17,20 @@ Settings. Exercise mouse selection at both sizes, save and reopen, and
 check hazard-specific retry advice. The existing game shell remains
 separate. The playable study uses Godot 4.7.2 on Linux x86_64.
 Matching Windows and Linux packs have SHA-256
-`e592777093656783517a9e08ed324a152aa958445d321e118377f7922e0f1422`.
+`3aaaf0c3209c4292c7d7af0a19c44f5fb697bb4d3abaa929906fc31eafadebc4`.
 Two private ZIP exports produced
-`b0e4890f9b8ae59a3824b550c458a74fd21b21fb5c4c45a333f784eb55c21a51`.
+`c64c48f8faca3b386513b11bd86d4df8f6f196a638f9f06e5c3020183f1cfb22`.
 Local import and export reported a sandbox-denied editor TCP listener.
 Native Linux headless startup and Unicode extraction with Linux Godot
 passed. Windows execution, a physical controller and release rights are open.
+
+The [courier clearance replay](tests/art/clash.gd) checks the design-space
+bounds of all living enemies with feet on screen over 8,440 simulation
+ticks. Before this change the Standard labels crossed the courier 289
+times. Enlarged plates overlapped one another 98 times. The current headless
+replay found neither issue and no clipped plates. Compare native frames
+7740 and 17740 at identical simulation time and both text sizes. The
+geometry test covers one route and does not certify visual quality.
 
 A profile path containing a parent segment exposed a Godot directory
 listing mismatch. Generation discovery now uses the global path of the

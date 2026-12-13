@@ -127,8 +127,16 @@ func links() -> Array:
 	return arcs.filter(func(arc): return state.tick >= arc.tick and state.tick-arc.tick < 12)
 
 func hit_labels(cam: Camera3D, tags := {}) -> Array:
-	if impacts and not enlarged and tags.is_empty() and state.pulse.enemies:
-		tags = standard_tags(cam,state)
+	if not impacts:
+		return []
+	if tags.is_empty() and state.pulse.enemies:
+		tags = large_tags(cam,state) if enlarged else standard_tags(cam,state)
+	var blocked: Array[Rect2] = []
+	if enlarged:
+		var player := cam.unproject_position(_point(state.player))
+		blocked.append(Rect2(player-Vector2(70,100),Vector2(140,170)))
+		for plate in tags.values():
+			blocked.append(plate.grow(5))
 	var labels := []
 	for impact in impacts.values():
 		var event: Dictionary = impact.event
@@ -151,7 +159,14 @@ func hit_labels(cam: Camera3D, tags := {}) -> Array:
 					center = plate.get_center().x
 				baseline = top-8-bold.get_descent(px)-(0 if reduced else age)
 			var bounds := Rect2(Vector2(center-extent.x/2,baseline-bold.get_ascent(px)),extent)
-			if not enlarged and not tags.has(event.secondaryId):
+			if enlarged:
+				if tags.has(event.secondaryId):
+					var plate: Rect2 = tags[event.secondaryId]
+					bounds.position = Vector2(plate.get_center().x-extent.x/2,plate.position.y-extent.y-6)
+				bounds = _clear_plate(bounds,blocked,LARGE_FIELD,0)
+				blocked.append(bounds.grow(4))
+				baseline = bounds.position.y+bold.get_ascent(px)
+			elif not tags.has(event.secondaryId):
 				for other in labels:
 					if bounds.intersects(other.bounds):
 						bounds.position.x = other.bounds.end.x+6
@@ -241,6 +256,45 @@ static func _actor_anchor(foot: Vector2) -> Vector2:
 	var side := 1 if foot.x>=960 else -1
 	return Vector2(clampf(foot.x+side*245,192,1728),clampf(foot.y-24,295,750))
 
+# Place the label and its floating damage row together. Work outward in
+# stable enemy order so changing health never reshuffles nearby labels.
+static func _clear_plate(plate: Rect2, reserved: Array[Rect2], field: Rect2, headroom: float) -> Rect2:
+	var step := Vector2(plate.size.x+12,plate.size.y+headroom+10)
+	var high := field.end-plate.size
+	var low := field.position
+	var first := plate.position.clamp(low,high)
+	var side := 1 if first.x+plate.size.x/2 >= 960 else -1
+	var best := Rect2(first,plate.size)
+	var least := INF
+	for col in [0,side,-side,2*side,-2*side]:
+		for row in [0,-1,1,-2,2,-3,3,-4,4]:
+			var point := (first+Vector2(col,row)*step).clamp(low,high)
+			var candidate := Rect2(point,plate.size)
+			var box := candidate.grow_side(SIDE_TOP,headroom)
+			var area := 0.0
+			for zone in reserved:
+				area += box.intersection(zone).get_area()
+			if area==0:
+				return candidate
+			if area<least:
+				best = candidate
+				least = area
+	return best
+
+static func large_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
+	var tags := {}
+	var player := cam.unproject_position(_point(frame.player))
+	var reserved: Array[Rect2] = [Rect2(player-Vector2(78,108),Vector2(156,176))]
+	for enemy in frame.pulse.enemies:
+		if enemy.hp<=0 or cam.is_position_behind(_point(enemy)):
+			continue
+		var foot := cam.unproject_position(_point(enemy))
+		var plate := Rect2(_actor_anchor(foot)-Vector2(188,38),Vector2(376,62))
+		plate = _clear_plate(plate,reserved,LARGE_FIELD,0)
+		reserved.append(plate.grow(6))
+		tags[enemy.id] = plate
+	return tags
+
 const STANDARD_FIELD := Rect2(32,205,1856,715)
 
 static func standard_node_center(at: Vector2, locked: bool) -> Vector2:
@@ -268,6 +322,7 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 	var player := cam.unproject_position(_point(frame.player))
 	var zones: Array[Rect2] = [Rect2(player-Vector2(64,90),Vector2(128,154))]
 	zones.append(Rect2(605,190,710,80))
+	var occupied: Array[Rect2] = [zones[0],zones[1]]
 	for enemy in frame.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
 			continue
@@ -278,6 +333,9 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 			var shift := clampf((410-tag.position.y)/95,0,1)
 			tag.position.x += (235 if foot.x<350 else -235)*shift
 			tag.position.y = maxf(334,tag.position.y)
+		elif enemy.get("kind")=="improperSearchDaemon":
+			# Leave the inner ring and hood clear as the bell passes overhead.
+			tag.position.x += 226*clampf((285-foot.distance_to(player))/128,0,1)
 		elif enemy.get("kind")=="sutroSignalWitch" and foot.x>1485 and foot.x<=1920 and foot.y>=0 and foot.y<460:
 			# Escort the arrival down the gap between captions and the status HUD.
 			tag.position = Vector2(1322,maxf(190,foot.y-4))
@@ -304,13 +362,16 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 			tag.position.x = box.position.x
 			tag.position.y = box.position.y+64
 			zones.append(box.grow(6))
+		if Rect2(0,0,1920,1080).has_point(foot) or STANDARD_FIELD.intersects(tag):
+			tag = _clear_plate(tag,occupied,STANDARD_FIELD,64)
+			occupied.append(tag.grow(5).grow_side(SIDE_TOP,64))
 		tags[enemy.id] = tag
 	return tags
 
 static func _protected(cam: Camera3D, frame: Dictionary, standard: bool, tags := {}) -> Array[Rect2]:
 	var player := cam.unproject_position(_point(frame.player))
-	if standard and tags.is_empty():
-		tags = standard_tags(cam,frame)
+	if tags.is_empty():
+		tags = standard_tags(cam,frame) if standard else large_tags(cam,frame)
 	var zones: Array[Rect2] = [Rect2(player-Vector2(90,125),Vector2(180,195))]
 	for enemy in frame.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
@@ -321,7 +382,7 @@ static func _protected(cam: Camera3D, frame: Dictionary, standard: bool, tags :=
 			# Reserve the impact row even between shots to keep guides stable.
 			zones.append(tags[enemy.id].grow(6).grow_side(SIDE_TOP,64))
 		else:
-			zones.append(Rect2(_actor_anchor(foot)-Vector2(196,46),Vector2(392,78)))
+			zones.append(tags[enemy.id].grow(8))
 	for f in frame.pulse.forecasts:
 		if f.get("spent",false) or cam.is_position_behind(_point(f)):
 			continue
@@ -632,7 +693,7 @@ func _combat(cam: Camera3D):
 		if not cam.is_position_behind(_point(incoming)):
 			_outline(forecast_polygon(cam,incoming),SUN,4)
 		_guide(cam,_point(incoming),"INBOUND",SUN,true)
-	var tags := {} if enlarged else standard_tags(cam,state)
+	var tags := large_tags(cam,state) if enlarged else standard_tags(cam,state)
 	var panels := [] if enlarged else warning_panels(cam,state,tags)
 	var stack := 0
 	for f in state.pulse.forecasts:
@@ -660,7 +721,7 @@ func _combat(cam: Camera3D):
 		if enemy.get("disruptedUntil",0) > state.tick:
 			tint = MINT
 		if enlarged:
-			var anchor := _actor_anchor(foot)
+			var anchor: Vector2 = tags[enemy.id].position+Vector2(188,38)
 			draw_line(foot,anchor,tint,2,true)
 			_panel(anchor.x-188,anchor.y-38,376,62)
 			_label(anchor.x-188,anchor.y-3,label,32,tint,true,HORIZONTAL_ALIGNMENT_CENTER,376)
@@ -671,9 +732,12 @@ func _combat(cam: Camera3D):
 		if not plate.is_finite() or not plate.intersects(Rect2(Vector2.ZERO,size)):
 			continue
 		var pos: Vector2 = plate.position+Vector2(81,42)
-		if enemy.kind in ["victorianVendor","interceptorDrone","sutroSignalWitch","algorithmicModerate"] and absf(pos.x-foot.x)>90:
-			var side := signf(pos.x-foot.x)
-			draw_line(foot+Vector2(42*side,-32),pos-Vector2(81*side,20),tint,2,true)
+		if absf(pos.x-foot.x)>90 or absf(pos.y-foot.y)>145:
+			var edge := foot.clamp(plate.position,plate.end)
+			var toward := (edge-foot).normalized()
+			var start := foot+toward*minf(52,foot.distance_to(edge))
+			draw_line(start,edge,INK,5,true)
+			draw_line(start,edge,tint,2,true)
 		_panel(pos.x-81,pos.y-42,162,43)
 		_label(pos.x-81,pos.y-19,("◆ " if locked else "")+label,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,162)
 		_meter(pos.x-46,pos.y-13,92,float(enemy.hp)/enemy.maxHp,tint)

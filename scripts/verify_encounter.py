@@ -153,6 +153,7 @@ def exercise_encounter(build, pack, linux_pack):
             ("daemon-optional", "tests/daemon/optional.gd", "PASS four Court routes"),
             ("boarding", "tests/art/boarding.gd", "PASS boarding"),
             ("capture-close", "tests/art/interrupt.gd", "PROBE crossing close at warmup 1140"),
+            ("clash", "tests/art/clash.gd", "PASS contact plates"),
             ("tags", "tests/art/tags.gd", "PASS combat tags"),
             ("detour", "tests/art/detour.gd", "PASS detour "),
             ("eviction", "tests/art/eviction.gd", "PASS eviction "),
