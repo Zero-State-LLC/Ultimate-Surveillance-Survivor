@@ -179,6 +179,7 @@ func _show_state() -> Dictionary:
 	for enemy in course.state.pulse.enemies:
 		if not vendors.has(enemy.id):
 			vendors[enemy.id] = _vendor() if enemy.kind == "victorianVendor" else _actor(enemy.kind)
+			city._actor.mark_occluder(vendors[enemy.id])
 		var model: Node3D = vendors[enemy.id]
 		model.position = Vector3(enemy.x,enemy.y,enemy.z)/256.0
 		if enemy.kind == "victorianVendor":

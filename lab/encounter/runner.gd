@@ -17,6 +17,9 @@ var _boots: Array[Node3D]
 var _arms: Array[Node3D]
 var _elbows: Array[Node3D]
 var _palette := {}
+var _suit: Array[MeshInstance3D] = []
+var _revealed := false
+var _outline := StandardMaterial3D.new()
 var _phase := 0.0
 var _tick := -1
 var _running := false
@@ -51,6 +54,8 @@ func _part(parent: Node3D, at: Vector3, size: Vector3, color: String, mesh: Mesh
 	part.scale = size
 	part.mesh = mesh
 	part.material_override = _palette[color]
+	if not mesh is TorusMesh:
+		_suit.append(part)
 	return part
 
 func _taper(top: float) -> CylinderMesh:
@@ -60,7 +65,29 @@ func _taper(top: float) -> CylinderMesh:
 	shape.top_radius = top*0.5
 	return shape
 
+# The transparent suit overlay may draw only over visible enemy pixels.
+# Opaque suit parts never set this stencil bit, even if they overlap each other.
+const ENEMY_PIXEL := 1
+
+func mark_occluder(model: Node3D):
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		var paint := mesh.get_active_material(0) as StandardMaterial3D
+		if paint:
+			paint.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+			paint.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+			paint.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+			paint.stencil_reference = ENEMY_PIXEL
+
 func _ready():
+	_outline.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_outline.albedo_color = Color("ffcf58dc")
+	_outline.no_depth_test = true
+	_outline.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_outline.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+	_outline.stencil_flags = BaseMaterial3D.STENCIL_FLAG_READ
+	_outline.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_EQUAL
+	_outline.stencil_reference = ENEMY_PIXEL
 	_heading = _joint(self,Vector3.ZERO)
 	_coat = _joint(_heading,Vector3.ZERO)
 	_hood = _joint(_coat,Vector3(0,0.63,-0.042))
@@ -115,6 +142,20 @@ func _ready():
 func presentation(state: Dictionary, reduced: bool):
 	var player: Dictionary = state.player
 	_reduced = reduced
+	var nearby := false
+	for enemy in state.get("pulse",{}).get("enemies",[]):
+		if enemy.hp<=0:
+			continue
+		var offset := Vector3(enemy.x-player.x,enemy.y-player.y,enemy.z-player.z)/256.0
+		# Skip the extra pass outside close contact. Only visible enemy
+		# fragments can reveal the courier inside this broad radius.
+		if offset.length_squared()<25.0:
+			nearby = true
+			break
+	if nearby!=_revealed:
+		_revealed = nearby
+		for part in _suit:
+			part.material_overlay = _outline if nearby else null
 	_facing = Vector3(player.get("facingX",0),0,player.get("facingZ",0))
 	var left := int(player.get("dodgeTicks",0))
 	# Sink quickly into the slide, then rise over the last six accepted ticks.

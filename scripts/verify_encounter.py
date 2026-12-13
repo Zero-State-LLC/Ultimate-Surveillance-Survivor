@@ -125,6 +125,8 @@ def exercise_encounter(build, pack, linux_pack):
                         ("linux", ("--main-pack", linux_pack))):
         for task, test, marker in [
             ("runner", "tests/art/runner.gd", "Courier planted intervals "),
+            ("sight", "tests/art/sight.gd", "PASS courier sight"),
+            ("perimeter", "tests/art/perimeter.gd", "PASS perimeter"),
             ("plaza", "tests/art/plaza.gd", "PASS plaza"),
             ("transit", "tests/art/transit.gd", "PASS transit"),
             ("score", "tests/art/score.gd", "PASS score"),

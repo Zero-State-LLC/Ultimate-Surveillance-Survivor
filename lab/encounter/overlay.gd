@@ -164,6 +164,39 @@ func _outline(points: PackedVector2Array, tint: Color, width: float):
 	draw_polyline(path,INK,width+3,true)
 	draw_polyline(path,tint,width,true)
 
+# Fields tile the surface with non-overlapping Q8 rectangles. On each grid
+# line, sorted endpoints alternate between exposed boundary and shared edge.
+func field_perimeter(cam: Camera3D, field: Array, y: int, contact: bool) -> Dictionary:
+	var edges := PackedVector2Array()
+	var dashes := PackedVector2Array()
+	for horizontal in [true,false]:
+		var lines := {}
+		for rect in field:
+			var fixed := [rect.z0,rect.z1] if horizontal else [rect.x0,rect.x1]
+			var ends := [rect.x0,rect.x1] if horizontal else [rect.z0,rect.z1]
+			for axis in fixed:
+				if not lines.has(axis):
+					lines[axis] = {}
+				for end in ends:
+					if not lines[axis].erase(end):
+						lines[axis][end] = true
+		for axis in lines:
+			var stops: Array = lines[axis].keys()
+			stops.sort()
+			for i in range(0,stops.size(),2):
+				var a := Vector3(stops[i],y,axis) if horizontal else Vector3(axis,y,stops[i])
+				var b := Vector3(stops[i+1],y,axis) if horizontal else Vector3(axis,y,stops[i+1])
+				edges.append(cam.unproject_position(a/256.0))
+				edges.append(cam.unproject_position(b/256.0))
+				if contact:
+					continue
+				# World-space marks stay anchored while the camera pans.
+				var count := maxi(1,roundi(a.distance_to(b)/256.0))
+				for j in count:
+					dashes.append(cam.unproject_position(a.lerp(b,(j+0.17)/count)/256.0))
+					dashes.append(cam.unproject_position(a.lerp(b,(j+0.83)/count)/256.0))
+	return {"edges":edges,"dashes":dashes}
+
 func _fields(cam: Camera3D):
 	for sensor in state.contact.cameras:
 		if sensor.surface != state.player.surface or sensor.field.is_empty():
@@ -172,7 +205,11 @@ func _fields(cam: Camera3D):
 		for rect in sensor.field:
 			var polygon := field_polygon(cam,rect,sensor.y)
 			draw_colored_polygon(polygon,Color(tint,0.21))
-			_outline(polygon,tint,2)
+		var rim := field_perimeter(cam,sensor.field,sensor.y,sensor.contact)
+		draw_multiline(rim.edges,INK,7,true)
+		draw_multiline(rim.edges,tint,4 if sensor.contact else 1,true)
+		if not rim.dashes.is_empty():
+			draw_multiline(rim.dashes,tint,4,true)
 		var pos := cam.unproject_position(_point(sensor))
 		draw_circle(pos,21,INK)
 		draw_circle(pos,15,tint,false,3,true)
