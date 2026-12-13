@@ -29,9 +29,12 @@ func moderate(seed: String, kit: String, difficulty: String) -> bool:
 func extraction(seed: String, kit: String, difficulty: String) -> bool:
 	return _start(seed,true,true,kit,difficulty,true,true,true,true,true)
 
-func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false, boss := false, court := false, exits := false) -> bool:
+func operation(mode: String, seed: String, kit: String, difficulty: String) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true,true,true,true,mode)
+
+func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false, boss := false, court := false, exits := false, mode := "standard") -> bool:
 	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
-		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":"standard",
+		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":mode,
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false

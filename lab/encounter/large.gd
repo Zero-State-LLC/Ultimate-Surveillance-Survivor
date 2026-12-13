@@ -130,14 +130,14 @@ func _network(state: Dictionary, text: Dictionary, pad: bool, muted: bool, capti
 
 func _picker(selection: Dictionary, pad: bool):
 	var index: int = selection.kit
-	_line(0,164,"SQUAD PRACTICE    /    NO SAVE OR UNLOCKS",48,MINT)
+	_line(0,164,Info.heading(selection,pad),48,MINT)
 	for i in 4:
 		_line(164,110,Info.NAMES[i],52,Color.WHITE,i*480,480,i == index)
 	_line(274,180,Info.TRAITS[index],56)
 	_line(454,96,"Auto-fire    •    %d m range    •    %s" % [Info.RANGES[index],Info.BRIEF[index]],48,BLUE)
-	_line(550,170,"↑ ↓    "+["Assist","Normal","Hard"][selection.difficulty],68,GOLD)
+	_line(550,170,Info.level_text(selection),68,GOLD)
 	var mode := Info.practice_mode(selection)
-	_line(720,140,("X" if pad else "Tab")+"    "+mode,48,MINT)
+	_line(720,140,("X" if pad else "Tab")+"   Mode     /     "+mode,48,MINT)
 	_line(860,220,"D-PAD   Select       A   Start       B   Back" if pad else "← →   Loadout       Enter   Start       Esc   Back",52)
 
 func _offer(state: Dictionary, pad: bool, cursor: int):
@@ -176,7 +176,7 @@ func _result(state: Dictionary, pad: bool, settings: Dictionary, muted: bool):
 			title = "Lockdown"
 			help = "Exposure reached %d." % state.contact.exposure
 			tint = ALERT
-	_line(0,90,Info.NAMES[Study.Arsenal.LOADOUTS.find(state.identity.loadout)],40,BLUE)
+	_line(0,90,Info.NAMES[Study.Arsenal.LOADOUTS.find(state.identity.loadout)]+settings.get("run_label",""),40,BLUE)
 	_line(90,170,title,116,tint)
 	_line(260,100,help,54)
 	var actions := "Y   Retry      BACK   Sound      B   Quit" if pad else "R   Retry      M   Sound      Q   Quit"
@@ -189,6 +189,6 @@ func _result(state: Dictionary, pad: bool, settings: Dictionary, muted: bool):
 		_line(680,80,Info.mixer(settings.get("mix",[100,100,100]),pad),48,GOLD)
 	else:
 		_line(360,400,"Leave the attack zone before the timer expires." if state.terminal == "death" else "Time    %.2f s" % (state.tick/60.0),48,BLUE)
-	_line(760,100,("R3" if pad else "P")+"   Loadout and practice modes",44,BLUE)
+	_line(760,100,("R3" if pad else "P")+"   Loadout and run modes",44,BLUE)
 	_line(860,100,("LB" if pad else "N")+("   Start Residential trace" if state.has("nodes") else "   Start network practice"),44,BLUE)
 	_line(960,120,actions+("     •   Muted" if muted else ""),46,MINT)

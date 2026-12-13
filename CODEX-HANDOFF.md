@@ -2,6 +2,15 @@
 
 Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbook.md), specs, source pins, [Wayfinder decisions](wayfinder/MAP.md) and [candidate 001](contracts/candidate-001.md). The project repository is public. Keep restricted comparison inputs private. Daniel delegated design and architecture choices. Upgrade all mechanics under the versioned contracts and pursue the Earth Online visual benchmark through real-time Godot 3D.
 
+## Active development
+
+[PR #36](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/36)
+continues on integration/ultimate. The owner deferred review for development.
+Keep #24 open until genuine evidence is recorded. #26 now has playable
+[operations](docs/operations.md) inside the isolated encounter. Verify the
+current PR job and mode receipts. Continue #27 storage, receipt and replay
+work independently. Keep promotion off until replay validation passes.
+
 ## Residential trace
 
 Read the [current study and evidence](docs/residential-trace.md) for closed #14 and #16 and the [network exercise](docs/residential-trace.md#network-practice) for closed #15. [Squad practice](docs/squad-practice.md) integrates #17 and #20 in the isolated build. Hosted Patrol 002 passed at 7da9a9c. Both #17 and #20 closed. [Workshop](docs/workshop.md) integrates all six #18 paths. #18 closed after source and desktop pack verification. [District Contracts](docs/district-contracts.md) integrates #19. #19 closed after integrated tests and independent review. [Grid Daemon](docs/grid-daemon.md) adds #21 and the second Standard milestone. #21 closed after the six integrated routes. [Authority Court](docs/authority-court.md) closed #22 after [desktop exports and native motion capture](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49039749679). The [three extraction routes](docs/extraction.md) closed #23 after [native verification](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49042566336). [Review preparation](docs/review-packet.md) separates anonymous cards from operator metadata. No person has certified Gate 1 in this checkpoint. [Seven live district windows](docs/u15-districts.md#seven-playable-windows) are isolated from the title pending Gate 1. [Cue review](docs/cue-review.md) records #25 controls, checks and native captures. Check the latest run of the active integration PR and live assignments before taking a lane. The original movement course, title and district review remain separate.

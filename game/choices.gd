@@ -41,11 +41,18 @@ func _draw(count: int, future_core: bool) -> Array:
 	return options
 
 
+func _milestone_limit() -> int:
+	return 1 if _state.mode == "quick" else 2
+
+
+func has_milestone() -> bool:
+	return not _state.is_empty() and _state.milestones < _milestone_limit()
+
+
 func offer(kind: String, reserve_milestones := false, future_core := true) -> bool:
 	if _state.is_empty() or _state.pending != "":
 		return false
-	var limit := 1 if _state.mode == "quick" else 2
-	var capped: bool = _state.perks.size() >= limit + 2
+	var capped: bool = _state.perks.size() >= _milestone_limit() + 2
 	match kind:
 		"branch":
 			if _state.branch != "":
@@ -56,7 +63,7 @@ func offer(kind: String, reserve_milestones := false, future_core := true) -> bo
 				return false
 			_state.options = PATHS[_state.branch].duplicate()
 		"perk":
-			if capped or _state.specialization == "" or _state.milestones >= limit:
+			if capped or _state.specialization == "" or not has_milestone():
 				return false
 			_state.options = _draw(3,future_core)
 		"optional":

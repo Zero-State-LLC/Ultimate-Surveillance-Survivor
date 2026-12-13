@@ -37,6 +37,7 @@ static func mixer(values: Array, controller: bool) -> String:
 var quality := ""
 var state := {}
 var layout := {}
+var run_label := ""
 var selection := {}
 var cursor := 0
 const NAMES := ["Civic Pulse","Chorus","Afterimage","Arc Loom"]
@@ -763,7 +764,7 @@ func _draw():
 		var mode_hint := "LB" if pad else "N"
 		mode_hint += "    Trace" if state.has("nodes") else "    Network"
 		_label(1535,995,mode_hint if state.tick == 0 else ("AUDIO OFF" if silent else "CIVIC SEAM   /   STUDY"),18,BLUE,true)
-		_label(1535,1026,("R3" if pad else "P")+"    Squad practice",20,MINT,true)
+		_label(1535,1026,("R3" if pad else "P")+"    Choose run",20,MINT,true)
 	if selection:
 		_picker()
 		return
@@ -809,7 +810,7 @@ func _result():
 			detail = "Leave the field after half a second to recover."
 			tint = ROSE
 	draw_rect(Rect2(504,315,912,5),tint)
-	_label(560,388,NAMES[Study.Arsenal.LOADOUTS.find(state.identity.loadout)].to_upper(),20,tint,true)
+	_label(560,388,NAMES[Study.Arsenal.LOADOUTS.find(state.identity.loadout)].to_upper()+run_label,20,tint,true)
 	_label(560,475,title,58,WHITE,true)
 	_label(560,541,help,27,WHITE)
 	_label(560,589,detail,24,BLUE)
@@ -817,10 +818,27 @@ func _result():
 	if state.terminal == "":
 		actions = ("START   Resume      " if pad else "ESC   Resume      ")+actions
 	_label(560,705,actions,23,MINT,true)
-	_label(560,623,("R3" if pad else "P")+"   Loadout and practice modes",20,BLUE,true)
+	_label(560,623,("R3" if pad else "P")+"   Loadout and run modes",20,BLUE,true)
 	_label(560,656,("LB" if pad else "N") + ("   Start Residential trace" if state.has("nodes") else "   Start network practice"),21,BLUE,true)
 
+static func heading(setup: Dictionary, controller: bool) -> String:
+	match setup.get("mode",""):
+		"daily":
+			return "DAILY     /     "+setup.date+" UTC     /     UNRANKED"
+		"quick","standard":
+			return "UNRANKED     /     SEED "+setup.seed+"     /     "+("Y" if controller else "G")+"   New seed"
+	return "SQUAD PRACTICE     /     NO SAVE OR UNLOCKS"
+
+static func level_text(setup: Dictionary) -> String:
+	if setup.get("mode")=="daily":
+		return "Normal    •    Fixed for Daily"
+	return "↑ ↓    "+["Assist","Normal","Hard"][setup.difficulty]
+
 static func practice_mode(setup: Dictionary) -> String:
+	match setup.get("mode",""):
+		"quick": return "Quick   •   Take the shortcut to Civic Plaza"
+		"standard": return "Standard   •   Cross seven districts and extract"
+		"daily": return "Daily   •   Seven districts on today's shared route"
 	if setup.get("contracts",false):
 		return "Contracts   •   Core and timed side objectives"
 	return "Workshop   •   Earn upgrades" if setup.workshop else "Patrol   •   Fixed kit"
@@ -829,7 +847,7 @@ func _picker():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("041521be"))
 	_panel(400,225,1120,630)
 	draw_rect(Rect2(400,225,1120,6),MINT)
-	_label(464,305,"SQUAD PRACTICE     /     NO SAVE OR UNLOCKS",24,MINT,true)
+	_label(464,305,heading(selection,pad),24,MINT,true)
 	var index: int = selection.kit
 	for i in 4:
 		var x := 464+i*250
@@ -837,10 +855,9 @@ func _picker():
 		_label(x,400,NAMES[i],26,INK if index == i else WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,240)
 	_label(464,499,TRAITS[index],28,WHITE,true)
 	_label(464,550,"Auto-fire    •    %d m range    •    %s" % [RANGES[index],BRIEF[index]],24,BLUE)
-	var level: String = ["Assist","Normal","Hard"][selection.difficulty]
-	_label(464,648,"↑ ↓    "+level,34,SUN,true)
+	_label(464,648,level_text(selection),34,SUN,true)
 	var preset := practice_mode(selection)
-	_label(464,705,("X" if pad else "TAB")+"    "+preset,24,MINT,true)
+	_label(464,705,("X" if pad else "TAB")+"   Mode     /     "+preset,24,MINT,true)
 	_label(464,795,"D-PAD    Select             A    Start             B    Back" if pad else "← →    Loadout            ENTER    Start            ESC    Back",26,MINT,true)
 
 func _danger(cam: Camera3D, f: Dictionary):

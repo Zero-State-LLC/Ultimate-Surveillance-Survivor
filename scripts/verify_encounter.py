@@ -37,7 +37,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
+    for script in ("calendar", "large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -176,6 +176,11 @@ def exercise_encounter(build, pack, linux_pack):
               for kit in ("civicPulse", "chorus", "arcLoom", "afterimage")),
             ("daemon-model", "tests/daemon/model.gd", "DAEMON_MODEL_OK"),
             ("daemon-run", "tests/daemon/run.gd", "PASS daemon "),
+            ("calendar", "tests/modes/calendar.gd", "PASS calendar"),
+            ("mode-kernel", "tests/modes/kernel.gd", "PASS mode kernel"),
+            ("selection", "tests/modes/selection.gd", "PASS mode selection"),
+            *((f"finish-{mode}", "tests/modes/finish.gd", f"PASS mode finish {mode} ")
+              for mode in ("quick", "standard", "daily")),
             ("contract-route", "tests/contracts/route.gd", "PASS contract route"),
             ("contract-hud", "tests/contracts/hud.gd", "PASS contract HUD"),
             ("contract-controls", "tests/contracts/menu.gd", "PASS contract controls"),
@@ -217,14 +222,16 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
+            if task == "selection":
+                flags = ("--", "--operations", "--seed", "18446744073709551615")
             if task == "capture-close":
                 flags = ("--", "--crossings", (build.out / name).resolve())
             if task in ("crossings","eviction","detour"):
                 flags = ("--fixed-fps", "60")
-            if test in ("tests/moderate/kits.gd", "tests/extraction/routes.gd"):
+            if test in ("tests/modes/finish.gd", "tests/moderate/kits.gd", "tests/extraction/routes.gd"):
                 flags = ("--", task.split("-", 1)[1])
             output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
-                               "--script", ROOT / test, *flags, engine_log=log, timeout=60,
+                               "--script", ROOT / test, *flags, engine_log=log, timeout=170 if task.startswith("finish-") else 60,
                                expected_exit=20 if task == "capture-close" else 0)
             lines = evidence(task, marker, output)
             if checks.get("source-" + task, lines) != lines:

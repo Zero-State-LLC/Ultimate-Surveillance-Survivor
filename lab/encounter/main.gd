@@ -6,6 +6,14 @@ const Info := preload("res://overlay.gd")
 const Gate := preload("res://movement_input.gd")
 const Cues := preload("res://spatial.gd")
 const SEED := "20261212"
+const Calendar := preload("res://calendar.gd")
+const MODES := ["patrol","workshop","contracts","quick","standard","daily"]
+var utc := Callable(Calendar,"today")
+var operation := ""
+var run_seed := SEED
+var run_date := ""
+var scenery: Node3D
+var installed := ""
 var city := Districts.new()
 var course := Course.new()
 var gate := Gate.new()
@@ -54,6 +62,13 @@ var leaving := false
 func _ready():
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
+	if args.has("--operations") and args.has("--seed"):
+		var slot := args.find("--seed")+1
+		if slot >= args.size() or not Course.World.Stream.valid_seed(args[slot]):
+			push_error("Expected an unsigned decimal seed for Quick or Standard")
+			get_tree().quit(2)
+			return
+		run_seed = args[slot]
 	shooting = args.has("--cards") or args.has("--crossings")
 	contracts = args.has("--contracts") and not shooting
 	workshop = not contracts and args.has("--workshop") and not shooting
@@ -80,21 +95,9 @@ func _ready():
 	info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not reset():
 		return
-	rain = preload("res://rain.gd").new()
-	add_child(rain)
-	rain.install(course.world.recipe)
-	quay = preload("res://quay.gd").new()
-	add_child(quay)
-	quay.install(course.world.recipe)
-	transit = preload("res://transit.gd").new()
-	add_child(transit)
-	transit.install(course.world.recipe)
-	var street := preload("res://street_detail.gd").new()
-	add_child(street)
-	street.install(course.world.recipe)
-	var plaza := preload("res://plaza.gd").new()
-	add_child(plaza)
-	plaza.install(course.world.recipe)
+	if args.has("--operations") and not shooting:
+		_open_picker("quick")
+		_show_state()
 	print("READY Civic Pulse ", course.world.recipeDigest)
 	if shooting:
 		get_window().set_flag(Window.FLAG_NO_FOCUS,true)
@@ -115,6 +118,30 @@ func _ready():
 		else:
 			get_tree().quit(19)
 
+func _install_scenery():
+	if installed == course.world.recipeDigest:
+		return
+	installed = course.world.recipeDigest
+	if scenery:
+		scenery.free()
+	scenery = Node3D.new()
+	add_child(scenery)
+	rain = preload("res://rain.gd").new()
+	scenery.add_child(rain)
+	rain.install(course.world.recipe)
+	quay = preload("res://quay.gd").new()
+	scenery.add_child(quay)
+	quay.install(course.world.recipe)
+	transit = preload("res://transit.gd").new()
+	scenery.add_child(transit)
+	transit.install(course.world.recipe)
+	var street := preload("res://street_detail.gd").new()
+	scenery.add_child(street)
+	street.install(course.world.recipe)
+	var plaza := preload("res://plaza.gd").new()
+	scenery.add_child(plaza)
+	plaza.install(course.world.recipe)
+
 func reset() -> bool:
 	exit_cursor = 0
 	decision = ""
@@ -134,7 +161,9 @@ func reset() -> bool:
 	confirm = false
 	cursor = 0
 	var admitted := false
-	if contracts:
+	if operation:
+		admitted = course.operation(operation,run_seed,KITS[kit],LEVELS[difficulty])
+	elif contracts:
 		admitted = course.extraction(SEED,KITS[kit],LEVELS[difficulty])
 	elif workshop:
 		admitted = course.workshop(SEED,KITS[kit],LEVELS[difficulty])
@@ -146,6 +175,11 @@ func reset() -> bool:
 		push_error("Could not load encounter study")
 		get_tree().quit(1)
 		return false
+	_install_scenery()
+	info.run_label = ""
+	if operation:
+		var key := run_date+" UTC" if operation=="daily" else "Seed "+run_seed
+		info.run_label = "     /     "+operation.capitalize()+"     /     "+key
 	info.layout = course.world.recipe
 	previous = Vector2i(course.state.player.x,course.state.player.z)
 	_show_state()
@@ -213,7 +247,7 @@ func _show_state() -> Dictionary:
 			text = signals.captions()
 		elif not network:
 			text.target = info.guidance(course.state.contact.cameras.any(func(cam): return cam.contact))
-		text.merge({"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
+		text.merge({"run_label":info.run_label,"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
 		large.present(course.state,gate.paused,gamepad,info.selection,cursor,info.caption,text,cues.muted)
 
 	return report
@@ -271,6 +305,32 @@ var _selection := {}
 func _offered() -> bool:
 	return course.state.has("build") and course.state.build.pending != ""
 
+func _open_picker(mode: String):
+	choosing = true
+	_selection = {"kit":kit,"difficulty":difficulty,"seed":run_seed if operation!="daily" else SEED}
+	_select_mode(mode)
+
+func _select_mode(mode: String):
+	_selection.mode = mode
+	_selection.workshop = mode=="workshop"
+	_selection.contracts = mode=="contracts"
+	if mode=="daily":
+		_selection.difficulty = 1
+		_selection.date = utc.call()
+
+func _launch():
+	kit = _selection.kit
+	difficulty = _selection.difficulty
+	var mode: String = _selection.mode
+	operation = mode if mode in ["quick","standard","daily"] else ""
+	contracts = _selection.contracts or operation!=""
+	workshop = _selection.workshop
+	run_date = utc.call()
+	run_seed = Calendar.seed(run_date) if operation=="daily" else _selection.seed
+	network = true
+	patrol = true
+	reset()
+
 func _menu(event) -> bool:
 	var key: int = event.keycode if event is InputEventKey else -1
 	var button: int = event.button_index if event is InputEventJoypadButton else -1
@@ -290,8 +350,7 @@ func _menu(event) -> bool:
 	if not choosing:
 		if key != KEY_P and button != JOY_BUTTON_RIGHT_STICK:
 			return false
-		choosing = true
-		_selection = {"kit":kit,"difficulty":difficulty,"workshop":workshop,"contracts":contracts}
+		_open_picker(operation if operation else ("contracts" if contracts else ("workshop" if workshop else "patrol")))
 		if course.clock() and not course.complete():
 			gate.pause()
 		dash = false
@@ -303,20 +362,19 @@ func _menu(event) -> bool:
 	elif key == KEY_ESCAPE or button == JOY_BUTTON_B:
 		choosing = false
 	elif key == KEY_ENTER or button == JOY_BUTTON_A:
-		contracts = _selection.contracts
-		workshop = _selection.workshop
-		kit = _selection.kit
-		difficulty = _selection.difficulty
 		choosing = false
 		launching = true
 	elif key == KEY_TAB or button == JOY_BUTTON_X:
-		var next: bool = not (_selection.workshop or _selection.contracts)
-		_selection.contracts = _selection.workshop
-		_selection.workshop = next
+		_select_mode(MODES[(MODES.find(_selection.mode)+1)%MODES.size()])
+	elif key == KEY_G or button == JOY_BUTTON_Y:
+		if _selection.mode in ["quick","standard"]:
+			_selection.seed = str(randi())
 	elif key == KEY_LEFT or button == JOY_BUTTON_DPAD_LEFT:
 		_selection.kit = posmod(_selection.kit-1,KITS.size())
 	elif key == KEY_RIGHT or button == JOY_BUTTON_DPAD_RIGHT:
 		_selection.kit = (_selection.kit+1)%KITS.size()
+	elif _selection.mode=="daily":
+		return true
 	elif key == KEY_UP or button == JOY_BUTTON_DPAD_UP:
 		_selection.difficulty = posmod(_selection.difficulty-1,3)
 	elif key == KEY_DOWN or button == JOY_BUTTON_DPAD_DOWN:
@@ -426,17 +484,18 @@ func _physics_process(_delta):
 		return
 	if launching:
 		launching = false
-		network = true
-		patrol = true
-		reset()
+		_launch()
 		return
 	if choosing:
+		if _selection.mode=="daily":
+			_selection.date = utc.call()
 		_show_state()
 		return
 	var axes := _axes()
 	if _switch_mode:
 		_switch_mode = false
 		if gate.paused or course.clock() == 0 or course.complete():
+			operation = ""
 			contracts = false
 			workshop = false
 			patrol = false
@@ -666,6 +725,17 @@ func _cards(folder: String):
 			return
 		reference = digest
 		print("COVER ",preset," ",digest)
+	enlarged = false
+	_open_picker("quick")
+	await _picture(folder,1720)
+	_select_mode("daily")
+	enlarged = true
+	gamepad = true
+	await _picture(folder,1721)
+	enlarged = false
+	choosing = false
+	_launch()
+	await _picture(folder,1722)
 	close_lab()
 
 func _exit_cards(folder: String) -> bool:
