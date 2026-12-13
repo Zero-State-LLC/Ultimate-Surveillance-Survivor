@@ -27,3 +27,33 @@ All synthesis and geometry are original project code. The source hashes in the g
 [207 local results](../tests/art/editor-packs.json) cover the adaptive soundtrack, controls, focus loss, shuttle and seven active windows at 2a56a0b. Both editor packs produced SHA-256 13398db0f06897ab9cc8183be8c8b2a8828afb260d29b7232a5ef155d4ee74c3. Local exports logged blocked editor TCP listeners.
 
 The [Court run](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49039749679) confirmed separated objective labels on 1400 and 1401 and all four visible perks on 8460. Damage numerals crossed the Moderate nameplate at 1501 and 1504. A Relay ring also crossed the warning at 1503. The [label regression](../tests/art/labels.gd) checks the new placements. Inspect the subsequent native motion for remaining conflicts.
+
+## Moving labels and boarding
+
+The [moving camera replay](../tests/art/tags.gd) follows the Cache approach and four
+135-tick input sequences in Contracts with Chorus on Assist, seed 20261212.
+Independent review reproduced a 483-pixel Vendor jump at tick 118 holding right, hidden
+damage under the caption after turning south, and damage crossing the Drone meter on a
+diagonal. The revised layout reserves an impact row with each displaced plate. The
+reviewer measured 4.7 pixels at the same tick and confirmed all four reported cases
+cleared. These routes cover standard text. They cannot establish readability at peak density.
+
+Listen for a rising entry cue, a reset on leaving and a quiet beat for each of the last
+three seconds. The [boarding probe](../tests/art/boarding.gd) checks captions with sound
+off, one beat on duplicate presentation, unchanged state and the extraction cue. The
+score brings in its third layer during the hold. Listen for warning priority during
+the Witch line on Phoenix Steps.
+
+[264 checks](../tests/art/boarding-packs.json) matched across source and both desktop
+packs before the last HUD adjustment. The Godot 4.7.2 editor packs shared SHA-256
+fbc089b4af27e2cd21bf50c974ec9a78d6d2e8500d1584bed6d6b9f40c2b05c2.
+Local import and export reported blocked TCP listeners. Use the hosted native report
+for the current build hash.
+
+[Native f37615d](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49042566336)
+showed separated damage and health at 1501 and 1504, and a clear warning at 1503.
+The last Court motion sample still put the charging boss label under the objective.
+At 12031 the inbound arrow touched the perk card and a Witch label slid under status.
+The [Court sweep](../tests/art/labels.gd) now checks the boss approaching the top rows.
+The [sidestep replay](../tests/extraction/sidestep.gd) checks visible Witch plates
+from tick 11900 through extraction, plus the inbound guide on 12031.

@@ -124,6 +124,7 @@ jobs:
           test "$(find "$RUNNER_TEMP/cards" -name "district-*.jpg" | wc -l)" = 56
           test "$(find "$RUNNER_TEMP/cards" -name "tram-*.jpg" | wc -l)" = 21
           test "$(find "$RUNNER_TEMP/cards" -name "escape-*.jpg" | wc -l)" = 24
+          test "$(find "$RUNNER_TEMP/cards" -name "cover-*.jpg" | wc -l)" = 24
           test -s "$RUNNER_TEMP/cards/districts.json"
           python3 -B tests/art/native_windows.py "$RUNNER_TEMP/cards/districts.json"
           grep -E 'Vulkan .*Forward\+' "$RUNNER_TEMP/trace/render.log"
@@ -152,6 +153,7 @@ jobs:
             ${{ runner.temp }}/cards/motion-*.jpg
             ${{ runner.temp }}/cards/court-*.jpg
             ${{ runner.temp }}/cards/district-*.jpg
+            ${{ runner.temp }}/cards/cover-*.jpg
             ${{ runner.temp }}/cards/escape-*.jpg
             ${{ runner.temp }}/cards/tram-*.jpg
             ${{ runner.temp }}/cards/districts.json

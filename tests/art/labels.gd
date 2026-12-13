@@ -32,6 +32,15 @@ func _test():
 			var hit: Dictionary = overlay.hit_labels(camera)[0]
 			check(hit.text=="−18" and hit.has("bounds") and hit.bounds.has_area()
 				and not hit.bounds.intersects(plate.grow(4)),"Moderate impact obscures health")
+	# Court motion, after the boss charges through the centre towards the HUD.
+	var original := boss.duplicate()
+	for z in range(-4,-10,-1):
+		boss.x = -5*256
+		boss.z = z*256
+		var marker: Rect2 = overlay.standard_tags(camera,frame)[boss.id]
+		var feet := camera.unproject_position(Vector3(-5,0,z))
+		check(marker.position.y>=334 and not marker.grow(70).has_point(feet),"Court label under HUD or on actor")
+	boss.merge(original,true)
 	# A03. The locked Relay has both a leader and a projected 2 m circle.
 	var relay := {"id":"88","kind":"relay","surface":"court","x":0,"y":0,"z":512}
 	frame.nodes = {"nodes":[relay],"targetId":"88"}

@@ -1,10 +1,22 @@
 # Continue Ultimate Surveillance Survivor
 
-Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbook.md), specs, source pins, [Wayfinder decisions](wayfinder/MAP.md) and [candidate 001](contracts/candidate-001.md). Execute the complete private project goal. Daniel delegated design and architecture choices. Upgrade all mechanics under the versioned contracts and pursue the Earth Online visual benchmark through real-time Godot 3D.
+Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbook.md), specs, source pins, [Wayfinder decisions](wayfinder/MAP.md) and [candidate 001](contracts/candidate-001.md). The project repository is public. Keep restricted comparison inputs private. Daniel delegated design and architecture choices. Upgrade all mechanics under the versioned contracts and pursue the Earth Online visual benchmark through real-time Godot 3D.
 
 ## Residential trace
 
-Read the [current study and evidence](docs/residential-trace.md) for closed #14 and #16 and the [network exercise](docs/residential-trace.md#network-practice) for closed #15. [Squad practice](docs/squad-practice.md) integrates #17 and #20 in the isolated build. Hosted Patrol 002 passed at 7da9a9c. Both #17 and #20 closed. [Workshop](docs/workshop.md) integrates all six #18 paths. #18 closed after source and desktop pack verification. [District Contracts](docs/district-contracts.md) integrates #19. #19 closed after integrated tests and independent review. [Grid Daemon](docs/grid-daemon.md) adds #21 and the second Standard milestone. #21 closed after the six integrated routes. [Authority Court](docs/authority-court.md) closed #22 after [desktop exports and native motion capture](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49039749679). The [three extraction routes](docs/extraction.md) implement #23. Verify the latest native job and the issue state before claiming a successor. [Review preparation](docs/review-packet.md) separates anonymous cards from operator metadata. No person has certified Gate 1 in this checkpoint. [Seven live district windows](docs/u15-districts.md#seven-playable-windows) are isolated from the title pending Gate 1. [Cue review](docs/cue-review.md) records #25 controls, checks and pending native review. Check the latest run of PR #35 and live assignments before taking a lane. The original movement course, title and district review remain separate.
+Read the [current study and evidence](docs/residential-trace.md) for closed #14 and #16 and the [network exercise](docs/residential-trace.md#network-practice) for closed #15. [Squad practice](docs/squad-practice.md) integrates #17 and #20 in the isolated build. Hosted Patrol 002 passed at 7da9a9c. Both #17 and #20 closed. [Workshop](docs/workshop.md) integrates all six #18 paths. #18 closed after source and desktop pack verification. [District Contracts](docs/district-contracts.md) integrates #19. #19 closed after integrated tests and independent review. [Grid Daemon](docs/grid-daemon.md) adds #21 and the second Standard milestone. #21 closed after the six integrated routes. [Authority Court](docs/authority-court.md) closed #22 after [desktop exports and native motion capture](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49039749679). The [three extraction routes](docs/extraction.md) closed #23 after [native verification](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49042566336). [Review preparation](docs/review-packet.md) separates anonymous cards from operator metadata. No person has certified Gate 1 in this checkpoint. [Seven live district windows](docs/u15-districts.md#seven-playable-windows) are isolated from the title pending Gate 1. [Cue review](docs/cue-review.md) records #25 controls, checks and pending native review. Check the latest run of PR #35 and live assignments before taking a lane. The original movement course, title and district review remain separate.
+
+## Next decision
+
+Check the current PR #35 head, workflow results and #25 resolution for the moving label,
+boarding audio and warmup interruption checks. The last reviewed extraction build
+completed Phoenix Steps with 54 HP after sidestepping. The new packet adds matched
+cutaway motion on two presets. Run the [operator procedure](docs/review-packet.md)
+with an independent human reviewer. Preserve private responses and the matching
+build identity. Keep #24 isolated and open pending Gate 1. Its approval is the
+remaining prerequisite for #26. Quick, Standard and Daily still need end-to-end
+implementation. Automatic checks and software Vulkan captures cannot certify A14,
+reference-device performance or physical input.
 
 ## Resume the live project
 

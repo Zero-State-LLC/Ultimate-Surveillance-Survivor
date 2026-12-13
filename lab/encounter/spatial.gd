@@ -7,6 +7,7 @@ const NETWORK := {"nodeDestroyed":"DESTROYED", "nodeSuppressed":"SUPPRESSED",
 const REWARD := {"traceAcquired":"TRACE", "choiceOffered":"CHOOSE", "choicePicked":"UPGRADED",
 	"primed":"PRIMED"}
 
+var _last_beat := -1
 var _last_tick := -1
 var _last_ordinal := -1
 var _heading := Basis.looking_at(Vector3(-7,0,-14),Vector3.UP)
@@ -45,6 +46,9 @@ func _ready():
 		add_child(voice)
 		_voices.append(voice)
 		_priority.append(0)
+	clips.boarding = _sample(0.12,[587.33,880.0],0,0)
+	clips.enter = _sample(0.32,[293.66,440.0,587.33],0,0)
+	clips.leave = _sample(0.32,[440.0,293.66,220.0],0,0)
 	clips.contact = _sample(0.24,[500.0,750.0],200,0)
 	clips.warning = _sample(0.29,[640.0,640.0],100,0.02)
 	clips.hit = _sample(0.12,[320.0],-148,0.1)
@@ -113,6 +117,7 @@ func toggle():
 			voice.stop()
 
 func reset():
+	_last_beat = -1
 	_last_tick = -1
 	_last_ordinal = -1
 	_captions.clear()
@@ -139,6 +144,13 @@ func _announce(tick: int, key: String, label: String, position: Vector3, priorit
 
 func present(before: Dictionary, state: Dictionary, events: Array):
 	_listener.transform = Transform3D(_heading,_point(state.player))
+	var hold: Dictionary = state.get("extraction",{})
+	if hold.get("active","") and state.tick!=_last_beat and state.get("terminal","")=="":
+		for zone in hold.routes:
+			var left: int = zone.required-hold.hold
+			if zone.kind==hold.active and left in [60,120,180]:
+				_last_beat = state.tick
+				_play("boarding",_listener.position,1)
 	var active := {}
 	for forecast in state.pulse.get("forecasts",[]):
 		if not forecast.get("spent",false):
@@ -183,7 +195,15 @@ func present(before: Dictionary, state: Dictionary, events: Array):
 			"launch":
 				_play(state.pulse.get("loadout","civicPulse"),_listener.position,1)
 
+			"extractionArmed":
+				_announce(state.tick,"tag","EXITS OPEN",_listener.position,2)
+			"exitEntered","exitReset":
+				_captions = _captions.filter(func(entry): return entry.label not in ["HOLD STARTED","HOLD RESET"])
+				var entered: bool = event.eventType=="exitEntered"
+				_announce(state.tick,"enter" if entered else "leave","HOLD STARTED" if entered else "HOLD RESET",_listener.position,2)
 			"studyEnded":
+				if event.payload.result == "extracted":
+					_announce(state.tick,"finish","EXTRACTED",_listener.position,4)
 				if event.payload.result == "clear":
 					_announce(state.tick,"finish","CLEAR",_listener.position,4)
 			"syncSpent":

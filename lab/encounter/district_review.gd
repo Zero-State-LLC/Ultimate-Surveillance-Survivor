@@ -62,7 +62,27 @@ func record(game,folder: String) -> bool:
 	out.flush()
 	if out.get_error()!=OK:
 		return false
+	# Deliberately leave the active hold and follow the pier to the north.
+	if not await _harbor(game,folder):
+		return false
 	return await _westbound(game,folder)
+
+func _harbor(game,folder: String) -> bool:
+	var exited := false
+	while game.course.clock()<12356:
+		var before: Dictionary = game.course.state
+		var east: bool = before.tick<12050
+		if not game.course.move({"moveX":127 if east else 0,"moveZ":0 if east else -127,
+				"dodge":false,"interact":false,"targetCycle":false,"choiceId":null}):
+			return false
+		game._review_feedback(before)
+		if game.course.events.any(func(e): return e.eventType=="exitReset"):
+			exited = true
+		var tick: int = game.course.clock()
+		if tick in [11900,11928,12356]:
+			await game._picture(folder,tick)
+	var s: Dictionary = game.course.state
+	return exited and s.player.surface=="27" and s.player.z < -22*256 and s.extraction.hold==0
 
 func _westbound(game,folder: String) -> bool:
 	if not game.reset():

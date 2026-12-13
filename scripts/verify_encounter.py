@@ -37,7 +37,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings"):
+    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -144,6 +144,11 @@ def exercise_encounter(build, pack, linux_pack):
             ("daemon-ties", "tests/daemon/ties.gd", "DAEMON_TIES_OK"),
             ("daemon-late", "tests/daemon/late.gd", "PASS late ricochet"),
             ("daemon-optional", "tests/daemon/optional.gd", "PASS four Court routes"),
+            ("boarding", "tests/art/boarding.gd", "PASS boarding"),
+            ("capture-close", "tests/art/interrupt.gd", "PROBE crossing close at warmup 1140"),
+            ("tags", "tests/art/tags.gd", "PASS combat tags"),
+            ("detour", "tests/art/detour.gd", "PASS detour "),
+            ("eviction", "tests/art/eviction.gd", "PASS eviction "),
             ("rain", "tests/art/rain.gd", "PASS rain"),
             ("crossings", "tests/art/crossings.gd", "PASS crossings"),
             ("quay", "tests/art/quay.gd", "PASS quay"),
@@ -207,12 +212,15 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
-            if task == "crossings":
+            if task == "capture-close":
+                flags = ("--", "--crossings", (build.out / name).resolve())
+            if task in ("crossings","eviction","detour"):
                 flags = ("--fixed-fps", "60")
             if test in ("tests/moderate/kits.gd", "tests/extraction/routes.gd"):
                 flags = ("--", task.split("-", 1)[1])
             output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
-                               "--script", ROOT / test, *flags, engine_log=log, timeout=60)
+                               "--script", ROOT / test, *flags, engine_log=log, timeout=60,
+                               expected_exit=20 if task == "capture-close" else 0)
             lines = evidence(task, marker, output)
             if checks.get("source-" + task, lines) != lines:
                 raise ValueError(f"Missing or divergent {label} proof for {task}")

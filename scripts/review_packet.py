@@ -10,11 +10,14 @@ import zlib
 
 
 # Preserve route order. The second trace restarts before tick 65.
-STILLS = (0, 20, 82, 150, 65, 205, 289, 291, 808, 820, 930, 1008, 1020, 1130, 1208, 1220, 1330, 1600)
+STILLS = (0, 20, 82, 150, 65, 205, 289, 291, 808, 820, 930, 1008, 1020, 1130, 1208, 1220, 1330, 1600,
+          1700, 1701, 1702, 1710, 1711, 1712)
 GROUPS = {
     "A": [f"stop-{n:04}.png" for n in STILLS],
     "B": [f"motion-{n:04}.jpg" for n in range(3, 121, 3)],
     "C": [f"district-0-{n:02}.jpg" for n in range(8)],
+    "D": [f"cover-{n:02}.jpg" for n in range(12)],
+    "E": [f"cover-high-{n:02}.jpg" for n in range(12)],
 }
 
 
@@ -62,10 +65,13 @@ While paused, C toggles captions, T changes text size, F changes motion and H ch
 <h2>Then inspect the captures</h2>
 <p>A01–04 and A05–08 show separate runs. Compare A09–11 with A12–14 and A15–17
 at matching moments. B samples the second of those three settings. C follows A18.
+Compare A19–21 with A22–24 and D with E. Watch how the foreground changes as you pass behind cover.
 Playback is silent and approximate. Click the image for native size.</p>
 <select aria-label="Sequence" id="group">
 <option value="A">A · Stills</option><option value="B">B · 20 fps</option>
-<option value="C">C · 60 fps</option></select>
+<option value="C">C · 60 fps</option>
+<option value="D">D · 15 fps</option>
+<option value="E">E · 15 fps</option></select>
 <button id="prev">Previous</button> <button id="play" disabled>Play</button>
 <button id="next">Next</button> <span id="position"></span>
 <a id="full" target="_blank" rel="noopener"><img id="frame" alt="Selected gameplay capture"></a>
@@ -98,7 +104,7 @@ el('next').onclick = () => { stop(); show(1); };
 play.onclick = () => {
   if (timer) return stop();
   play.textContent = 'Pause';
-  timer = setInterval(() => show(1), 1000 / (group.value === 'B' ? 20 : 60));
+  timer = setInterval(() => show(1), 1000 / ({B:20,C:60,D:15,E:15}[group.value]));
 };
 group.onchange();
 </script></html>

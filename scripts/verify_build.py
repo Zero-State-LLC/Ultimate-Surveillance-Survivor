@@ -181,7 +181,7 @@ class Build:
                                                encoding="utf-8", newline="\n")
         return inventory
 
-    def run(self, name, *command, timeout=2100, engine_log=None, historical_forced=False):
+    def run(self, name, *command, timeout=2100, engine_log=None, historical_forced=False, expected_exit=0):
         print(name, flush=True)
         profile = self.out / "profiles" / name
         env = isolated_environment(profile)
@@ -201,8 +201,8 @@ class Build:
                 if ENGINE["version"] not in engine_text:
                     raise ValueError(f"Expected engine version missing in {engine_log}")
                 outputs.append(engine_text)
-            if child.returncode:
-                raise ValueError(f"Failed {name} (exit {child.returncode}). Inspect {log}")
+            if child.returncode != expected_exit:
+                raise ValueError(f"Failed {name} (exit {child.returncode}, expected {expected_exit}). Inspect {log}")
             row["outcome"] = "passed"
             for output in outputs:
                 issues = [line.strip() for line in output.splitlines()

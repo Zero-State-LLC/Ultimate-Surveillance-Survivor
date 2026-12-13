@@ -112,7 +112,9 @@ func consume(events: Array, before: Dictionary):
 func links() -> Array:
 	return arcs.filter(func(arc): return state.tick >= arc.tick and state.tick-arc.tick < 12)
 
-func hit_labels(cam: Camera3D) -> Array:
+func hit_labels(cam: Camera3D, tags := {}) -> Array:
+	if impacts and not enlarged and tags.is_empty() and state.pulse.enemies:
+		tags = standard_tags(cam,state)
 	var labels := []
 	for impact in impacts.values():
 		var event: Dictionary = impact.event
@@ -124,17 +126,21 @@ func hit_labels(cam: Camera3D) -> Array:
 			var text := prefix+"−%d" % event.payload.amount
 			var px := 52 if enlarged else 26
 			var extent := bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
+			var center := anchor.x
 			var baseline := anchor.y-14
 			if not enlarged:
-				# Keep the impact at the hit site, clearing the live health plate
-				# even when its owner moves or towers above the usual head height.
-				var top := anchor.y-42
-				for enemy in state.pulse.enemies:
-					if enemy.id == event.secondaryId and enemy.hp > 0:
-						top = minf(top,_standard_enemy(cam,enemy).y-42)
-						break
+				# Follow a displaced plate, retaining the hit site for defeated actors.
+				var top := maxf(334,anchor.y-42)
+				if tags.has(event.secondaryId):
+					var plate: Rect2 = tags[event.secondaryId]
+					top = plate.position.y
+					center = plate.get_center().x
 				baseline = top-8-bold.get_descent(px)-(0 if reduced else age)
-			var bounds := Rect2(Vector2(anchor.x-extent.x/2,baseline-bold.get_ascent(px)),extent)
+			var bounds := Rect2(Vector2(center-extent.x/2,baseline-bold.get_ascent(px)),extent)
+			if not enlarged and not tags.has(event.secondaryId):
+				for other in labels:
+					if bounds.intersects(other.bounds):
+						bounds.position.x = other.bounds.end.x+6
 			labels.append({"anchor":anchor,"age":age,"text":text,"sync":event.payload.sync,
 				"bounds":bounds,"baseline":baseline,"px":px})
 	return labels
@@ -193,12 +199,60 @@ static func standard_node_center(at: Vector2, locked: bool) -> Vector2:
 
 static func _standard_enemy(cam: Camera3D, enemy: Dictionary) -> Vector2:
 	var pos := cam.unproject_position(_point(enemy)+Vector3.UP*(3.9 if enemy.get("kind")=="algorithmicModerate" else 2.3))
-	if pos.y > 951 and pos.y < 1110:
+	if pos.y > 951 and pos.y < 1110 and enemy.get("kind") not in ["interceptorDrone","victorianVendor"]:
 		pos.y = 951
 	return pos
 
-static func _protected(cam: Camera3D, frame: Dictionary, standard: bool) -> Array[Rect2]:
+# Keep the flying Drone above its contact and the Vendor beside it. A fixed
+# preference order avoids swapping sides as the camera crosses an actor.
+static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
+	var tags := {}
 	var player := cam.unproject_position(_point(frame.player))
+	var zones: Array[Rect2] = [Rect2(player-Vector2(64,90),Vector2(128,154))]
+	zones.append(Rect2(605,190,710,80))
+	for enemy in frame.pulse.enemies:
+		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
+			continue
+		var foot := cam.unproject_position(_point(enemy))
+		var tag := Rect2(_standard_enemy(cam,enemy)-Vector2(81,42),Vector2(162,43))
+		if enemy.get("kind")=="algorithmicModerate" and foot.y>=0 and foot.x>=0 and foot.x<=1920:
+			# A charge can carry the boss under the objective and caption rows.
+			var shift := clampf((410-tag.position.y)/95,0,1)
+			tag.position.x += (235 if foot.x<350 else -235)*shift
+			tag.position.y = maxf(334,tag.position.y)
+		elif enemy.get("kind")=="sutroSignalWitch" and foot.x>1485 and foot.x<=1920 and foot.y>=0 and foot.y<460:
+			# Escort the arrival down the gap between captions and the status HUD.
+			tag.position = Vector2(1322,maxf(190,foot.y-4))
+			for other in tags.values():
+				if tag.intersects(other.grow(5)):
+					tag.position.x = 1726
+		elif enemy.get("kind") in ["victorianVendor","interceptorDrone"]:
+			if enemy.kind=="interceptorDrone":
+				tag.position.y -= 104
+				# Ease out beside the actor as the caption squeezes the gap above.
+				tag.position.x += clampf(360-tag.position.y,0,135)*1.55
+			else:
+				tag.position.x += 240
+			tag.position.y = maxf(tag.position.y,334 if enemy.kind=="interceptorDrone" else 453)
+			if foot.x>=0 and foot.x<=1920:
+				tag.position.x = clampf(tag.position.x,32,1726)
+			var box := tag.grow_side(SIDE_TOP,64)
+			for zone in zones:
+				if box.intersects(zone):
+					if zone==zones[0]:
+						box.position.x = zone.end.x+6
+					else:
+						box.position.y = zone.end.y+6
+			tag.position.x = box.position.x
+			tag.position.y = box.position.y+64
+			zones.append(box.grow(6))
+		tags[enemy.id] = tag
+	return tags
+
+static func _protected(cam: Camera3D, frame: Dictionary, standard: bool, tags := {}) -> Array[Rect2]:
+	var player := cam.unproject_position(_point(frame.player))
+	if standard and tags.is_empty():
+		tags = standard_tags(cam,frame)
 	var zones: Array[Rect2] = [Rect2(player-Vector2(90,125),Vector2(180,195))]
 	for enemy in frame.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
@@ -206,7 +260,8 @@ static func _protected(cam: Camera3D, frame: Dictionary, standard: bool) -> Arra
 		var foot := cam.unproject_position(_point(enemy))
 		zones.append(Rect2(foot-Vector2(65,145),Vector2(130,200)))
 		if standard:
-			zones.append(Rect2(_standard_enemy(cam,enemy)-Vector2(81,42),Vector2(162,43)).grow(6))
+			# Reserve the impact row even between shots to keep guides stable.
+			zones.append(tags[enemy.id].grow(6).grow_side(SIDE_TOP,64))
 		else:
 			zones.append(Rect2(_actor_anchor(foot)-Vector2(196,46),Vector2(392,78)))
 	for f in frame.pulse.forecasts:
@@ -243,10 +298,10 @@ static func _protected(cam: Camera3D, frame: Dictionary, standard: bool) -> Arra
 
 # Same ordering as visible forecasts. Prefer the original position below
 # the warning, then nearby alternatives clear of the Relay and other cues.
-static func warning_panels(cam: Camera3D, frame: Dictionary) -> Array[Rect2]:
+static func warning_panels(cam: Camera3D, frame: Dictionary, tags := {}) -> Array[Rect2]:
 	if frame.pulse.forecasts.is_empty():
 		return []
-	return _reserve_warnings(cam,frame,_protected(cam,frame,true))
+	return _reserve_warnings(cam,frame,_protected(cam,frame,true,tags))
 
 static func _reserve_warnings(cam: Camera3D, frame: Dictionary, zones: Array[Rect2]) -> Array[Rect2]:
 	var panels: Array[Rect2] = []
@@ -341,19 +396,19 @@ static func standard_guide(cam: Camera3D, frame: Dictionary, goal: Vector3, capt
 	var candidates: Array[Rect2] = []
 	var x := clampf(pin.x-122,12,1664)
 	if not inbound:
-		var y := clampf(pin.y-76,220,836)
+		var y := clampf(pin.y-76,220,814)
 		for offset in [Vector2.ZERO,Vector2(0,104),Vector2(0,-104),Vector2(252,0),Vector2(-252,0)]:
 			var panel := Rect2(Vector2(x,y)+offset,Vector2(244,48))
-			if Rect2(12,220,1896,664).encloses(panel):
+			if Rect2(12,220,1896,642).encloses(panel):
 				candidates.append(panel)
 	var first := 1664 if direction.x>=0 else 12
 	for edge in [first,1676-first]:
 		if inbound:
-			candidates.append(Rect2(edge,896,244,48))
-			candidates.append(Rect2(edge+(-256 if edge==1664 else 256),896,244,48))
+			candidates.append(Rect2(edge,870,244,48))
+			candidates.append(Rect2(edge+(-256 if edge==1664 else 256),870,244,48))
 		else:
 			candidates.append(Rect2(edge,220,244,48))
-			candidates.append(Rect2(edge,836,244,48))
+			candidates.append(Rect2(edge,814,244,48))
 	var panel := _place(cam,frame,candidates,true)
 	return {"standard":true,"pin":panel.position+Vector2(24,24),"direction":direction,
 		"caption":"%s   %d m" % [caption,ceili(delta.length())],"bounds":panel}
@@ -514,7 +569,8 @@ func _combat(cam: Camera3D):
 		if not cam.is_position_behind(_point(incoming)):
 			_outline(forecast_polygon(cam,incoming),SUN,4)
 		_guide(cam,_point(incoming),"INBOUND",SUN,true)
-	var panels := [] if enlarged else warning_panels(cam,state)
+	var tags := {} if enlarged else standard_tags(cam,state)
+	var panels := [] if enlarged else warning_panels(cam,state,tags)
 	var stack := 0
 	for f in state.pulse.forecasts:
 		if f.get("spent",false) or cam.is_position_behind(_point(f)):
@@ -534,7 +590,6 @@ func _combat(cam: Camera3D):
 		var locked: bool = enemy.id == state.pulse.targetId
 		var tint := SUN if locked else ROSE
 		var foot := cam.unproject_position(_point(enemy))
-		var pos := _standard_enemy(cam,enemy)
 		if locked:
 			draw_arc(foot,37,0.25,PI-0.25,28,SUN,4,true)
 			draw_arc(foot,37,PI+0.25,TAU-0.25,28,SUN,4,true)
@@ -548,6 +603,10 @@ func _combat(cam: Camera3D):
 			_label(anchor.x-188,anchor.y-3,label,32,tint,true,HORIZONTAL_ALIGNMENT_CENTER,376)
 			_meter(anchor.x-111,anchor.y+6,222,float(enemy.hp)/enemy.maxHp,tint)
 			continue
+		var pos: Vector2 = tags[enemy.id].position+Vector2(81,42)
+		if enemy.kind in ["victorianVendor","interceptorDrone","sutroSignalWitch","algorithmicModerate"] and absf(pos.x-foot.x)>90:
+			var side := signf(pos.x-foot.x)
+			draw_line(foot+Vector2(42*side,-32),pos-Vector2(81*side,20),tint,2,true)
 		_panel(pos.x-81,pos.y-42,162,43)
 		_label(pos.x-81,pos.y-19,("◆ " if locked else "")+label,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,162)
 		_meter(pos.x-46,pos.y-13,92,float(enemy.hp)/enemy.maxHp,tint)
@@ -570,7 +629,7 @@ func _combat(cam: Camera3D):
 		draw_polyline(line,Color(color,fade),6,true)
 		draw_polyline(line,Color(WHITE,fade),2,true)
 		draw_circle(end,9+17*(1-fade),Color(color,fade),false,4,true)
-	for hit in hit_labels(cam):
+	for hit in hit_labels(cam,tags):
 		_label(hit.bounds.position.x,hit.baseline,hit.text,hit.px,SUN if hit.sync else MINT,true)
 	for shot in state.pulse.projectiles:
 		if not cam.is_position_behind(_point(shot)):

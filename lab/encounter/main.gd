@@ -217,6 +217,12 @@ func _show_state() -> Dictionary:
 	return report
 
 func _notification(what):
+	# A crossing may still be awaiting draws inside _ready. It cannot
+	# report success if its window closes before the receipt is complete.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and shooting and not leaving:
+		leaving = true
+		get_tree().quit(20)
+		return
 	if not is_node_ready() or leaving:
 		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -644,6 +650,20 @@ func _cards(folder: String):
 	enlarged = true
 	gamepad = true
 	await _picture(folder,1611)
+	gamepad = false
+	var comparison := preload("res://detour.gd").new()
+	var reference := ""
+	for preset in ["performance","high"]:
+		quality = preset
+		if not await comparison.record(self,folder):
+			get_tree().quit(21)
+			return
+		var digest := course.kernel.digest()
+		if reference and reference!=digest:
+			get_tree().quit(22)
+			return
+		reference = digest
+		print("COVER ",preset," ",digest)
 	close_lab()
 
 func _exit_cards(folder: String) -> bool:

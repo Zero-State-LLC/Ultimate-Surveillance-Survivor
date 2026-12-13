@@ -33,7 +33,7 @@ func present(state: Dictionary, events: Array, muted: bool, paused: bool):
 	var contact: Dictionary = state.get("contact",{})
 	var sensed: bool = contact.get("detection","hidden") != "hidden" or contact.get("cameras",[]).any(func(c): return c.contact)
 	var boss: bool = state.get("daemon",{}).get("status") == "active" or state.get("moderate",{}).get("status") == "active"
-	_pressure = 2 if boss else int(sensed)
+	_pressure = 2 if boss or state.get("extraction",{}).get("active","") else int(sensed)
 	_enabled = not muted and not paused
 	for event in events:
 		match event.eventType:

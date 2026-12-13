@@ -89,3 +89,23 @@ This is a 1080p diagnostic for either preset. Each process starts the same live 
 Service Seam adds an original tick-driven rain study in a single mesh. Reduced motion hides the drizzle and ripples. The [rain checks](../tests/art/rain.gd) cover committed time and district boundaries. Inspect the wet street and crossing in motion for contrast and distracting repetition.
 
 [Hosted 2a56a0b](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49040920429) passed both desktop exports, Linux standalone, seven 1080p High windows, 56 district frames and 21 shuttle frames. The [window summaries and final frame counters](../tests/art/windows-2a56a0b.json) show median intervals of 480–565 ms on llvmpipe and final sample RSS of 1.356–1.357 GB. Grid Junction was the slowest of these brief windows. These software-rendered intervals are far outside the game budget. They measure the hosted CPU rendering path. They cannot predict Windows GPU performance or long-term memory growth.
+
+## Cover, retirement and the north pier
+
+Run the [encounter build](residential-trace.md) with the [card procedure](review-packet.md).
+The [detour](../lab/encounter/detour.gd) moves behind the east mount. Cover opens on tick
+558 and returns on 591. Compare the three stops at 550, 574 and 594 across Performance
+and High, then inspect the two motion strips for sightline interruptions. The
+[detour test](../tests/art/detour.gd) checks all 45 samples per preset and compares the
+authoritative digest. The north pier stops at 11900, 11928 and 12356 belong to a separate
+run that leaves the hold. They do not show the winning route.
+
+The [retirement replay](../tests/art/eviction.gd) samples 21 points on the Phoenix
+sidestep route. It checks six cell changes, prefetch within 48 metres and release beyond
+60 metres, including reloading the same frontage. The player cell must already be
+present on entry. Camera identities, player pose and final digest must match the run
+without the district presenter. Sparse sampling cannot measure stalls.
+
+The [interruption test](../tests/art/interrupt.gd) closes the crossing capture at tick
+1140 during warmup. The verifier requires the specific probe marker and exit 20 on source
+and both packs. A successful capture still requires exit zero and the full receipt.

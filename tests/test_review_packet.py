@@ -48,9 +48,10 @@ class ReviewPacket(unittest.TestCase):
                              sources={"lab/encounter/main.gd": "c"*64}, extra="/private/operator")
         self.report.write_text(json.dumps(self.metadata))
         self.names = [f"stop-{n:04}.png" for n in (
-            0, 20, 82, 150, 65, 205, 289, 291, 808, 820, 930, 1008, 1020, 1130, 1208, 1220, 1330, 1600)]
+            0, 20, 82, 150, 65, 205, 289, 291, 808, 820, 930, 1008, 1020, 1130, 1208, 1220, 1330, 1600, 1700, 1701, 1702, 1710, 1711, 1712)]
         self.names += [f"motion-{n:04}.jpg" for n in range(3, 121, 3)]
         self.names += [f"district-0-{n:02}.jpg" for n in range(8)]
+        self.names += [f"{prefix}-{n:02}.jpg" for prefix in ("cover", "cover-high") for n in range(12)]
         still, frame = png(), jpeg()
         for name in self.names:
             (self.cards / name).write_bytes(frame if name.endswith("jpg") else still)
@@ -85,7 +86,7 @@ class ReviewPacket(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         review = self.out / "review"
         html = (review / "index.html").read_text(encoding="utf8")
-        for token in ("Play", "Previous", "Next", "B40.jpg", "C08.jpg", "A18.png",
+        for token in ("Play", "Previous", "Next", "B40.jpg", "C08.jpg", "A18.png", "A24.png", "D12.jpg", "E12.jpg",
                       "WASD", "muted", "headphones", "rubric.md"):
             self.assertIn(token, html)
         for token in ("stop-", "motion-", "https:", "http:", "sha256", "encounter.json"):
@@ -100,7 +101,7 @@ class ReviewPacket(unittest.TestCase):
     def test_rejects_invalid_or_missing_frames_without_partial_packet(self):
         for name, data in (("stop-0000.png", png(1280)), ("stop-0291.png", png()[:-4]),
                            ("motion-0003.jpg", jpeg(1280)), ("district-0-07.jpg", jpeg()[:-10]),
-                           ("motion-0120.jpg", None)):
+                           ("cover-high-11.jpg", None), ("cover-11.jpg", None), ("motion-0120.jpg", None)):
             with self.subTest(name=name):
                 path = self.cards / name
                 original = path.read_bytes()

@@ -37,8 +37,10 @@ identifiers drawn into the scene. Inspect every frame before use.
 | A05–08 | Second trace ticks 65, 205, 289, 291 |
 | A09–17 | Workshop ticks 8, 20, 130 under Performance, High and enlarged reduced High |
 | A18 | Residential Wedge in the district route at tick 55 |
+| A19–21 and A22–24 | Matched cover approach, cutaway and recovery on Performance and High |
 | B01–40 | Workshop High ticks 3–120 every third tick |
 | C01–08 | Residential Wedge district route ticks 56–63 |
+| D01–12 and E01–12 | Same approach every four ticks, Performance and High |
 
 ## Session
 
