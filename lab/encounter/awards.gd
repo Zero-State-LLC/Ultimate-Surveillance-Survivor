@@ -10,15 +10,19 @@ const BADGES := {"quick":"Express","standard":"City Key","daily":"Daily Dispatch
 
 # Verification owns the replay. Validate the envelope and facts consumed here.
 static func _valid(record: Dictionary) -> bool:
-	if record.size() != 15 or record.get("schema") != Receipt.SCHEMA or record.get("outcome") != "extracted":
+	if record.size() != 15 or typeof(record.get("schema")) != TYPE_STRING or record.schema != Receipt.SCHEMA:
+		return false
+	if typeof(record.get("outcome")) != TYPE_STRING or record.outcome != "extracted":
 		return false
 	if not record.get("durationTicks") is int or record.durationTicks < 1 or record.durationTicks > Tape.MAX_TICKS:
 		return false
-	if record.get("highestDetection") not in Receipt.DETECTION:
+	if typeof(record.get("highestDetection")) != TYPE_STRING or record.highestDetection not in Receipt.DETECTION:
 		return false
 	for exposure in ["peakExposure","finalExposure"]:
 		if not record.get(exposure) is int or record[exposure] < 0 or record[exposure] > 1000:
 			return false
+	if record.finalExposure > record.peakExposure:
+		return false
 	for field in ["identity","contracts","upgrades","cameras","counters","damageCauses"]:
 		if not record.get(field) is Dictionary:
 			return false

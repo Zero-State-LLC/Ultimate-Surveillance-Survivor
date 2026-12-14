@@ -11,11 +11,14 @@ var _trace := HashingContext.new()
 func begin(state: Dictionary, date: String) -> bool:
 	if _record or state.get("tick") != 0 or not state.has("extraction"):
 		return false
+	var id: Variant = state.get("identity")
+	if not id is Dictionary or not id.get("mode") is String or not id.get("seed") is String:
+		return false
 	var seed := Calendar.seed(date)
-	if not seed or (state.identity.mode == "daily" and state.identity.seed != seed):
+	if not seed or (id.mode == "daily" and id.seed != seed):
 		return false
 	_trace.start(HashingContext.HASH_SHA256)
-	_record = {"schema":SCHEMA, "identity":state.identity.duplicate(), "date":date,
+	_record = {"schema":SCHEMA, "identity":id.duplicate(true), "date":date,
 		"highestDetection":"hidden", "peakExposure":0, "damageCauses":{},
 		"counters":{"shots":0,"dodges":0,"syncSpent":0,"defeated":0,"damageTaken":0,"damageDealt":0}}
 	_sample(state)
@@ -92,7 +95,7 @@ func finish(state_digest: String, abandoned := false) -> Dictionary:
 
 # No user strings or award labels. This projection is not a verification result.
 static func share(record: Dictionary) -> String:
-	if record.get("schema") != SCHEMA or typeof(record.get("identity")) != TYPE_DICTIONARY:
+	if typeof(record.get("schema")) != TYPE_STRING or record.schema != SCHEMA or typeof(record.get("identity")) != TYPE_DICTIONARY:
 		return ""
 	var mode: Variant = record.identity.get("mode")
 	var outcome: Variant = record.get("outcome")
