@@ -80,6 +80,14 @@ func check() -> bool:
 	if not pad_recovered:
 		print("FAIL pad reconnect ", [game.gamepad, game.pad_id, game.gate.paused])
 		return false
+	# Switching back to keyboard then unplugging idle pad 4 must NOT interrupt keyboard play.
+	key(KEY_W, true)
+	advance(1)
+	key(KEY_W, false)
+	Input.joy_connection_changed.emit(4, false)
+	if game.gate.paused or game.gamepad:
+		print("FAIL idle pad disconnect interrupted keyboard ", [game.gate.paused, game.gamepad])
+		return false
 	# Focus out with disconnected pad id must stay error-free.
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)

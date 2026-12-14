@@ -29,22 +29,24 @@ func check_lessons() -> bool:
 	var base := {
 		"tick": 500, "terminal": "lockdown",
 		"player": {"cooldownTicks": 0},
-		"contact": {"cameras": [{"contact": true}], "exposure": 1000},
+		"contact": {"cameras": [{"contact": true}], "exposure": 900},
 		"pulse": {"hp": 100, "sync": false},
 		"build": {"pending": "", "branch": ""},
 		"extraction": {"active": "", "routes": []},
 		"contracts": {"core": "cache", "hold": 0, "waves": 0},
 		"gates": ["open", "quick"],
 	}
-	for pad in [false, true]:
-		var copy := coach.hint(base, pad)
-		var lines := copy.split("\n")
-		if copy.contains("Out of HP") or not copy.contains("Exposure"):
-			print("FAIL lockdown lesson misleading: ", copy)
-			return false
-		if lines.size() > 2 or lines[0].length() > 46 or lines[-1].length() > 46:
-			print("FAIL lockdown lesson oversize: ", copy)
-			return false
+	for exposure in [900, 950]:
+		base.contact.exposure = exposure
+		for pad in [false, true]:
+			var copy := coach.hint(base, pad)
+			var lines := copy.split("\n")
+			if copy.contains("Out of HP") or not copy.contains("Exposure") or not copy.contains(str(exposure)) or copy.contains("1000"):
+				print("FAIL lockdown lesson misleading: ", copy)
+				return false
+			if lines.size() > 2 or lines[0].length() > 46 or lines[-1].length() > 46:
+				print("FAIL lockdown lesson oversize: ", copy)
+				return false
 	base.terminal = "death"
 	base.pulse.hp = 0
 	if not coach.hint(base, false).contains("Out of HP"):

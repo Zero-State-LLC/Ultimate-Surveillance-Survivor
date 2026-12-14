@@ -256,7 +256,7 @@ func _show_state() -> Dictionary:
 	info.exit_cursor = exit_cursor
 	signals.exit_cursor = exit_cursor
 	score.present(course.state,course.events,cues.muted or shooting,
-		gate.paused or choosing or _offered() or course.complete() or home.visible or history.visible or options.visible)
+		gate.paused or choosing or _offered() or course.complete() or _front_visible())
 	if rain:
 		rain.present(course.state,reduced)
 	if quay:
@@ -312,9 +312,12 @@ func _show_state() -> Dictionary:
 		text.merge({"lesson":info.lesson,"record":info.record,"run_label":info.run_label,"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
 		large.present(course.state,gate.paused,gamepad,info.selection,cursor,info.caption,text,cues.muted)
 
-	if home.visible or history.visible or options.visible:
+	if _front_visible():
 		_title_view()
 	return report
+
+func _front_visible() -> bool:
+	return home.visible or history.visible or options.visible
 
 func _title_view():
 	info.hide()
@@ -351,7 +354,7 @@ func _apply_mix():
 func _title():
 	options.hide()
 	history.hide()
-	home.hide()
+	journal.leave(course)
 	operation = ""
 	choosing = false
 	from_title = false
@@ -362,10 +365,9 @@ func _title():
 	contracts = false
 	_retry = false
 	_switch_mode = false
+	home.open({"receipts":[],"unlocks":{}} if shooting else Archive.new().load(),utc.call(),gamepad)
 	if not reset():
 		return
-	home.open({"receipts":[],"unlocks":{}} if shooting else Archive.new().load(),utc.call(),gamepad)
-	_title_view()
 	print("HOME Residential Wedge")
 
 func _front_input(event: InputEvent):
@@ -446,37 +448,14 @@ func _notification(what):
 		if choosing and _selection.has("row") and _selection.get("listening", false):
 			_selection.listening = false
 			_selection.notice = "Capture cancelled"
-		confirm = false
-		pointer_confirm = false
-		decision = ""
 		focused = false
 		if pad_id in Input.get_connected_joypads():
 			Input.stop_joy_vibration(pad_id)
-		gate.pause()
-		dash = false
-		cycle = false
-		acknowledge = false
-		_retry = false
-		_switch_mode = false
-		signals.hide()
-		_show_state()
+		_interrupt_play()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focused = true
 
-func _on_joy_connection_changed(device: int, connected: bool):
-	if connected or device != pad_id:
-		return
-	pad_id = -1
-	if Input.get_connected_joypads().is_empty():
-		gamepad = false
-		if home.visible:
-			home.pad = false
-			home.queue_redraw()
-	if shooting or leaving or home.visible or history.visible or options.visible or course.complete():
-		return
-	if choosing:
-		_show_state()
-		return
+func _interrupt_play():
 	gate.pause()
 	confirm = false
 	pointer_confirm = false
@@ -488,6 +467,29 @@ func _on_joy_connection_changed(device: int, connected: bool):
 	_switch_mode = false
 	signals.hide()
 	_show_state()
+
+func _on_joy_connection_changed(device: int, connected: bool):
+	if connected or pad_id < 0 or not gamepad or device != pad_id:
+		return
+	pad_id = -1
+	if Input.get_connected_joypads().is_empty():
+		gamepad = false
+		if home.visible:
+			home.pad = false
+			home.queue_redraw()
+		elif options.visible:
+			options.set_pad(false)
+		elif history.visible:
+			history.present(home.profile.get("receipts",[]),history_row,false,enlarged)
+	if shooting or leaving or _front_visible() or course.complete():
+		return
+	if launching:
+		launching = false
+		choosing = true
+	if choosing:
+		_show_state()
+		return
+	_interrupt_play()
 
 func _exit_tree():
 	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):

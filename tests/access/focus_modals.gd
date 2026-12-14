@@ -65,7 +65,7 @@ func focus_in():
 
 
 func check() -> bool:
-	# 1. Settings survive focus loss and save cleanly on Esc (and gamepad B syncs Home prompts).
+	# 1. Settings survive focus loss and save cleanly on Back/B (and gamepad B syncs Home prompts).
 	if not game.home.visible:
 		print("FAIL not on home")
 		return false
@@ -145,13 +145,13 @@ func check() -> bool:
 	if not game.home.visible:
 		print("FAIL picker did not return home")
 		return false
-	# Open Quick picker -> cycle to Workshop -> start (enlarged is true!)
+	# Open Quick picker -> cycle through Tutorial (resets Chorus/Assist) to Workshop -> select Civic Pulse/Normal.
 	tap(KEY_ENTER)
 	for i in 5: # quick -> standard -> daily -> tutorial -> patrol -> workshop
 		tap(KEY_TAB)
-	tap(KEY_LEFT) # Chorus (kit 1)
-	tap(KEY_UP) # Assist (difficulty 0)
-	tap(KEY_UP)
+	tap(KEY_LEFT) # Civic Pulse (kit 0)
+	tap(KEY_UP) # Hard (difficulty 2)
+	tap(KEY_UP) # Normal (difficulty 1)
 	tap(KEY_ENTER)
 	advance(1)
 	if not game.enlarged or not game.large.visible or game.choosing:

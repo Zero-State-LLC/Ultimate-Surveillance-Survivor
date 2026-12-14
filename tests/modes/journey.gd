@@ -1,8 +1,9 @@
 extends SceneTree
 ## #26/#28 A01/A02. Fresh-profile shell journey covering Field training (2x),
-## Quick defeat + hazard retry tip + same-seed retry, Standard abandon + restart
-## receipt persistence, Daily locked Normal + UTC midnight rollover, and critical
-## cue survival under 200% text, high contrast, reduced motion, mute and captions.
+## Quick Hard defeat + hazard retry tip + same-seed retry, Quick Hard abandon +
+## restart receipt persistence, Daily locked Normal + UTC midnight rollover, and
+## critical cue survival under 200% text, high contrast, reduced motion, mute
+## and captions.
 const Calendar := preload("res://calendar.gd")
 const Info := preload("res://overlay.gd")
 var game
@@ -105,18 +106,24 @@ func check() -> bool:
 	tap(KEY_M) # explicit mute toggle on top of Master 0%
 	var saw_caption := false
 	var saw_warning := false
+	var saw_hud_cues := false
 	key(KEY_W, true)
 	for tick in 50:
 		advance(1)
-		if game.cues.caption() != "":
+		var hud := large_text()
+		if game.cues.caption() != "" and game.cues.caption() in hud:
 			saw_caption = true
+		if "HP" in hud and "Exposure " in hud and "Confidence " in hud:
+			saw_hud_cues = true
 	key(KEY_W, false)
 	for tick in 1500:
 		advance(1)
 		var hud := large_text()
 		if game.cues.caption() != "" and game.cues.caption() in hud:
 			saw_caption = true
-		if "−" in hud and "HP" in hud:
+		if "HP" in hud and "Exposure " in hud and "Confidence " in hud:
+			saw_hud_cues = true
+		if "−" in hud and "HP" in hud and (" s" in hud or "NOW" in hud):
 			saw_warning = true
 		if game.course.complete():
 			break
@@ -128,6 +135,7 @@ func check() -> bool:
 	var tip := Info.retry_hint(hit.kind)
 	var defeat_ok: bool = (
 		saw_caption
+		and saw_hud_cues
 		and saw_warning
 		and "Courier down" in defeat_hud
 		and ("dealt the final %d damage" % hit.amount) in defeat_hud
@@ -135,7 +143,7 @@ func check() -> bool:
 		and "Muted" in defeat_hud
 	)
 	if not defeat_ok:
-		print("FAIL defeat cues ", [saw_caption, saw_warning, tip, defeat_hud])
+		print("FAIL defeat cues ", [saw_caption, saw_hud_cues, saw_warning, tip, defeat_hud])
 		return false
 	# Retry keeps identical seed and resets clock cleanly.
 	tap(KEY_R)

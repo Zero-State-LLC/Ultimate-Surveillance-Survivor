@@ -38,7 +38,7 @@ func hint(state: Dictionary, pad: bool) -> String:
 	if state.terminal=="extracted":
 		return "Extraction complete. Try a full operation."
 	if state.terminal=="lockdown":
-		return "Lockdown at 1000 Exposure.\nBreak camera contact earlier."
+		return "Lockdown at %d Exposure.\nBreak camera contact earlier." % state.contact.exposure
 	if state.terminal:
 		return "Out of HP. Retry to practice your dodge."
 	if state.build.pending:
