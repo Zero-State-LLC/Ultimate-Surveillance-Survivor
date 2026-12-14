@@ -1,4 +1,13 @@
 extends Control
+const DISRUPT_TICKS := preload("res://tribunal.gd").DISRUPT_TICKS
+
+# Interrupt resolves before pulse damage, so the impact tick counts.
+static func relay_in_time(boss: Dictionary, tick: int) -> bool:
+	if not boss.relayOpen:
+		return false
+	var forecast: Dictionary = boss.get("forecast",{})
+	return forecast.is_empty() or forecast.dueTick-tick >= DISRUPT_TICKS-boss.hold
+
 const Study := preload("res://encounter.gd")
 ## Read-only projection. All world positions are kernel Q8, including field edges.
 func field_polygon(cam: Camera3D, rect: Dictionary, y: int) -> PackedVector2Array:
@@ -25,6 +34,7 @@ const INK := Color("07131d")
 const ROSE := Color("ff627c")
 var reduced := false
 var enlarged := false
+var contrast := false
 var caption := ""
 var captions := true
 var exit_cursor := 0
@@ -37,6 +47,10 @@ static func mixer(values: Array, controller: bool) -> String:
 var quality := ""
 var state := {}
 var layout := {}
+var controls := preload("res://bindings.gd").new()
+var lesson := ""
+var record := ""
+var run_label := ""
 var selection := {}
 var cursor := 0
 const NAMES := ["Civic Pulse","Chorus","Afterimage","Arc Loom"]
@@ -113,8 +127,17 @@ func links() -> Array:
 	return arcs.filter(func(arc): return state.tick >= arc.tick and state.tick-arc.tick < 12)
 
 func hit_labels(cam: Camera3D, tags := {}) -> Array:
-	if impacts and not enlarged and tags.is_empty() and state.pulse.enemies:
-		tags = standard_tags(cam,state)
+	if not impacts:
+		return []
+	if tags.is_empty() and state.pulse.enemies:
+		tags = large_tags(cam,state) if enlarged else standard_tags(cam,state)
+	var blocked: Array[Rect2] = []
+	if enlarged:
+		_reserve_openings(cam,state,blocked)
+		var player := cam.unproject_position(_point(state.player))
+		blocked.append(Rect2(player-Vector2(70,100),Vector2(140,170)))
+		for plate in tags.values():
+			blocked.append(plate.grow(5))
 	var labels := []
 	for impact in impacts.values():
 		var event: Dictionary = impact.event
@@ -137,7 +160,14 @@ func hit_labels(cam: Camera3D, tags := {}) -> Array:
 					center = plate.get_center().x
 				baseline = top-8-bold.get_descent(px)-(0 if reduced else age)
 			var bounds := Rect2(Vector2(center-extent.x/2,baseline-bold.get_ascent(px)),extent)
-			if not enlarged and not tags.has(event.secondaryId):
+			if enlarged:
+				if tags.has(event.secondaryId):
+					var plate: Rect2 = tags[event.secondaryId]
+					bounds.position = Vector2(plate.get_center().x-extent.x/2,plate.position.y-extent.y-6)
+				bounds = _clear_plate(bounds,blocked,LARGE_FIELD,0)
+				blocked.append(bounds.grow(4))
+				baseline = bounds.position.y+bold.get_ascent(px)
+			elif not tags.has(event.secondaryId):
 				for other in labels:
 					if bounds.intersects(other.bounds):
 						bounds.position.x = other.bounds.end.x+6
@@ -146,10 +176,12 @@ func hit_labels(cam: Camera3D, tags := {}) -> Array:
 	return labels
 
 func _label(x: float, y: float, value: String, size_px: int, color := WHITE, weight := false, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0):
+	if contrast and color!=INK:
+		draw_string_outline(bold if weight else ThemeDB.fallback_font,Vector2(x,y),value,align,width,size_px,6,Color.BLACK)
 	draw_string(bold if weight else ThemeDB.fallback_font,Vector2(x,y),value,align,width,size_px,color)
 
 func _panel(x: float, y: float, w: float, h: float, col := SHADOW):
-	draw_colored_polygon(PackedVector2Array([Vector2(x,y),Vector2(x+w,y),Vector2(x+w,y+h-12),Vector2(x+w-12,y+h),Vector2(x,y+h)]),col)
+	draw_colored_polygon(PackedVector2Array([Vector2(x,y),Vector2(x+w,y),Vector2(x+w,y+h-12),Vector2(x+w-12,y+h),Vector2(x,y+h)]),Color.BLACK if contrast else col)
 
 func _meter(x: float, y: float, w: float, fraction: float, color: Color):
 	draw_rect(Rect2(x,y,w,8),LINE)
@@ -161,8 +193,41 @@ static func _point(fact: Dictionary) -> Vector3:
 func _outline(points: PackedVector2Array, tint: Color, width: float):
 	var path := points.duplicate()
 	path.append(points[0])
-	draw_polyline(path,INK,width+3,true)
-	draw_polyline(path,tint,width,true)
+	draw_polyline(path,Color.BLACK if contrast else INK,width+(10 if contrast else 3),true)
+	draw_polyline(path,tint,width+(3 if contrast else 0),true)
+
+# Fields tile the surface with non-overlapping Q8 rectangles. On each grid
+# line, sorted endpoints alternate between exposed boundary and shared edge.
+func field_perimeter(cam: Camera3D, field: Array, y: int, contact: bool) -> Dictionary:
+	var edges := PackedVector2Array()
+	var dashes := PackedVector2Array()
+	for horizontal in [true,false]:
+		var lines := {}
+		for rect in field:
+			var fixed := [rect.z0,rect.z1] if horizontal else [rect.x0,rect.x1]
+			var ends := [rect.x0,rect.x1] if horizontal else [rect.z0,rect.z1]
+			for axis in fixed:
+				if not lines.has(axis):
+					lines[axis] = {}
+				for end in ends:
+					if not lines[axis].erase(end):
+						lines[axis][end] = true
+		for axis in lines:
+			var stops: Array = lines[axis].keys()
+			stops.sort()
+			for i in range(0,stops.size(),2):
+				var a := Vector3(stops[i],y,axis) if horizontal else Vector3(axis,y,stops[i])
+				var b := Vector3(stops[i+1],y,axis) if horizontal else Vector3(axis,y,stops[i+1])
+				edges.append(cam.unproject_position(a/256.0))
+				edges.append(cam.unproject_position(b/256.0))
+				if contact:
+					continue
+				# World-space marks stay anchored while the camera pans.
+				var count := maxi(1,roundi(a.distance_to(b)/256.0))
+				for j in count:
+					dashes.append(cam.unproject_position(a.lerp(b,(j+0.17)/count)/256.0))
+					dashes.append(cam.unproject_position(a.lerp(b,(j+0.83)/count)/256.0))
+	return {"edges":edges,"dashes":dashes}
 
 func _fields(cam: Camera3D):
 	for sensor in state.contact.cameras:
@@ -172,7 +237,11 @@ func _fields(cam: Camera3D):
 		for rect in sensor.field:
 			var polygon := field_polygon(cam,rect,sensor.y)
 			draw_colored_polygon(polygon,Color(tint,0.21))
-			_outline(polygon,tint,2)
+		var rim := field_perimeter(cam,sensor.field,sensor.y,sensor.contact)
+		draw_multiline(rim.edges,Color.BLACK if contrast else INK,12 if contrast else 7,true)
+		draw_multiline(rim.edges,tint,(4 if sensor.contact else 1)+(2 if contrast else 0),true)
+		if not rim.dashes.is_empty():
+			draw_multiline(rim.dashes,tint,8 if contrast else 4,true)
 		var pos := cam.unproject_position(_point(sensor))
 		draw_circle(pos,21,INK)
 		draw_circle(pos,15,tint,false,3,true)
@@ -182,11 +251,147 @@ func _fields(cam: Camera3D):
 
 # Reserve the worst-case HUD rows (warnings, side job, perks and captions).
 # Keep arrow and distance together, even when the destination is below the HUD.
+const SCREEN := Rect2(0,0,1920,1080)
 const LARGE_FIELD := Rect2(8,320,1904,426)
 
 static func _actor_anchor(foot: Vector2) -> Vector2:
 	var side := 1 if foot.x>=960 else -1
 	return Vector2(clampf(foot.x+side*245,192,1728),clampf(foot.y-24,295,750))
+
+static func _segment_hits_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var c0 := rect.position
+	var c1 := Vector2(rect.end.x,rect.position.y)
+	var c2 := rect.end
+	var c3 := Vector2(rect.position.x,rect.end.y)
+	return Geometry2D.segment_intersects_segment(a,b,c0,c1) != null \
+		or Geometry2D.segment_intersects_segment(a,b,c1,c2) != null \
+		or Geometry2D.segment_intersects_segment(a,b,c2,c3) != null \
+		or Geometry2D.segment_intersects_segment(a,b,c3,c0) != null
+
+## Read-only leader segment from an on-screen actor base to the nearest plate edge.
+static func tag_leader(foot: Vector2, plate: Rect2, enlarged_mode := false) -> PackedVector2Array:
+	if not foot.is_finite() or not plate.is_finite() or not plate.has_area() \
+			or not SCREEN.has_point(foot) or not plate.intersects(SCREEN):
+		return PackedVector2Array()
+	var edge := foot.clamp(plate.position,plate.end)
+	if not enlarged_mode:
+		var pos := plate.position+Vector2(81,42)
+		if absf(pos.x-foot.x) <= 90 and absf(pos.y-foot.y) <= 145:
+			return PackedVector2Array()
+	var dist := foot.distance_to(edge)
+	var clearance := 32.0 if enlarged_mode else 52.0
+	if dist <= clearance + 1.0:
+		return PackedVector2Array()
+	var start := foot+(edge-foot).normalized()*clearance
+	if start.is_equal_approx(edge):
+		return PackedVector2Array()
+	return PackedVector2Array([start,edge])
+
+static func _leader_crossings(foot: Vector2, plate: Rect2, no_cross: Array[Rect2],
+		prior_leaders: Array[PackedVector2Array], enlarged_mode: bool) -> int:
+	var hits := 0
+	for seg in prior_leaders:
+		if seg.size() == 2 and _segment_hits_rect(seg[0],seg[1],plate):
+			hits += 1
+	if not foot.is_finite() or no_cross.is_empty():
+		return hits
+	var seg := tag_leader(foot,plate,enlarged_mode)
+	if seg.size() != 2:
+		return hits
+	for zone in no_cross:
+		if not zone.has_point(foot) and _segment_hits_rect(seg[0],seg[1],zone):
+			hits += 1
+	return hits
+
+static func _plate_clear(candidate: Rect2, reserved: Array[Rect2], headroom: float,
+		foot: Vector2, no_cross: Array[Rect2], prior_leaders: Array[PackedVector2Array], enlarged_mode: bool) -> bool:
+	var box := candidate.grow_side(SIDE_TOP,headroom)
+	for zone in reserved:
+		if box.intersects(zone):
+			return false
+	return _leader_crossings(foot,candidate,no_cross,prior_leaders,enlarged_mode) == 0
+
+# Place the label and its floating damage row together. Work outward in
+# stable enemy order so changing health never reshuffles nearby labels.
+static func _clear_plate(plate: Rect2, reserved: Array[Rect2], field: Rect2, headroom: float,
+		foot := Vector2.INF, no_cross: Array[Rect2] = [], prior_leaders: Array[PackedVector2Array] = [],
+		enlarged_mode := false) -> Rect2:
+	var step := Vector2(plate.size.x+12,plate.size.y+headroom+10)
+	var high := field.end-plate.size
+	var low := field.position
+	var first := plate.position.clamp(low,high)
+	var side := 1 if first.x+plate.size.x/2 >= 960 else -1
+	var base := Rect2(first,plate.size)
+	if _plate_clear(base,reserved,headroom,foot,no_cross,prior_leaders,enlarged_mode):
+		return base
+	var candidates: Array[Vector2] = []
+	for col in [0,side,-side,2*side,-2*side,3*side,-3*side]:
+		for row in [0,-1,1,-2,2,-3,3,-4,4]:
+			candidates.append((first+Vector2(col,row)*step).clamp(low,high))
+	if headroom > 0 and first.y < 276 + headroom:
+		for col in [0,side,-side,2*side,-2*side]:
+			candidates.append(Vector2(clampf(first.x+col*step.x,low.x,high.x),clampf(276+headroom,low.y,high.y)))
+			candidates.append(Vector2(clampf(first.x+col*step.x,low.x,high.x),clampf(184+headroom,low.y,high.y)))
+	var best := base
+	var best_area := INF
+	var best_cross := 999
+	var best_dist := INF
+	var target := foot if foot.is_finite() else first+plate.size*0.5
+	for point in candidates:
+		var candidate := Rect2(point,plate.size)
+		var box := candidate.grow_side(SIDE_TOP,headroom)
+		var area := 0.0
+		for zone in reserved:
+			area += box.intersection(zone).get_area()
+		var cross := _leader_crossings(foot,candidate,no_cross,prior_leaders,enlarged_mode) if area == 0 else 999
+		var dist := candidate.get_center().distance_to(target)
+		if area < best_area \
+				or (area == best_area and cross < best_cross) \
+				or (area == best_area and cross == best_cross and dist < best_dist - 0.5):
+			best = candidate
+			best_area = area
+			best_cross = cross
+			best_dist = dist
+	return best
+
+# Keep the destination visible when a ring closes, including the dashed inset.
+static func _reserve_openings(cam: Camera3D, frame: Dictionary, zones: Array[Rect2]):
+	for f in frame.pulse.get("forecasts",[]):
+		if f.get("shape")!="ring" or f.get("spent",false) or cam.is_position_behind(_point(f)):
+			continue
+		var center := _point(f)
+		var opening := Rect2(cam.unproject_position(center),Vector2.ZERO)
+		for x in [-1,1]:
+			for z in [-1,1]:
+				var edge := center+Vector3(x,0,z)*float(f.innerRadius)/256.0
+				opening = opening.expand(cam.unproject_position(edge))
+		zones.append(opening.grow(6))
+
+static func large_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
+	var tags := {}
+	var player := cam.unproject_position(_point(frame.player))
+	var reserved: Array[Rect2] = [Rect2(player-Vector2(78,108),Vector2(156,176))]
+	var no_cross: Array[Rect2] = [Rect2(player-Vector2(28,56),Vector2(56,70))]
+	var prior_leaders: Array[PackedVector2Array] = []
+	_reserve_openings(cam,frame,reserved)
+	_reserve_openings(cam,frame,no_cross)
+	for enemy in frame.pulse.enemies:
+		if enemy.hp<=0 or cam.is_position_behind(_point(enemy)):
+			continue
+		var foot := cam.unproject_position(_point(enemy))
+		if not SCREEN.has_point(foot):
+			continue
+		var plate := Rect2(_actor_anchor(foot)-Vector2(188,38),Vector2(376,62))
+		plate = _clear_plate(plate,reserved,LARGE_FIELD,0,foot,no_cross,prior_leaders,true)
+		reserved.append(plate.grow(6))
+		no_cross.append(plate)
+		var seg := tag_leader(foot,plate,true)
+		if seg.size() == 2:
+			prior_leaders.append(seg)
+		tags[enemy.id] = plate
+	return tags
 
 const STANDARD_FIELD := Rect2(32,205,1856,715)
 
@@ -198,7 +403,12 @@ static func standard_node_center(at: Vector2, locked: bool) -> Vector2:
 	return center
 
 static func _standard_enemy(cam: Camera3D, enemy: Dictionary) -> Vector2:
-	var pos := cam.unproject_position(_point(enemy)+Vector3.UP*(3.9 if enemy.get("kind")=="algorithmicModerate" else 2.3))
+	var head := _point(enemy)+Vector3.UP*(3.9 if enemy.get("kind")=="algorithmicModerate" else 2.3)
+	# An actor can straddle the near plane on the return down a ramp.
+	# Project the visible base instead of mirroring a label behind the eye.
+	if cam.is_position_behind(head):
+		return cam.unproject_position(_point(enemy))-Vector2(0,90)
+	var pos := cam.unproject_position(head)
 	if pos.y > 951 and pos.y < 1110 and enemy.get("kind") not in ["interceptorDrone","victorianVendor"]:
 		pos.y = 951
 	return pos
@@ -210,23 +420,47 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 	var player := cam.unproject_position(_point(frame.player))
 	var zones: Array[Rect2] = [Rect2(player-Vector2(64,90),Vector2(128,154))]
 	zones.append(Rect2(605,190,710,80))
+	var occupied: Array[Rect2] = [zones[0],zones[1],Rect2(36,32,450,147),Rect2(1434,32,450,147)]
+	var locked_nodes: Array[Rect2] = []
+	var no_cross: Array[Rect2] = [Rect2(player-Vector2(28,56),Vector2(56,70))]
+	var prior_leaders: Array[PackedVector2Array] = []
+	_reserve_openings(cam,frame,occupied)
+	_reserve_openings(cam,frame,no_cross)
+	for node in frame.get("nodes",{}).get("nodes",[]):
+		if node.surface != frame.player.surface or cam.is_position_behind(_point(node)):
+			continue
+		var at := cam.unproject_position(_point(node))
+		if STANDARD_FIELD.has_point(at):
+			var is_locked: bool = node.id == frame.nodes.get("targetId","")
+			var nc := standard_node_center(at,is_locked)
+			var nrect := Rect2(nc-Vector2(103,24),Vector2(206,49)).grow(5)
+			if is_locked:
+				locked_nodes.append(nrect)
+			else:
+				occupied.append(nrect)
 	for enemy in frame.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
 			continue
 		var foot := cam.unproject_position(_point(enemy))
+		if not SCREEN.has_point(foot):
+			continue
 		var tag := Rect2(_standard_enemy(cam,enemy)-Vector2(81,42),Vector2(162,43))
+		var fixed_lane: bool = enemy.get("kind") in ["victorianVendor","interceptorDrone"]
 		if enemy.get("kind")=="algorithmicModerate" and foot.y>=0 and foot.x>=0 and foot.x<=1920:
 			# A charge can carry the boss under the objective and caption rows.
 			var shift := clampf((410-tag.position.y)/95,0,1)
 			tag.position.x += (235 if foot.x<350 else -235)*shift
 			tag.position.y = maxf(334,tag.position.y)
+		elif enemy.get("kind")=="improperSearchDaemon":
+			# Leave the inner ring and hood clear as the bell passes overhead.
+			tag.position.x += 226*clampf((285-foot.distance_to(player))/128,0,1)
 		elif enemy.get("kind")=="sutroSignalWitch" and foot.x>1485 and foot.x<=1920 and foot.y>=0 and foot.y<460:
 			# Escort the arrival down the gap between captions and the status HUD.
 			tag.position = Vector2(1322,maxf(190,foot.y-4))
 			for other in tags.values():
 				if tag.intersects(other.grow(5)):
 					tag.position.x = 1726
-		elif enemy.get("kind") in ["victorianVendor","interceptorDrone"]:
+		elif fixed_lane:
 			if enemy.kind=="interceptorDrone":
 				tag.position.y -= 104
 				# Ease out beside the actor as the caption squeezes the gap above.
@@ -246,24 +480,34 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 			tag.position.x = box.position.x
 			tag.position.y = box.position.y+64
 			zones.append(box.grow(6))
+		# Fixed-lane Drone/Vendor tags skip locked-node shifts so lock snaps do not jump their lane.
+		var enemy_occupied := occupied if fixed_lane or locked_nodes.is_empty() else occupied + locked_nodes
+		tag = _clear_plate(tag,enemy_occupied,STANDARD_FIELD,64,foot,no_cross,prior_leaders,false)
+		occupied.append(tag.grow(5).grow_side(SIDE_TOP,64))
+		no_cross.append(tag)
+		var seg := tag_leader(foot,tag,false)
+		if seg.size() == 2:
+			prior_leaders.append(seg)
 		tags[enemy.id] = tag
 	return tags
 
 static func _protected(cam: Camera3D, frame: Dictionary, standard: bool, tags := {}) -> Array[Rect2]:
 	var player := cam.unproject_position(_point(frame.player))
-	if standard and tags.is_empty():
-		tags = standard_tags(cam,frame)
+	if tags.is_empty():
+		tags = standard_tags(cam,frame) if standard else large_tags(cam,frame)
 	var zones: Array[Rect2] = [Rect2(player-Vector2(90,125),Vector2(180,195))]
 	for enemy in frame.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
 			continue
 		var foot := cam.unproject_position(_point(enemy))
 		zones.append(Rect2(foot-Vector2(65,145),Vector2(130,200)))
+		if not tags.has(enemy.id):
+			continue
 		if standard:
 			# Reserve the impact row even between shots to keep guides stable.
 			zones.append(tags[enemy.id].grow(6).grow_side(SIDE_TOP,64))
 		else:
-			zones.append(Rect2(_actor_anchor(foot)-Vector2(196,46),Vector2(392,78)))
+			zones.append(tags[enemy.id].grow(8))
 	for f in frame.pulse.forecasts:
 		if f.get("spent",false) or cam.is_position_behind(_point(f)):
 			continue
@@ -470,7 +714,7 @@ func contract_goal() -> Dictionary:
 	elif goal.is_empty() and state.get("daemon",{}):
 		var boss: Dictionary = state.daemon
 		if boss.status == "active":
-			if not boss.relayOpen:
+			if not relay_in_time(boss,state.tick):
 				return {} if boss.relay.surface == state.player.surface else _ramp_to(boss.relay.surface)
 			goal = boss.relay.duplicate()
 			goal.kind = "relay"
@@ -524,7 +768,12 @@ func _contract_marker(cam: Camera3D):
 		goal.radius = ENTRY_METRES*256 if entry else goal.get("radius",Contracts.RADIUS)
 		_outline(forecast_polygon(cam,goal),MINT,4)
 	var title: String = {"disrupt":"RELAY","moderate":"COURT","phoenixSteps":"PHOENIX","serviceGate":"SERVICE","transitExit":"TRANSIT"}.get(goal.kind,goal.kind.to_upper())
-	if state.get("extraction",{}).get("active",""):
+	if goal.kind=="relay" and state.get("daemon",{}).get("hold",0)>0:
+		var center := cam.unproject_position(_point(state.player))
+		var ratio: float = float(state.daemon.hold)/DISRUPT_TICKS
+		draw_arc(center,42,-PI/2,TAU-PI/2,60,INK,10,true)
+		draw_arc(center,42,-PI/2,ratio*TAU-PI/2,60,MINT,6,true)
+	elif state.get("extraction",{}).get("active",""):
 		var center := cam.unproject_position(_point(state.player))
 		var ratio: float = float(state.extraction.hold)/goal.required
 		draw_arc(center,61,-PI/2,TAU-PI/2,60,INK,10,true)
@@ -569,7 +818,7 @@ func _combat(cam: Camera3D):
 		if not cam.is_position_behind(_point(incoming)):
 			_outline(forecast_polygon(cam,incoming),SUN,4)
 		_guide(cam,_point(incoming),"INBOUND",SUN,true)
-	var tags := {} if enlarged else standard_tags(cam,state)
+	var tags := large_tags(cam,state) if enlarged else standard_tags(cam,state)
 	var panels := [] if enlarged else warning_panels(cam,state,tags)
 	var stack := 0
 	for f in state.pulse.forecasts:
@@ -584,6 +833,7 @@ func _combat(cam: Camera3D):
 			"NOW" if state.tick>=f.hitTick else "%.2f s" % ((f.hitTick-state.tick)/60.0)]
 		_label(panel.position.x,panel.position.y+29,warning,19,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,panel.size.x)
 		stack += 1
+	var visible_enemies := []
 	for enemy in state.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
 			continue
@@ -593,20 +843,32 @@ func _combat(cam: Camera3D):
 		if locked:
 			draw_arc(foot,37,0.25,PI-0.25,28,SUN,4,true)
 			draw_arc(foot,37,PI+0.25,TAU-0.25,28,SUN,4,true)
-		var label := actor_label(enemy)
+		if not tags.has(enemy.id):
+			continue
+		var plate: Rect2 = tags[enemy.id]
+		# Very distant panels lose their corner precision during triangulation.
+		if not plate.is_finite() or not plate.intersects(Rect2(Vector2.ZERO,size)):
+			continue
 		if enemy.get("disruptedUntil",0) > state.tick:
 			tint = MINT
+		var leader := tag_leader(foot,plate,enlarged)
+		if leader.size() == 2:
+			draw_line(leader[0],leader[1],INK,5,true)
+			draw_line(leader[0],leader[1],tint,2,true)
+		visible_enemies.append({"enemy":enemy,"plate":plate,"locked":locked,"tint":tint})
+	for item in visible_enemies:
+		var enemy: Dictionary = item.enemy
+		var plate: Rect2 = item.plate
+		var locked: bool = item.locked
+		var tint: Color = item.tint
+		var label := actor_label(enemy)
 		if enlarged:
-			var anchor := _actor_anchor(foot)
-			draw_line(foot,anchor,tint,2,true)
+			var anchor: Vector2 = plate.position+Vector2(188,38)
 			_panel(anchor.x-188,anchor.y-38,376,62)
 			_label(anchor.x-188,anchor.y-3,label,32,tint,true,HORIZONTAL_ALIGNMENT_CENTER,376)
 			_meter(anchor.x-111,anchor.y+6,222,float(enemy.hp)/enemy.maxHp,tint)
 			continue
-		var pos: Vector2 = tags[enemy.id].position+Vector2(81,42)
-		if enemy.kind in ["victorianVendor","interceptorDrone","sutroSignalWitch","algorithmicModerate"] and absf(pos.x-foot.x)>90:
-			var side := signf(pos.x-foot.x)
-			draw_line(foot+Vector2(42*side,-32),pos-Vector2(81*side,20),tint,2,true)
+		var pos: Vector2 = plate.position+Vector2(81,42)
 		_panel(pos.x-81,pos.y-42,162,43)
 		_label(pos.x-81,pos.y-19,("◆ " if locked else "")+label,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,162)
 		_meter(pos.x-46,pos.y-13,92,float(enemy.hp)/enemy.maxHp,tint)
@@ -701,6 +963,11 @@ func _draw():
 	_label(1458,69,c.detection.to_upper(),24,ROSE if c.exposure >= Study.Contact.HUNTED else tint,true)
 	_label(1658,69,"EXPOSURE    %d" % c.exposure,19,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,200)
 	_meter(1458,86,400,c.exposure/1000.0,SUN)
+	if c.get("recoveryFloor",0):
+		var edge: float = 1458+400*c.recoveryFloor/1000.0
+		for i in range(1458,int(edge)-4,8):
+			draw_line(Vector2(i,94),Vector2(i+4,86),INK,3)
+		draw_rect(Rect2(edge-1,82,3,16),WHITE)
 	draw_rect(Rect2(1818,82,3,16),ROSE)
 	var active: String = ("CAM "+sensor.id) if sensor.contact else ("LOST "+sensor.id if sensor.confidence else "CLEAR")
 	_label(1458,129,active,19,tint,true)
@@ -714,19 +981,19 @@ func _draw():
 	_panel(36,958,376,86)
 	var cooldown: int = state.player.cooldownTicks
 	_label(61,998,"»   DODGE",24,MINT,true)
-	var key := "A" if pad else "SPACE / RMB"
+	var key := controls.label("dodge",pad)+("" if pad else " / RMB")
 	_label(230,998,"%.1f s" % (ceilf(cooldown/6.0)/10.0) if cooldown else key,21,WHITE,true,HORIZONTAL_ALIGNMENT_RIGHT,153)
 	_meter(61,1016,322,1.0-float(cooldown)/Study.Movement.COOLDOWN,MINT)
 	if not state.has("nodes"):
 		_panel(536,966,848,70)
-		var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if pad else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
+		var hints := controls.movement(pad)+"   Move      "+controls.label("target",pad)+("   Cycle      START   Pause      Y   Retry" if pad else " / LMB   Cycle      ESC   Pause      R   Retry")
 		_label(536,1010,hints,22,WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,848)
 	if not state.has("build"):
 		_panel(1510,958,374,86)
 		var mode_hint := "LB" if pad else "N"
 		mode_hint += "    Trace" if state.has("nodes") else "    Network"
 		_label(1535,995,mode_hint if state.tick == 0 else ("AUDIO OFF" if silent else "CIVIC SEAM   /   STUDY"),18,BLUE,true)
-		_label(1535,1026,("R3" if pad else "P")+"    Squad practice",20,MINT,true)
+		_label(1535,1026,("R3" if pad else "P")+"    Choose run",20,MINT,true)
 	if selection:
 		_picker()
 		return
@@ -735,6 +1002,33 @@ func _draw():
 		return
 	if stopped or state.terminal != "":
 		_result()
+	elif lesson:
+		var box := lesson_bounds(cam,state)
+		var x := int(box.position.x)
+		var y := int(box.position.y)
+		_panel(x,y,768,84)
+		draw_rect(Rect2(x,y,5,84),MINT)
+		var lines := lesson.split("\n")
+		for i in lines.size():
+			_label(x+24,y+34+i*33,lines[i],24,MINT if i==0 else WHITE,true)
+
+static func lesson_bounds(cam: Camera3D, frame: Dictionary) -> Rect2:
+	# Reserve the caption strip at y 219–263 even between voice cues.
+	var boxes: Array[Rect2] = [Rect2(576,274,768,84),Rect2(36,274,768,84),Rect2(1116,274,768,84)]
+	return _place(cam,frame,boxes,true) if cam else boxes.front()
+
+static func retry_hint(kind: String) -> String:
+	match kind:
+		"interceptorDrone": return "Move sideways as the Drone marks its line."
+		"sutroSignalWitch": return "Step across the line before the Witch fires."
+		"cableCarCorrelator": return "Clear the lane sideways and let the car pass."
+		"autonomousInformant": return "Slip behind the Informant to escape its arc."
+		"relayWarden": return "Leave the wide circle before the Warden strikes."
+		"victorianVendor": return "Keep moving out of the Vendor’s marked circle."
+		"fogAnalyticsCloud": return "Escape the Fog ring to avoid extra Exposure."
+		"improperSearchDaemon": return "Aim for the clear center or get outside the ring."
+		"algorithmicModerate": return "Sidestep the line or dodge out of the circle."
+	return "Leave the marked zone before impact."
 
 func _result():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("04152187"))
@@ -764,7 +1058,7 @@ func _result():
 			title = "Courier down"
 			var hit: Dictionary = state.pulse.lastDamage
 			help = "%s %s dealt the final %d damage." % [TYPES[hit.kind],hit.sourceId,hit.amount]
-			detail = "Leave the red circle before the timer expires."
+			detail = retry_hint(hit.kind)
 			tint = ROSE
 		"lockdown":
 			title = "Lockdown"
@@ -772,7 +1066,7 @@ func _result():
 			detail = "Leave the field after half a second to recover."
 			tint = ROSE
 	draw_rect(Rect2(504,315,912,5),tint)
-	_label(560,388,NAMES[Study.Arsenal.LOADOUTS.find(state.identity.loadout)].to_upper(),20,tint,true)
+	_label(560,388,NAMES[Study.Arsenal.LOADOUTS.find(state.identity.loadout)].to_upper()+run_label,20,tint,true)
 	_label(560,475,title,58,WHITE,true)
 	_label(560,541,help,27,WHITE)
 	_label(560,589,detail,24,BLUE)
@@ -780,31 +1074,107 @@ func _result():
 	if state.terminal == "":
 		actions = ("START   Resume      " if pad else "ESC   Resume      ")+actions
 	_label(560,705,actions,23,MINT,true)
-	_label(560,623,("R3" if pad else "P")+"   Loadout and practice modes",20,BLUE,true)
+	_label(560,744,record,21,SUN,true)
+	_label(560,623,("R3" if pad else "P")+"   Loadout and run modes",20,BLUE,true)
 	_label(560,656,("LB" if pad else "N") + ("   Start Residential trace" if state.has("nodes") else "   Start network practice"),21,BLUE,true)
 
+static func heading(setup: Dictionary, _controller: bool) -> String:
+	var scope := "LOCAL" if setup.get("eligible",false) else "UNRANKED"
+	match setup.get("mode",""):
+		"tutorial": return "FIELD TRAINING     /     GUIDED RUN     /     NO SAVE"
+		"daily":
+			return "DAILY     /     "+setup.date+" UTC     /     "+scope
+		"quick","standard":
+			return scope+"     /     SEED "+setup.seed
+	return "SQUAD PRACTICE     /     NO SAVE OR UNLOCKS"
+
+static func level_text(setup: Dictionary) -> String:
+	if setup.get("mode")=="tutorial":
+		return "Chorus    •    Assist"
+	if setup.get("mode")=="daily":
+		return "Normal    •    Fixed for Daily"
+	return "↑ ↓    "+["Assist","Normal","Hard"][setup.difficulty]
+
 static func practice_mode(setup: Dictionary) -> String:
+	match setup.get("mode",""):
+		"tutorial": return "Tutorial   •   Learn to dodge, break contact and extract"
+		"quick": return "Quick   •   Take the shortcut to Civic Plaza"
+		"standard": return "Standard   •   Cross seven districts and extract"
+		"daily": return "Daily   •   Seven districts on today's shared route"
 	if setup.get("contracts",false):
 		return "Contracts   •   Core and timed side objectives"
 	return "Workshop   •   Earn upgrades" if setup.workshop else "Patrol   •   Fixed kit"
+
+# Shared design-space rectangles for painting and pointer input. The viewport
+# already maps window pixels into the 1920 x 1080 canvas.
+const FOOTER := [KEY_RIGHT, KEY_ENTER, KEY_K, KEY_ESCAPE]
+
+static func picker_rect(key: int, big: bool) -> Rect2:
+	if key >= KEY_1 and key <= KEY_4:
+		var i := key-KEY_1
+		return Rect2(i*480,164,480,110) if big else Rect2(464+i*250,359,240,64)
+	if key in FOOTER:
+		var i := FOOTER.find(key)
+		return Rect2(i*480+4,950,472,120) if big else Rect2(464+i*250,767,240,60)
+	match key:
+		KEY_G:
+			return Rect2(1400,16,500,132) if big else Rect2(1204,262,250,62)
+		KEY_DOWN:
+			return Rect2(0,550,1920,170) if big else Rect2(464,596,490,72)
+		KEY_TAB:
+			return Rect2(0,720,1920,140) if big else Rect2(464,672,990,46)
+		KEY_HOME:
+			return Rect2(0,860,480,80) if big else Rect2(464,721,200,42)
+	return Rect2()
+
+static func picker_key(setup: Dictionary, point: Vector2, big: bool) -> int:
+	var mode: String = setup.get("mode","")
+	for key in [KEY_ENTER,KEY_K,KEY_ESCAPE,KEY_HOME,KEY_TAB]:
+		if picker_rect(key,big).has_point(point):
+			return key
+	if mode == "tutorial":
+		return -1
+	if mode in ["quick","standard"] and picker_rect(KEY_G,big).has_point(point):
+		return KEY_G
+	if mode != "daily" and picker_rect(KEY_DOWN,big).has_point(point):
+		return KEY_DOWN
+	for i in (3 if setup.get("locked",false) else 4):
+		if picker_rect(KEY_1+i,big).has_point(point):
+			return KEY_1+i
+	return KEY_RIGHT if picker_rect(KEY_RIGHT,big).has_point(point) else -1
+
+static func footer_text(controller: bool) -> Array:
+	if controller:
+		return ["D-pad   Kit","A   Start","BACK   Controls","B   Back"]
+	return ["← →   Kit","Enter   Start","K   Controls","Esc   Back"]
+
+func _picker_button(key: int, text: String, px: int, tint: Color, active := false):
+	var box := picker_rect(key,false)
+	draw_rect(box,MINT if active else LINE)
+	var font_y := (bold.get_ascent(px)-bold.get_descent(px))*0.5
+	_label(box.position.x,box.get_center().y+font_y,text,px,INK if active else tint,true,HORIZONTAL_ALIGNMENT_CENTER,box.size.x)
 
 func _picker():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("041521be"))
 	_panel(400,225,1120,630)
 	draw_rect(Rect2(400,225,1120,6),MINT)
-	_label(464,305,"SQUAD PRACTICE     /     NO SAVE OR UNLOCKS",24,MINT,true)
+	_label(464,305,heading(selection,pad),24,MINT,true)
+	if selection.get("mode") in ["quick","standard"]:
+		_picker_button(KEY_G,("Y" if pad else "G")+"   New seed",24,MINT)
 	var index: int = selection.kit
 	for i in 4:
-		var x := 464+i*250
-		draw_rect(Rect2(x,359,240,64),MINT if index == i else LINE)
-		_label(x,400,NAMES[i],26,INK if index == i else WHITE,true,HORIZONTAL_ALIGNMENT_CENTER,240)
+		var locked: bool = i==3 and selection.get("locked",false)
+		_picker_button(KEY_1+i,"Loom locked" if locked else NAMES[i],26,BLUE if locked else WHITE,index==i)
 	_label(464,499,TRAITS[index],28,WHITE,true)
 	_label(464,550,"Auto-fire    •    %d m range    •    %s" % [RANGES[index],BRIEF[index]],24,BLUE)
-	var level: String = ["Assist","Normal","Hard"][selection.difficulty]
-	_label(464,648,"↑ ↓    "+level,34,SUN,true)
-	var preset := practice_mode(selection)
-	_label(464,705,("X" if pad else "TAB")+"    "+preset,24,MINT,true)
-	_label(464,795,"D-PAD    Select             A    Start             B    Back" if pad else "← →    Loadout            ENTER    Start            ESC    Back",26,MINT,true)
+	_picker_button(KEY_DOWN,level_text(selection),32,SUN)
+	_picker_button(KEY_TAB,("X" if pad else "TAB")+"   Mode     /     "+practice_mode(selection),24,MINT)
+	_picker_button(KEY_HOME,"LB   Title" if pad else "Home   Title",22,BLUE)
+	if selection.get("locked",false):
+		_label(700,749,"Extract on Standard to unlock Arc Loom",22,BLUE,true)
+	var labels := footer_text(pad)
+	for i in FOOTER.size():
+		_picker_button(FOOTER[i],labels[i],24,MINT,FOOTER[i]==KEY_ENTER)
 
 func _danger(cam: Camera3D, f: Dictionary):
 	var shape: String = f.get("shape","disk")
@@ -818,6 +1188,15 @@ func _danger(cam: Camera3D, f: Dictionary):
 			draw_colored_polygon(PackedVector2Array([outer[i],outer[j],inner[j],inner[i]]),Color(ROSE,0.26))
 		_outline(outer,ROSE,4)
 		_outline(inner,ROSE,4)
+		if f.get("kind")=="improperSearchDaemon":
+			# Keep both inclusive damage edges red. A dashed inset marks the
+			# clear center without implying protection from other actors.
+			core.radius = f.innerRadius*0.78
+			var inset := forecast_polygon(cam,core)
+			for i in range(0,inset.size(),8):
+				var dash := inset.slice(i,i+5)
+				draw_polyline(dash,INK,8,true)
+				draw_polyline(dash,MINT,4,true)
 		return
 	var points := PackedVector2Array()
 	if shape == "disk":
@@ -837,6 +1216,9 @@ func _danger(cam: Camera3D, f: Dictionary):
 	draw_colored_polygon(points,Color(ROSE,0.26))
 	_outline(points,ROSE,4)
 
+static func offer_rect(row: int, big: bool) -> Rect2:
+	return Rect2(0,214+row*244,1920,232) if big else Rect2(302,346+row*143,1316,132)
+
 func _offer():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("041521bd"))
 	_panel(245,178,1430,720)
@@ -847,9 +1229,10 @@ func _offer():
 	_label(301,309,"CHECKPOINT   %02d     /     TIME FROZEN" % state.checkpoint.clears,22,BLUE,true)
 	for i in build.options.size():
 		var id: String = build.options[i]
-		var y: int = 346+i*143
+		var box := offer_rect(i,false)
+		var y := box.position.y
 		var active: bool = i == cursor
-		draw_rect(Rect2(302,y,1316,132),MINT if active else LINE)
+		draw_rect(box,MINT if active else LINE)
 		var tint := INK if active else WHITE
 		_label(330,y+46,Study.Choices.title(id),30,tint,true)
 		draw_multiline_string(ThemeDB.fallback_font,Vector2(330,y+83),Study.Choices.description(id),

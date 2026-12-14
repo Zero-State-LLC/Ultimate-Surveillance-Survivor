@@ -57,3 +57,22 @@ At 12031 the inbound arrow touched the perk card and a Witch label slid under st
 The [Court sweep](../tests/art/labels.gd) now checks the boss approaching the top rows.
 The [sidestep replay](../tests/extraction/sidestep.gd) checks visible Witch plates
 from tick 11900 through extraction, plus the inbound guide on 12031.
+
+## Night visibility follow-up · #24
+
+In the [first evening capture](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49054801759)
+the Cable Car hides the courier at tick 3600. In Grid Junction cyan circuit lines compete
+with Camera edges. Compare the same route in the follow-up build.
+
+* Inspect 3580, 3600 and 3620 at Civic Plaza. The amber silhouette follows the moving suit
+  where an enemy blocks it. The ground halo stays depth tested. The first version could
+  highlight legs through the coat. Only enemy materials now write the stencil reference.
+  The [contact replay](../tests/art/sight.gd) checks the mask, cleanup and unchanged state.
+  Verify the actual silhouette in Forward+ because headless checks cannot establish coverage.
+* Inspect 7200 and 1604 in Grid Junction and 1701 behind the Residential mount. A quiet
+  Camera field has a dark rim with cyan dashes. Contact makes the rim solid gold.
+  The [perimeter test](../tests/art/perimeter.gd) compares both outlines, including stepped
+  corners and shared tile boundaries. These changes preserve the original field rectangles.
+
+Use the [review procedure](review-packet.md) on the exact head being evaluated.
+The earlier packet and human feedback on a different revision cannot certify this build.

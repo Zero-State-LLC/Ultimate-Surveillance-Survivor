@@ -11,6 +11,8 @@ func run():
 	if not tape.has_method("sidestep") or not route.extraction("20261212","chorus","assist"):
 		quit(1)
 		return
+	var witness := preload("res://ghost_review.gd").new()
+	witness.begin(route)
 	var hp := 0
 	var warned := false
 	while not route.complete() and route.clock()<12200:
@@ -47,6 +49,10 @@ func run():
 			warned = true
 	if not warned or route.state.pulse.hp!=hp or route.state.terminal!="extracted" or route.clock()!=12164:
 		print("Missed ",route.clock()," ",hp," ",route.state.pulse.hp)
+		quit(1)
+		return
+	var trail := witness.finish(route)
+	if trail.size()!=12165 or trail[-1]!=Vector3(route.state.player.x,route.state.player.y,route.state.player.z)/256.0:
 		quit(1)
 		return
 	print("PASS sidestep ",hp," ",route.kernel.digest())

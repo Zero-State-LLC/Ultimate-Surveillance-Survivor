@@ -26,7 +26,7 @@ func record(game,folder: String) -> bool:
 			return false
 		var tick: int = game.course.clock()
 		game._review_feedback(before)
-		if tick in [3600,5400,7200]:
+		if tick in [3580,3600,3620,5400,7200]:
 			await game._picture(folder,tick)
 		var i := tape.index(tick)
 		if i < 0:

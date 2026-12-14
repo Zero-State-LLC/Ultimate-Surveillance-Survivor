@@ -1,5 +1,5 @@
 extends RefCounted
-## Isolated Residential trace exercise. No Daily, persistence or campaign rewards.
+## Shared practice and extraction kernel. Only complete operations admit Quick and Daily.
 const Movement := preload("res://movement.gd")
 const Contact := preload("res://contact.gd")
 const Pulse := preload("res://pulse.gd")
@@ -69,7 +69,7 @@ func digest() -> String:
 
 
 func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false, daemon := false, court := false, exits := false) -> Dictionary:
-	if typeof(identity) != TYPE_DICTIONARY or identity.get("mode") != "standard" \
+	if typeof(identity) != TYPE_DICTIONARY or (not exits and identity.get("mode") != "standard") \
 			or (exits and not court) or (court and not daemon) or (daemon and not objectives) or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
 			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse")):
 		return {"ok":false, "error":"InvalidIdentity"}
@@ -326,7 +326,8 @@ func _progress(events: Array, decision: String):
 			else:
 				_fact(events,"courtUnlocked",9,{"exposure":700})
 				_state.checkpoint.clears += 1
-				c.queue.push_front("perk")
+				if _choices.has_milestone():
+					c.queue.push_front("perk")
 				if _court:
 					_state.daemon = _boss.snapshot()
 					_boss = _court

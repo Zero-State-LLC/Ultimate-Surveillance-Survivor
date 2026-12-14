@@ -1,9 +1,13 @@
 extends Control
 ## U06. Read-only captions and Q8 world marks for the network study.
 const Choices := preload("res://choices.gd")
+const Contact := preload("res://contact.gd")
 const Nodes := preload("res://nodes.gd")
+var bindings := preload("res://bindings.gd").new()
+var operation := ""
 var exit_cursor := 0
 var enlarged := false
+var contrast := false
 var controller := false
 var packet := ""
 var packet_expiry := 0
@@ -78,7 +82,7 @@ func _side(c: Dictionary) -> String:
 	var title: String = c.side.capitalize()
 	if c.sideState == "available":
 		var previous: String = results[-1] if results else "Optional"
-		var keys := "L3   Accept    B   Decline" if controller else "Y   Accept    J   Decline"
+		var keys := "%s   Accept    %s   Decline" % [_button("accept"), _button("decline")]
 		var meters := ceili(_point(state.player).distance_to(_point(c.sideTarget)))
 		return "%s   •   %s   %d m   /   %d s     %s" % [previous,title,meters,Contracts.SIDE_TICKS/60,keys]
 	if c.sideState == "active":
@@ -86,6 +90,23 @@ func _side(c: Dictionary) -> String:
 			"refuge":"Escort to refuge","restore":"Reach link"}[c.sideTarget.kind]
 		return "%s   •   %s   •   %.1f s left" % [title,action,ceilf(c.remaining/6.0)/10.0]
 	return title+" "+c.sideState
+
+func _button(action: String) -> String:
+	return bindings.label(action,controller).to_upper()
+
+func _movement() -> String:
+	var keys := PackedStringArray()
+	var compact := true
+	for action in ["up","left","down","right"]:
+		var key := _button(action)
+		if controller:
+			key = {"D-UP":"↑", "D-LEFT":"←", "D-DOWN":"↓", "D-RIGHT":"→"}.get(key,key)
+		compact = compact and key.length()==1
+		keys.append(key)
+	var layout := "".join(keys) if compact else " ".join(keys)
+	if controller:
+		return "STICK" if layout=="↑←↓→" else "STICK / "+layout
+	return layout
 
 func captions() -> Dictionary:
 	var net: Dictionary = state.nodes
@@ -100,7 +121,11 @@ func captions() -> Dictionary:
 			target += "    /    Suppressed " + _timer(selected)
 		elif net.holdTicks:
 			target += "    /    Suppressing %d%%" % floori(100.0*net.holdTicks/Nodes.HOLD_TICKS)
-	var action := "Hold RB  1 s   Suppress      RB + X   Fire at node" if controller else "Hold E  1 s   Suppress      E + TAB / LMB   Fire at node"
+	var interact := _button("interact")
+	var cycle := _button("target") + ("" if controller else " / LMB")
+	var action := "Hold %s  1 s   Suppress      %s + %s   Fire at node" % [interact,interact,cycle]
+	var hints := "%s   Move      %s   Cycle      %s   Pause      %s   Retry" % [
+		_movement(),cycle,"START" if controller else "ESC","Y" if controller else "R"]
 	if state.has("director"):
 		var incoming: Dictionary = state.director.pending
 		summary = "%s    •    %d HOSTILES    •    %d LIVE CAMERAS" % [
@@ -116,10 +141,13 @@ func captions() -> Dictionary:
 	var traffic := "Alerts in transit    %d" % pending.size()
 	if state.tick < packet_expiry:
 		traffic = packet
-	var feedback := "Camera loss raises Exposure"
+	var minimum: int = state.contact.get("recoveryFloor",0)
+	var feedback := "Exposure Floor %d" % minimum if minimum else "Suppression avoids spikes"
+	if selected and selected.kind=="camera" and selected.status!="destroyed":
+		feedback = "Break +%d   •   Floor %d" % [Contact.SPIKE,Contact.floor_after_loss(minimum)]
 	if state.tick < disruption_expiry:
 		feedback = disruption
-	var text := {"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
+	var text := {"hints":hints,"summary":summary,"target":target,"packet":traffic,"action":action,"feedback":feedback}
 	if state.has("checkpoint"):
 		if state.has("contracts"):
 			text.checkpoint = _core(state.contracts)
@@ -129,7 +157,7 @@ func captions() -> Dictionary:
 			text.checkpoint = "CHECKPOINT %02d    %d/%d    •    Defeat +1    •    First disable +2 per node" % [
 				c.clears+1,c.progress,c.goal]
 		var build: Dictionary = state.build
-		text.path = Choices.title(build.branch) if build.branch else ("CONTRACTS" if state.has("contracts") else "WORKSHOP")
+		text.path = Choices.title(build.branch) if build.branch else (operation.to_upper() if operation else ("CONTRACTS" if state.has("contracts") else "WORKSHOP"))
 		if build.specialization:
 			text.path += "   /   " + Choices.title(build.specialization)
 		var names: Array = build.perks.map(Choices.title)
@@ -149,7 +177,7 @@ func captions() -> Dictionary:
 			effects.append("Guard")
 		text.effect = "  •  ".join(effects)
 		if effects.is_empty():
-			text.effect = "R3   Practice setup" if controller else "P   Practice setup"
+			text.effect = ("R3" if controller else "P")+("   Setup" if operation else "   Practice setup")
 		var duration: int = net.get("suppressionTicks",Nodes.BASE_TICKS)
 		text.action = action.replace("Suppress","Suppress %d s" % (duration/60))
 	if state.get("moderate",{}):
@@ -167,7 +195,7 @@ func captions() -> Dictionary:
 			text.checkpoint = "%s   •   Hold %d s   •   %s pressure" % [name,route.required/60,["","Light","Medium","Heavy"][route.pressure]]
 			text.side = "Enter the ring to begin"
 			if e.routes.size()>1:
-				text.side += "   •   %s   Switch guide %d/%d" % ["LB" if controller else "V",exit_cursor+1,e.routes.size()]
+				text.side += "   •   %s   Switch guide %d/%d" % [_button("exit"),exit_cursor+1,e.routes.size()]
 		var jobs: Dictionary = state.contracts
 		if jobs.side and jobs.sideState in ["available","active"]:
 			if jobs.sideState=="active" and not e.active:
@@ -212,7 +240,22 @@ func _moderate(text: Dictionary, boss: Dictionary):
 		"defeated":
 			text.checkpoint = "Moderate defeated   •   Phoenix Steps unlocked"
 
-const DISRUPT_TICKS := 30
+const DISRUPT_TICKS := Info.DISRUPT_TICKS
+
+func _ring_action(f: Dictionary) -> String:
+	var p: Dictionary = state.player
+	if p.surface != f.surface:
+		return "Pulse on another level"
+	var dx: int = p.x-f.x
+	var dz: int = p.z-f.z
+	var squared := dx*dx+dz*dz
+	if squared < f.innerRadius*f.innerRadius:
+		return "Inside the clear center"
+	if squared > f.radius*f.radius:
+		return "Outside the pulse ring"
+	var span: int = f.radius+f.innerRadius
+	return "Move to the clear center" if 4*squared <= span*span else "Move outward past the rim"
+
 
 func _daemon(text: Dictionary, boss: Dictionary):
 	match boss.status:
@@ -225,24 +268,37 @@ func _daemon(text: Dictionary, boss: Dictionary):
 			text.checkpoint = "Daemon defeated   •   Authority Court unlocked"
 		"active":
 			text.target = "Daemon   •   Phase %d/3   •   %d/%d HP" % [boss.phase,boss.hp,boss.maxHp]
+			var timely := Info.relay_in_time(boss,state.tick)
 			if state.tick < boss.transitionUntil:
 				text.checkpoint = "Phase %d in %.1f s   •   Damage blocked" % [
 					boss.phase+1,ceilf((boss.transitionUntil-state.tick)/6.0)/10.0]
 			elif state.tick < boss.vulnerableUntil:
 				text.checkpoint = "Vulnerable   •   %.1f s left" % (ceilf((boss.vulnerableUntil-state.tick)/6.0)/10.0)
-			elif boss.relayOpen:
+			elif timely:
 				text.checkpoint = "Relay open   •   Disrupt to expose the Daemon"
 			else:
 				text.checkpoint = "Auto-fire   •   Avoid the pulse rings"
-			if boss.relayOpen:
+			var ring: Dictionary = boss.get("forecast",{})
+			if ring and not timely:
+				var remaining: int = ring.dueTick-state.tick
+				text.action = _ring_action(ring)
+				text.relay = true
+				text.checkpoint = ("Too late to disrupt" if boss.relayOpen else "Pulse ring")+"   •   %.2f s" % (remaining/60.0)
+			elif timely:
 				var offset := _point(state.player) - _point(boss.relay)
 				if state.player.surface == boss.relay.surface and Vector2(offset.x,offset.z).length() <= Contracts.RADIUS/256.0:
-					text.action = "Hold %s   •   Disrupt relay   %.1f s   •   %d%%" % [
-						"RB" if controller else "E",DISRUPT_TICKS/60.0,floori(100.0*boss.hold/DISRUPT_TICKS)]
+					text.action = "Hold %s   •   Disrupt   %.2f s left   •   %d%%" % [
+						_button("interact"),(DISRUPT_TICKS-boss.hold)/60.0,floori(100.0*boss.hold/DISRUPT_TICKS)]
 					text.relay = true
 				elif not selected:
 					text.action = "Move within %d m of the marked relay" % (Contracts.RADIUS/256)
 					text.relay = true
+				if ring:
+					var slack: int = ring.dueTick-state.tick-DISRUPT_TICKS+boss.hold
+					if boss.hold:
+						text.checkpoint = "Keep holding   •   Damage resets progress"
+					else:
+						text.checkpoint = "Relay open   •   Start now" if slack==0 else "Relay open   •   Start within %.2f s" % (slack/60.0)
 
 func _point(node: Dictionary) -> Vector3:
 	return Vector3(node.x,node.y,node.z)/256.0
@@ -274,6 +330,8 @@ func _ready():
 
 func _label(center: Vector2, value: String, px: int, tint: Color):
 	var width := bold.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	if contrast:
+		draw_string_outline(bold,center-Vector2(width/2,0),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,6,Color.BLACK)
 	draw_string(bold,center-Vector2(width/2,0),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
 
 func _in_view(at: Vector2) -> bool:
@@ -380,8 +438,7 @@ func _draw():
 	if net.holdTicks:
 		draw_rect(Rect2(617,142,686.0*net.holdTicks/Nodes.HOLD_TICKS,6),MINT)
 	draw_rect(Rect2(440,958,1040,86),PANEL)
-	var hints := "STICK   Move      X   Cycle      START   Pause      Y   Retry" if controller else "WASD   Move      TAB / LMB   Cycle      ESC   Pause      R   Retry"
 	var wait_ticks: int = net.ready-state.tick
 	var cooldown := "     •     %.1f s" % (ceilf(wait_ticks/6.0)/10.0) if wait_ticks > 1 and not text.has("relay") else ""
 	_label(Vector2(960,992),text.action+cooldown,23,MINT)
-	_label(Vector2(960,1027),hints,20,WHITE)
+	_label(Vector2(960,1027),text.hints,20,WHITE)

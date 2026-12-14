@@ -1,6 +1,7 @@
 extends RefCounted
 ## Grid Junction. All authority remains in the encounter clock.
 const Model := preload("res://daemon.gd")
+const DISRUPT_TICKS := 30
 const KIND := "improperSearchDaemon"
 const Moderate := preload("res://moderate.gd")
 var model: Model = Model.new()
@@ -72,7 +73,7 @@ func resolve(tick: int,p: Dictionary,live: Dictionary,command: Dictionary,roles,
 		source = actor.duplicate()
 		source.solids = solids
 		source.bounds = bounds
-	model.step(tick,p,source,hold==30,facts)
+	model.step(tick,p,source,hold==DISRUPT_TICKS,facts)
 	flush(tick,p,live,roles,director,events)
 
 # Node impacts can add a phase transition after the hostile pulse resolves.

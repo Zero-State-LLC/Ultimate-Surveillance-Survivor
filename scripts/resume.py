@@ -29,6 +29,23 @@ def api(path):
     return json.loads(result)
 
 
+def decode_pages(raw):
+    """Parse one or more concatenated JSON arrays emitted by `gh api --paginate`."""
+    decoder, items, idx, total = json.JSONDecoder(), [], 0, len(raw)
+    while idx < total and raw[idx].isspace():
+        idx += 1
+    if idx >= total:
+        raise ValueError("Empty paginated GitHub response")
+    while idx < total:
+        page, idx = decoder.raw_decode(raw, idx)
+        if not isinstance(page, list):
+            raise ValueError("Expected JSON array page from GitHub API")
+        items.extend(page)
+        while idx < total and raw[idx].isspace():
+            idx += 1
+    return items
+
+
 def verify_repository(meta):
     if (meta["full_name"] != REPO or meta.get("id") != 1494283324 or meta["visibility"] != "public"
             or meta.get("private") is not False or meta["default_branch"] != "main"):
@@ -102,9 +119,9 @@ def main():
     plan = json.loads(call("gh", "api", "--hostname", "github.com", "-H",
                            "Accept: application/vnd.github.raw+json",
                            "repos/" + REPO + "/contents/plan.json?ref=" + BASE))
-    pages = json.loads(call("gh", "api", "--hostname", "github.com", "--paginate", "--slurp",
-                            "repos/" + REPO + "/issues?state=all&per_page=100"))
-    report = check_graph(plan, [x for page in pages for x in page], api)
+    issues = decode_pages(call("gh", "api", "--hostname", "github.com", "--paginate",
+                               "repos/" + REPO + "/issues?state=all&per_page=100"))
+    report = check_graph(plan, issues, api)
     print(REPO, "public", "34 seed issues", report, flush=True)
     integration = api("git/ref/heads/" + BRANCH)
     if integration.get("ref") != "refs/heads/" + BRANCH or integration["object"]["type"] != "commit":

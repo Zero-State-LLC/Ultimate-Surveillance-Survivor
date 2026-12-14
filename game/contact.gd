@@ -2,6 +2,9 @@ extends RefCounted
 ## Fixed Camera contact for admitted Civic Seam 001 recipes.
 const U := preload("res://world_source.gd").TUNING.unit
 const CONFIDENCE_GAIN := 12
+const SPIKE := 150
+const FLOOR_STEP := 50
+const FLOOR_LIMIT := 500
 const HUNTED := 700
 const LOCKDOWN := 900
 const Alerts := preload("res://alerts.gd")
@@ -26,6 +29,10 @@ static func _field(socket: Dictionary, pad: Dictionary, mount: Dictionary) -> Ar
 		field.append({"x0":mini(near,far_edge), "x1":maxi(near,far_edge), "z0":socket.z+depth, "z1":hi})
 		near = far_edge
 	return field
+
+
+static func floor_after_loss(current: int) -> int:
+	return mini(FLOOR_LIMIT,current+FLOOR_STEP)
 
 
 func reset(recipe: Dictionary, network := false) -> Dictionary:
@@ -191,11 +198,11 @@ func step(tick: int, player: Dictionary, disabled: Dictionary, pulse := 0,
 		_finish_dodge(tick,player.id,build,events)
 	var exposure: int = _state.exposure
 	for id in lost:
-		exposure += 150
-		_state.recoveryFloor = mini(500, _state.recoveryFloor + 50)
+		exposure += SPIKE
+		_state.recoveryFloor = floor_after_loss(_state.recoveryFloor)
 		events.append({"phase":8, "tick":tick, "ordinal":events.size(), "eventType":"tamperSpike",
 			"primaryId":id, "secondaryId":player.id, "insertionSeq":events.size(),
-			"payload":{"amount":150}})
+			"payload":{"amount":SPIKE}})
 	if build.get("branch") == "signalJammer":
 		if not _state.has("jammer"):
 			_state.jammer = {"attenuated":0,"progress":0,"cancelUntil":0,"carry":50}

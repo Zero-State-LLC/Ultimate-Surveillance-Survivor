@@ -37,7 +37,7 @@ def stage(game):
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
     extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
+    for script in ("options", "home", "history", "awards", "ghost_review", "bindings", "lessons", "journal", "archive", "receipt", "tape", "playback", "ghost", "calendar", "large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -54,7 +54,11 @@ def procedural_assets(sources):
         "city": "courts, streets, walls and links",
         "frontage": "facades and street furniture",
         "runner": "articulated courier",
+        "ghost": "translucent local replay courier",
         "main": "enemy silhouettes",
+        "home": "dusk title and mode navigation",
+        "options": "display, sound and feedback settings",
+        "history": "private run list and receipt details",
         "street_detail": "street props",
         "plaza": "Court mosaic and Grid paint",
         "evening": "dusk, twilight, moonlight and street lamps",
@@ -125,6 +129,8 @@ def exercise_encounter(build, pack, linux_pack):
                         ("linux", ("--main-pack", linux_pack))):
         for task, test, marker in [
             ("runner", "tests/art/runner.gd", "Courier planted intervals "),
+            ("sight", "tests/art/sight.gd", "PASS courier sight"),
+            ("perimeter", "tests/art/perimeter.gd", "PASS perimeter"),
             ("plaza", "tests/art/plaza.gd", "PASS plaza"),
             ("transit", "tests/art/transit.gd", "PASS transit"),
             ("score", "tests/art/score.gd", "PASS score"),
@@ -147,6 +153,7 @@ def exercise_encounter(build, pack, linux_pack):
             ("daemon-optional", "tests/daemon/optional.gd", "PASS four Court routes"),
             ("boarding", "tests/art/boarding.gd", "PASS boarding"),
             ("capture-close", "tests/art/interrupt.gd", "PROBE crossing close at warmup 1140"),
+            ("clash", "tests/art/clash.gd", "PASS contact plates"),
             ("tags", "tests/art/tags.gd", "PASS combat tags"),
             ("detour", "tests/art/detour.gd", "PASS detour "),
             ("eviction", "tests/art/eviction.gd", "PASS eviction "),
@@ -156,6 +163,8 @@ def exercise_encounter(build, pack, linux_pack):
             ("crossings", "tests/art/crossings.gd", "PASS crossings"),
             ("quay", "tests/art/quay.gd", "PASS quay"),
             ("labels", "tests/art/labels.gd", "PASS combat labels"),
+            ("leaders", "tests/art/leaders.gd", "PASS leader routing "),
+            ("benchmark-cards", "tests/art/benchmark_cards.gd", "PASS benchmark cards 10 "),
             ("jobs", "tests/extraction/jobs.gd", "PASS late jobs"),
             ("sidestep", "tests/extraction/sidestep.gd", "PASS sidestep "),
             ("return", "tests/extraction/return.gd", "PASS return "),
@@ -174,6 +183,39 @@ def exercise_encounter(build, pack, linux_pack):
               for kit in ("civicPulse", "chorus", "arcLoom", "afterimage")),
             ("daemon-model", "tests/daemon/model.gd", "DAEMON_MODEL_OK"),
             ("daemon-run", "tests/daemon/run.gd", "PASS daemon "),
+            ("crowd", "tests/load/stress.gd", "PASS load stress"),
+            ("title-options", "tests/access/title.gd", "PASS title options"),
+            ("title-audio", "tests/access/title_audio.gd", "PASS title audio"),
+            ("quit-guard", "tests/access/quit_guard.gd", "PASS quit guard paused"),
+            ("quit-guard-terminal", "tests/access/quit_guard.gd", "PASS quit guard terminal"),
+            ("focus-modals", "tests/access/focus_modals.gd", "PASS focus modals"),
+            ("pointer", "tests/access/pointer.gd", "PASS access pointer"),
+            ("return-window", "tests/load/soak_window.gd", "PASS return route"),
+            ("options", "tests/access/options.gd", "PASS access options"),
+            ("home", "tests/modes/home.gd", "PASS home navigation"),
+            ("first-use", "tests/art/first_use.gd", "PASS first use"),
+            ("session-only", "tests/access/session_only.gd", "PASS first use session only and keyboard focus"),
+            ("archive-awards", "tests/archive/awards.gd", "PASS archive awards"),
+            ("archive-history", "tests/archive/history.gd", "PASS archive history"),
+            ("bindings", "tests/bindings/check.gd", "PASS bindings"),
+            ("binding-menu", "tests/bindings/menu.gd", "PASS binding menu"),
+            ("binding-hints", "tests/bindings/signals.gd", "PASS binding signals"),
+            ("pad-disconnect", "tests/bindings/disconnect.gd", "PASS gamepad disconnect"),
+            ("unsaved-revisit", "tests/bindings/unsaved_revisit.gd", "PASS bindings unsaved revisit"),
+            ("lessons", "tests/lessons/check.gd", "PASS lessons "),
+            ("lesson-comprehension", "tests/lessons/comprehension.gd", "PASS lesson comprehension and kp_enter"),
+            ("tutorial", "tests/lessons/launch.gd", "PASS tutorial launch"),
+            ("storage", "tests/archive/storage.gd", "PASS storage"),
+            ("storage-edges", "tests/archive/storage_edges.gd", "PASS storage edges"),
+            *((f"archive-{part}", f"tests/archive/{part}.gd", f"PASS archive {part}")
+              for part in ("receipt", "tape", "playback", "ghost", "journal")),
+            ("journal-edges", "tests/archive/journal_edges.gd", "PASS archive journal edges"),
+            ("calendar", "tests/modes/calendar.gd", "PASS calendar"),
+            ("mode-kernel", "tests/modes/kernel.gd", "PASS mode kernel"),
+            ("selection", "tests/modes/selection.gd", "PASS mode selection"),
+            ("mode-journey", "tests/modes/journey.gd", "PASS journey a01 a02"),
+            *((f"finish-{mode}", "tests/modes/finish.gd", f"PASS mode finish {mode} ")
+              for mode in ("quick", "standard", "daily")),
             ("contract-route", "tests/contracts/route.gd", "PASS contract route"),
             ("contract-hud", "tests/contracts/hud.gd", "PASS contract HUD"),
             ("contract-controls", "tests/contracts/menu.gd", "PASS contract controls"),
@@ -215,14 +257,27 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
+            if task in ("home", "session-only", "first-use", "title-options", "pointer",
+                        "title-audio", "focus-modals", "unsaved-revisit",
+                        "lesson-comprehension", "mode-journey"):
+                flags = ("--", "--home")
+            if task == "quit-guard-terminal":
+                flags = ("--", "--terminal")
+            if task == "return-window":
+                flags = ("--", "--operations", "--high")
+            if task == "tutorial":
+                flags = ("--", "--tutorial")
+            if task == "selection":
+                flags = ("--", "--operations", "--seed", "18446744073709551615")
             if task == "capture-close":
                 flags = ("--", "--crossings", (build.out / name).resolve())
             if task in ("crossings","eviction","detour"):
                 flags = ("--fixed-fps", "60")
-            if test in ("tests/moderate/kits.gd", "tests/extraction/routes.gd"):
+            if test in ("tests/modes/finish.gd", "tests/moderate/kits.gd", "tests/extraction/routes.gd"):
                 flags = ("--", task.split("-", 1)[1])
             output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
-                               "--script", ROOT / test, *flags, engine_log=log, timeout=60,
+                               "--script", ROOT / test, *flags, engine_log=log,
+                               timeout=170 if task.startswith(("finish-", "archive-", "journal-", "mode-", "benchmark-")) else 60,
                                expected_exit=20 if task == "capture-close" else 0)
             lines = evidence(task, marker, output)
             if checks.get("source-" + task, lines) != lines:

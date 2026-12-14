@@ -78,6 +78,15 @@ class ResumeQueue(unittest.TestCase):
         self.issues["U-24"]["state"] = "open"
         self.assertEqual(self.read()["ready"], [])
 
+    def test_decode_pages_handles_concatenated_gh_paginate_arrays(self):
+        decode = launcher["decode_pages"]
+        self.assertEqual(decode('[{"number": 1}]\n[{"number": 2}, {"number": 3}]'),
+                         [{"number": 1}, {"number": 2}, {"number": 3}])
+        self.assertEqual(decode("[]"), [])
+        for bad in ("", "   ", '{"not": "a list"}', "[1] trailing"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                decode(bad)
+
 
 if __name__ == "__main__":
     unittest.main()

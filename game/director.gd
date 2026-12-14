@@ -322,13 +322,22 @@ func coordinate(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary):
 		for pad in _pads.values():
 			if packet.to == pad.relay.id and packet.sector == pad.sector:
 				_report(pad.id,packet)
+	# Two-metre cells only for large crowds. Keep the outer loop in simulation
+	# order and update membership immediately after each actor's accepted step.
+	var cells := {}
+	if s.enemies.size()>32:
+		for actor in s.enemies:
+			var cell := _cell(actor)
+			if not cells.has(cell):
+				cells[cell] = []
+			cells[cell].append(actor)
 	for e in s.enemies:
 		var pad: Dictionary = _pads[e.surface]
 		if e.role == "boss":
 			if p.surface == e.surface and tick >= e.disruptedUntil and not e.get("charging",false):
 				e.goalX = p.x
 				e.goalZ = p.z
-				_move(e,pad,false,s.enemies)
+				_advance_actor(e,pad,false,s.enemies,cells)
 			continue
 		if not e.lostAt or tick >= e.lostAt + 180:
 			if e.mode != "patrol":
@@ -362,7 +371,33 @@ func coordinate(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary):
 				if report and report.emittedTick > e.observed:
 					_accept(e,report,tick,report.emittedTick)
 		if tick >= e.stillUntil:
-			_move(e,pad,not blocked.has(pad.relay.id),s.enemies)
+			_advance_actor(e,pad,not blocked.has(pad.relay.id),s.enemies,cells)
+
+
+static func _cell(actor: Dictionary) -> Vector2i:
+	return Vector2i(actor.x >> 9,actor.z >> 9)
+
+
+func _advance_actor(e: Dictionary, pad: Dictionary, relay_live: bool, squad: Array, cells: Dictionary):
+	if cells.is_empty():
+		_move(e,pad,relay_live,squad)
+		return
+	var old := _cell(e)
+	var local := []
+	# A step is shorter than 1 m. The extra metre includes the separation
+	# test on the destination, including turns and committed sidesteps.
+	for z in range(old.y-1,old.y+2):
+		for x in range(old.x-1,old.x+2):
+			var key := Vector2i(x,z)
+			if cells.has(key):
+				local.append_array(cells[key])
+	_move(e,pad,relay_live,local)
+	var now := _cell(e)
+	if now!=old:
+		cells[old].erase(e)
+		if not cells.has(now):
+			cells[now] = []
+		cells[now].append(e)
 
 
 # Alternate inner and outer circuits. The first leg crosses the pad.

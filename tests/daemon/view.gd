@@ -49,6 +49,28 @@ func _test():
 	check("2 m" in net.captions().action and "Hold E" not in net.captions().action,"outside relay")
 	frame.player.x -= 1
 	check("Hold E" in net.captions().action,"on boundary")
+	var ring := {"surface":frame.player.surface,"x":frame.player.x-256,"z":frame.player.z,
+		"innerRadius":256,"radius":1024,"dueTick":300}
+	frame.daemon.forecast = ring
+	check("Hold E" in net.captions().action,"last possible start")
+	frame.tick = 271
+	check("Hold E" not in net.captions().action and "center" in net.captions().action,"too late, inner edge")
+	check(overlay.contract_goal().is_empty(),"no expired relay marker")
+	frame.daemon.hold = 1
+	check("Hold E" in net.captions().action and overlay.contract_goal().kind=="relay","partial channel counts")
+	frame.daemon.hold = 0
+	ring.x = frame.player.x-1024
+	check("outward" in net.captions().action,"outer edge")
+	ring.x -= 1
+	check("Outside" in net.captions().action,"beyond outer edge")
+	ring.x = frame.player.x-255
+	check("Inside" in net.captions().action,"inside clear center")
+	frame.tick = 299
+	frame.daemon.hold = 29
+	check("Hold E" in net.captions().action,"final tick interrupt")
+	frame.daemon.hold = 0
+	frame.daemon.forecast = {}
+	frame.tick = 270
 	frame.daemon.merge({"phase":3,"relayOpen":false,"vulnerableUntil":390},true)
 	check("Vulnerable" in net.captions().checkpoint and "2.0 s" in net.captions().checkpoint,"vulnerability")
 	frame.tick = 390

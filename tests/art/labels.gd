@@ -64,6 +64,33 @@ func _test():
 			for point in overlay.forecast_polygon(camera,{"x":0,"y":0,"z":depth,"radius":512}):
 				check(not panel.grow(4).has_point(point),"Relay ring crosses warning")
 			check(frame==before,"projection mutated snapshot")
+	# A clustered pack must leave the courier visible at either text size.
+	var crowd := frame.duplicate(true)
+	crowd.pulse.enemies = []
+	for i in 6:
+		crowd.pulse.enemies.append({"id":str(i),"kind":"relayWarden","x":i*8,"y":0,"z":0,"hp":1})
+	for big in [false,true]:
+		if big and not overlay.has_method("large_tags"):
+			check(false,"missing enlarged placement")
+			continue
+		var plates: Dictionary = overlay.large_tags(camera,crowd) if big else overlay.standard_tags(camera,crowd)
+		var occupied := [Rect2(910,456,100,128)]
+		check(plates.size()==6,"crowd labels lost")
+		for rect in plates.values():
+			for zone in occupied:
+				check(not rect.grow(3).intersects(zone),"crowd obscures player or other label")
+			occupied.append(rect)
+	overlay.clear_feedback()
+	overlay.enlarged = true
+	overlay.set_view(crowd,"",false,false,false)
+	overlay.consume([{"eventType":"damage","tick":crowd.tick,"primaryId":"1","secondaryId":"0",
+		"payload":{"amount":19,"sync":true}}],crowd)
+	var hit_rows := overlay.hit_labels(camera)
+	check(hit_rows.size()==1,"enlarged impact missing")
+	if hit_rows:
+		check(not hit_rows[0].bounds.intersects(Rect2(900,450,120,150)),"impact covers courier")
+		for plate_rect in overlay.large_tags(camera,crowd).values():
+			check(not hit_rows[0].bounds.intersects(plate_rect),"impact covers plate")
 	overlay.free()
 	if not failed:
 		print("PASS combat labels")

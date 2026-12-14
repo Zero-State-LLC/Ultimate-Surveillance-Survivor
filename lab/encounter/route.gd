@@ -7,6 +7,7 @@ var kernel := Kernel.new()
 var world: Dictionary
 var state: Dictionary
 var events := []
+signal accepted(command: Dictionary, decision: String)
 
 func begin(seed: String, network := false) -> bool:
 	return _start(seed, network, false, "civicPulse", "normal")
@@ -29,9 +30,12 @@ func moderate(seed: String, kit: String, difficulty: String) -> bool:
 func extraction(seed: String, kit: String, difficulty: String) -> bool:
 	return _start(seed,true,true,kit,difficulty,true,true,true,true,true)
 
-func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false, boss := false, court := false, exits := false) -> bool:
+func operation(mode: String, seed: String, kit: String, difficulty: String) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true,true,true,true,mode)
+
+func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false, boss := false, court := false, exits := false, mode := "standard") -> bool:
 	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
-		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":"standard",
+		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":mode,
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false
@@ -63,4 +67,5 @@ func move(command: Dictionary, decision := "") -> bool:
 		return false
 	state = reply.snapshot
 	events = reply.events
+	accepted.emit(input,decision)
 	return true

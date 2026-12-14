@@ -19,6 +19,20 @@ func _test():
 		print("FAIL suppression mistaken for permanent damage ", text)
 		quit(1)
 		return
+	frame.contact.recoveryFloor = 450
+	view.present(frame,[],false,false)
+	if view.captions().feedback!="Break +150   •   Floor 500":
+		print("FAIL missing camera cost")
+		quit(1)
+		return
+	frame.contact.recoveryFloor = 500
+	camera.kind = "relay"
+	view.present(frame,[],false,false)
+	if "+150" in view.captions().feedback or "Floor 500" not in view.captions().feedback:
+		print("FAIL relay should not forecast a spike")
+		quit(1)
+		return
+	camera.kind = "camera"
 	camera.status = "active"
 	network.holdTicks = 30
 	network.activeCameras = 1

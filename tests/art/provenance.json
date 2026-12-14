@@ -37,6 +37,34 @@
       "output": "Daemon"
     },
     {
+      "id": "encounter.evening",
+      "kind": "visual",
+      "recipe": "lab/encounter/evening.gd",
+      "version": "sha256:ff3d0465591ebd3ecbf2fee2e0646d96f410ce6fb361707c4ed80bd99b239148",
+      "output": "dusk, twilight, moonlight and street lamps"
+    },
+    {
+      "id": "encounter.ghost",
+      "kind": "visual",
+      "recipe": "lab/encounter/ghost.gd",
+      "version": "sha256:1620e699b0111cd1f9825e4fdcbb40d390096cb674b0dcfca7329d5f6ce24871",
+      "output": "translucent local replay courier"
+    },
+    {
+      "id": "encounter.history",
+      "kind": "visual",
+      "recipe": "lab/encounter/history.gd",
+      "version": "sha256:a3a8d657c1c89c88de38edc455c18a475cfd52503adf1474f7a78b4b0a786586",
+      "output": "private run list and receipt details"
+    },
+    {
+      "id": "encounter.home",
+      "kind": "visual",
+      "recipe": "lab/encounter/home.gd",
+      "version": "sha256:2d6df1349be01d3d080c5b9e36fd298190bcdb71fb37955ebbf1aaf2a549fb5f",
+      "output": "dusk title and mode navigation"
+    },
+    {
       "id": "encounter.impact",
       "kind": "visual",
       "recipe": "lab/encounter/impact.gd",
@@ -47,14 +75,14 @@
       "id": "encounter.large",
       "kind": "visual",
       "recipe": "lab/encounter/large.gd",
-      "version": "sha256:6d9cc80ce72877fb83013a508260b40e7004020d8725cf096fac05db67f927a1",
+      "version": "sha256:3c354740392571d6ff7d5ba20abcc151df8f00ad38118fc6a1083ee19cbae09e",
       "output": "enlarged HUD"
     },
     {
       "id": "encounter.main",
       "kind": "visual",
       "recipe": "lab/encounter/main.gd",
-      "version": "sha256:24abada15b11d8464544319312ecaba57ba236fc1377de7c218e3e9f85c37cf3",
+      "version": "sha256:5f23fc6695d2783c55b6e94013148845c86ff895b8e78adaab900ee40577c44d",
       "output": "enemy silhouettes"
     },
     {
@@ -65,10 +93,17 @@
       "output": "Moderate"
     },
     {
+      "id": "encounter.options",
+      "kind": "visual",
+      "recipe": "lab/encounter/options.gd",
+      "version": "sha256:7f1b717680e9101ea9a9f46a4c177026f49d4976923f505522121b00d2d4da94",
+      "output": "display, sound and feedback settings"
+    },
+    {
       "id": "encounter.overlay",
       "kind": "visual",
       "recipe": "lab/encounter/overlay.gd",
-      "version": "sha256:bcde50c27168cf63630a216afe30a89c11d81d95aad9fbcdcf6320ce6f255235",
+      "version": "sha256:6276dfa42950216b47a353a77c5769771cd3e281dbb00a4ec14a903ae48c5fb8",
       "output": "combat, objective and field graphics"
     },
     {
@@ -79,31 +114,45 @@
       "output": "Court mosaic and Grid paint"
     },
     {
+      "id": "encounter.quay",
+      "kind": "visual",
+      "recipe": "lab/encounter/quay.gd",
+      "version": "sha256:4ec77b228c906212b57f8dba344c3229132d9ad8d62df8b9a31fb8e64b2f97fe",
+      "output": "Phoenix ferry landing"
+    },
+    {
+      "id": "encounter.rain",
+      "kind": "visual",
+      "recipe": "lab/encounter/rain.gd",
+      "version": "sha256:bf0df57e7f9c630c27881cd7362380eb3333cdab3c7c0861547d03a627b1dfdc",
+      "output": "Service Seam drizzle and ripples"
+    },
+    {
       "id": "encounter.runner",
       "kind": "visual",
       "recipe": "lab/encounter/runner.gd",
-      "version": "sha256:79b794318c23944ce5221427f0ba623daa94f06cf204e325ab5cc5bcd81ba631",
+      "version": "sha256:9e9ad666caff74d01c69f344018bd663e2d741040fac68110241e994ac37047d",
       "output": "articulated courier"
     },
     {
       "id": "encounter.score",
       "kind": "audio",
       "recipe": "lab/encounter/score.gd",
-      "version": "sha256:0507d8684db91e2bb4ed45f953a2f1076d25c3c83e3dce5ee693046c3257b042",
+      "version": "sha256:50797f4d4e82e897323a1f9234aaeac64b1f56be8fa5f14d8f34d96265e00af2",
       "output": "Last Transfer"
     },
     {
       "id": "encounter.signals",
       "kind": "visual",
       "recipe": "lab/encounter/signals.gd",
-      "version": "sha256:69f8ba11aef825b607afc9fb7b4d3a99f42b5c2d40eca10255d6592ff68f5128",
+      "version": "sha256:78d7b487e25dfeca62c48b19a3eadff78aaff2cabf2c1207685aa7917ac3ba5a",
       "output": "network indicators"
     },
     {
       "id": "encounter.spatial",
       "kind": "audio",
       "recipe": "lab/encounter/spatial.gd",
-      "version": "sha256:edb9e9d6f20056279ad439afc6406bbac0d06a5d55b0d4e9839064a03492ba0c",
+      "version": "sha256:f08fb97f495bef4b8cb27ac63ba9a9b6d1ace1bf816e2eecfef65be6f6c46a56",
       "output": "positional cues"
     },
     {
