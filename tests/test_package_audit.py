@@ -735,6 +735,138 @@ class HardeningRegressionTests(unittest.TestCase):
             self.assertIn("BLOCKER:", buf.getvalue())
             self.assertIn("LICENSE", buf.getvalue())
 
+    def test_empty_provenance_object_cannot_bypass_exe_pin_or_commercial_clearance(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Adversarial exploit: provenance.json == {} + backdoored EXE + 0-script minimal PCK.
+            z_exploit, lock = make_synthetic_package(
+                root / "exploit",
+                exe_bytes=b"BACKDOORED-EXE-PAYLOAD",
+                pck_omit={"main.gdc", "main.gd.remap", "courier.gdc", "courier.gd.remap", "cover.gdshader"},
+                provenance_raw=b"{}",
+            )
+            rep = audit.audit_zip(z_exploit, build_lock=lock)
+            self.assertFalse(rep["engineering_audit_passed"])
+            self.assertFalse(rep["commercial_release_cleared"])
+            self.assertTrue(any("CivicPulse.exe" in f for f in rep["failures"]), rep["failures"])
+            self.assertTrue(any("payload_sha256" in f for f in rep["failures"]), rep["failures"])
+            self.assertTrue(any("LICENSE" in b for b in rep["release_blockers"]), rep["release_blockers"])
+
+            lock_path = root / "lock.json"
+            lock_path.write_text(json.dumps(lock), encoding="utf-8")
+            rc = audit.main([
+                "--zip", str(z_exploit), "--build-lock", str(lock_path), "--require-commercial-clearance",
+            ])
+            self.assertEqual(rc, 1)
+
+    def test_rejects_nonexistent_or_file_repo_and_json_null_build_lock(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            missing = root / "does_not_exist"
+            rep_missing = audit.audit_repo(missing)
+            self.assertFalse(rep_missing["ok"])
+
+            regular_file = root / "not_a_dir.txt"
+            regular_file.write_text("hi\n", encoding="utf-8")
+            rep_file = audit.audit_repo(regular_file)
+            self.assertFalse(rep_file["ok"])
+
+            # CLI --repo on nonexistent directory must exit 1.
+            self.assertEqual(audit.main(["--repo", str(missing)]), 1)
+
+            # Explicit build_lock=None and CLI --build-lock containing JSON null must fail closed!
+            z_ok, _ = make_synthetic_package(root / "ok_zip")
+            rep_none = audit.audit_zip(z_ok, build_lock=None)
+            self.assertFalse(rep_none["engineering_audit_passed"])
+
+            null_lock = root / "null_lock.json"
+            null_lock.write_text("null\n", encoding="utf-8")
+            self.assertEqual(audit.main(["--zip", str(z_ok), "--build-lock", str(null_lock)]), 1)
+
+    def test_reconcile_pck_requires_provenance_sources_for_scene_project_uid_and_scripts(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Base valid package, then drop one required source_sha256 entry at a time.
+            for idx, drop_keys in enumerate([
+                {"lab/relay/main.tscn"},
+                {"lab/encounter/project.godot"},
+                {"lab/encounter/main.gd.uid", "lab/districts/courier.gd.uid", "lab/districts/cover.gdshader.uid"},
+            ]):
+                sub = root / f"drop_{idx}"
+                z_base, lock = make_synthetic_package(sub)
+                with zipfile.ZipFile(z_base, "r") as zf:
+                    prov = json.loads(zf.read("provenance.json").decode("utf-8"))
+                for k in drop_keys:
+                    prov["source_sha256"].pop(k, None)
+                z_bad, lock2 = make_synthetic_package(
+                    root / f"drop_bad_{idx}",
+                    provenance_raw=(json.dumps(prov, sort_keys=True, indent=2) + "\n").encode("utf-8"),
+                )
+                rep = audit.audit_zip(z_bad, build_lock=lock2)
+                self.assertFalse(rep["engineering_audit_passed"], f"Expected failure when omitting {drop_keys}")
+
+            # 0-script package (no .gd in source_sha256 and no .gdc in PCK) must also fail closed.
+            z_zero_base, _ = make_synthetic_package(
+                root / "zero_base",
+                pck_omit={"main.gdc", "main.gd.remap", "courier.gdc", "courier.gd.remap"},
+            )
+            with zipfile.ZipFile(z_zero_base, "r") as zf:
+                prov = json.loads(zf.read("provenance.json").decode("utf-8"))
+            prov["source_sha256"].pop("lab/encounter/main.gd")
+            prov["source_sha256"].pop("lab/encounter/runner.gd")
+            z_zero, lock_z = make_synthetic_package(
+                root / "zero_gd",
+                pck_omit={"main.gdc", "main.gd.remap", "courier.gdc", "courier.gd.remap"},
+                provenance_raw=(json.dumps(prov, sort_keys=True, indent=2) + "\n").encode("utf-8"),
+            )
+            rep_zero = audit.audit_zip(z_zero, build_lock=lock_z)
+            self.assertFalse(rep_zero["engineering_audit_passed"])
+
+    def test_rejects_unknown_pck_flags_non_string_scope_non_dict_records_and_symlinks(self):
+        # 1. Unknown PCK header flags bits must raise ValueError.
+        for bad_flags in (0x4, 0x6, 0x80):
+            with self.assertRaises(ValueError):
+                audit.parse_pck(build_pck_v4({"main.gdc": b"abc"}, flags=bad_flags))
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 2. Non-string scope / decision and non-dict assets.records elements must fail closed.
+            z_base, _ = make_synthetic_package(root / "base_types")
+            with zipfile.ZipFile(z_base, "r") as zf:
+                base_prov = json.loads(zf.read("provenance.json").decode("utf-8"))
+            for idx, mut in enumerate([
+                lambda p: p.__setitem__("scope", 123),
+                lambda p: p["assets"].__setitem__("decision", ["pending"]),
+                lambda p: p["assets"].__setitem__("records", ["not-a-dict"]),
+            ]):
+                p_copy = json.loads(json.dumps(base_prov))
+                mut(p_copy)
+                z_mut, lock_m = make_synthetic_package(
+                    root / f"mut_{idx}",
+                    provenance_raw=(json.dumps(p_copy, sort_keys=True, indent=2) + "\n").encode("utf-8"),
+                )
+                rep = audit.audit_zip(z_mut, build_lock=lock_m)
+                self.assertFalse(rep["engineering_audit_passed"], f"Expected failure for mutation {idx}")
+
+            # 3. Dangling symlink in shipped tree and symlinked key file in docs/ must fail closed (both plain & git).
+            repo = root / "symrepo"
+            (repo / "game").mkdir(parents=True)
+            (repo / "docs").mkdir(parents=True)
+            (repo / "LICENSE").write_text("MIT\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+
+            dangling = repo / "game" / "dangling.gd"
+            dangling.symlink_to(root / "nonexistent_target.gd")
+            rep_dang = audit.audit_repo(repo)
+            self.assertFalse(rep_dang["ok"])
+            dangling.unlink()
+
+            key_sym = repo / "docs" / "link.pem"
+            key_sym.symlink_to(root / "nonexistent_key.pem")
+            rep_ksym = audit.audit_repo(repo)
+            self.assertFalse(rep_ksym["ok"])
+            key_sym.unlink()
+
 
 if __name__ == "__main__":
     unittest.main()
