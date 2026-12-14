@@ -47,7 +47,7 @@ func event_action(event: InputEvent) -> String:
 	var button: int = event.button_index if event is InputEventJoypadButton else -1
 	pad = event is InputEventJoypadButton
 	queue_redraw()
-	var accept := key==KEY_ENTER or button==JOY_BUTTON_A
+	var accept := key in [KEY_ENTER,KEY_KP_ENTER] or button==JOY_BUTTON_A
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		var at: Vector2 = event.position
 		if not Rect2(92,351,726,518).has_point(at):
