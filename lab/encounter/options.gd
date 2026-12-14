@@ -134,6 +134,12 @@ func set_error(message: String) -> void:
 	_refresh()
 
 
+func set_pad(pad: bool) -> void:
+	if _pad != pad:
+		_pad = pad
+		_refresh()
+
+
 func _value(row: int) -> String:
 	if row >= FIELDS.size():
 		return "%d%%" % values.mix[row-FIELDS.size()]

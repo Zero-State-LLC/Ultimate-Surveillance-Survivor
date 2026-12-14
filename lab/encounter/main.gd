@@ -82,6 +82,7 @@ var leaving := false
 
 func _ready():
 	get_tree().auto_accept_quit = false
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--operations") and args.has("--seed"):
 		var slot := args.find("--seed")+1
@@ -254,7 +255,8 @@ func _show_state() -> Dictionary:
 			exit_cursor = i
 	info.exit_cursor = exit_cursor
 	signals.exit_cursor = exit_cursor
-	score.present(course.state,course.events,cues.muted or shooting,gate.paused or choosing or _offered() or course.complete())
+	score.present(course.state,course.events,cues.muted or shooting,
+		gate.paused or choosing or _offered() or course.complete() or _front_visible())
 	if rain:
 		rain.present(course.state,reduced)
 	if quay:
@@ -310,14 +312,18 @@ func _show_state() -> Dictionary:
 		text.merge({"lesson":info.lesson,"record":info.record,"run_label":info.run_label,"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
 		large.present(course.state,gate.paused,gamepad,info.selection,cursor,info.caption,text,cues.muted)
 
-	if home.visible or history.visible or options.visible:
+	if _front_visible():
 		_title_view()
 	return report
+
+func _front_visible() -> bool:
+	return home.visible or history.visible or options.visible
 
 func _title_view():
 	info.hide()
 	large.hide()
 	signals.hide()
+	score.present(course.state,[],cues.muted or shooting,true)
 	# Frame the courier against the far side of the crossing.
 	var at := city._actor.position
 	city._camera.position = at+Vector3(4.6,3.9,7)
@@ -336,6 +342,8 @@ func _apply_settings(values: Dictionary):
 	info.contrast = values.contrast
 	signals.contrast = values.contrast
 	rumble = values.rumble
+	if not rumble and pad_id in Input.get_connected_joypads():
+		Input.stop_joy_vibration(pad_id)
 	show_ghost = values.ghost
 	_apply_mix()
 
@@ -346,7 +354,7 @@ func _apply_mix():
 func _title():
 	options.hide()
 	history.hide()
-	home.hide()
+	journal.leave(course)
 	operation = ""
 	choosing = false
 	from_title = false
@@ -357,10 +365,9 @@ func _title():
 	contracts = false
 	_retry = false
 	_switch_mode = false
+	home.open({"receipts":[],"unlocks":{}} if shooting else Archive.new().load(),utc.call(),gamepad)
 	if not reset():
 		return
-	home.open({"receipts":[],"unlocks":{}} if shooting else Archive.new().load(),utc.call(),gamepad)
-	_title_view()
 	print("HOME Residential Wedge")
 
 func _front_input(event: InputEvent):
@@ -376,7 +383,9 @@ func _front_input(event: InputEvent):
 					unsaved = true
 					return
 				options.hide()
+				home.pad = gamepad
 				home.show()
+				home.queue_redraw()
 		return
 	if history.visible:
 		var key: int = event.keycode if event is InputEventKey else -1
@@ -388,7 +397,9 @@ func _front_input(event: InputEvent):
 			history_row = action.index
 		if key==KEY_ESCAPE or button==JOY_BUTTON_B:
 			history.hide()
+			home.pad = gamepad
 			home.show()
+			home.queue_redraw()
 			return
 		if key==KEY_UP or button==JOY_BUTTON_DPAD_UP:
 			history_row = maxi(0,history_row-1)
@@ -415,6 +426,7 @@ func _front_input(event: InputEvent):
 		info.show()
 		from_title = true
 		_open_picker(action)
+		_show_state()
 
 func _notification(what):
 	# A crossing may still be awaiting draws inside _ready. It cannot
@@ -430,34 +442,63 @@ func _notification(what):
 	elif shooting:
 		return
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if choosing and from_title:
-			from_title = false
-			home.show()
-			_title_view()
-		choosing = false
-		confirm = false
-		launching = false
-		info.selection = {}
-		decision = ""
+		if launching:
+			launching = false
+			choosing = true
+		if choosing and _selection.has("row") and _selection.get("listening", false):
+			_selection.listening = false
+			_selection.notice = "Capture cancelled"
 		focused = false
-		if rumble and pad_id in Input.get_connected_joypads():
+		if pad_id in Input.get_connected_joypads():
 			Input.stop_joy_vibration(pad_id)
-		gate.pause()
-		score.present(course.state,[],cues.muted,true)
-		dash = false
-		cycle = false
-		acknowledge = false
-		_retry = false
-		_switch_mode = false
-		signals.hide()
-		info.stopped = true
+		_interrupt_play()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focused = true
 
+func _interrupt_play():
+	gate.pause()
+	confirm = false
+	pointer_confirm = false
+	decision = ""
+	dash = false
+	cycle = false
+	acknowledge = false
+	_retry = false
+	_switch_mode = false
+	signals.hide()
+	_show_state()
+
+func _on_joy_connection_changed(device: int, connected: bool):
+	if connected or pad_id < 0 or not gamepad or device != pad_id:
+		return
+	pad_id = -1
+	if Input.get_connected_joypads().is_empty():
+		gamepad = false
+		if home.visible:
+			home.pad = false
+			home.queue_redraw()
+		elif options.visible:
+			options.set_pad(false)
+		elif history.visible:
+			history.present(home.profile.get("receipts",[]),history_row,false,enlarged)
+	if shooting or leaving or _front_visible() or course.complete():
+		return
+	if launching:
+		launching = false
+		choosing = true
+	if choosing:
+		_show_state()
+		return
+	_interrupt_play()
+
 func _exit_tree():
+	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
 	journal.leave(course)
 
 func silence():
+	if pad_id in Input.get_connected_joypads():
+		Input.stop_joy_vibration(pad_id)
 	journal.leave(course)
 	leaving = true
 	set_physics_process(false)
@@ -524,26 +565,30 @@ func _edit_bindings(event, key: int, button: int):
 			_selection.notice = ""
 		elif controls.capture(controls.ACTIONS[_selection.row],event):
 			_selection.listening = false
+			_selection.erase("unsaved")
 			_selection.notice = "Assigned"
 		else:
 			_selection.notice = "Reserved. Try another input."
 	elif key==KEY_ESCAPE or button==JOY_BUTTON_B:
 		if journal.save_preference("controls",controls.preferences()):
 			_selection.erase("row")
+			_selection.erase("unsaved")
+		elif _selection.has("unsaved"):
+			_selection.erase("row")
+			_selection.erase("unsaved")
 		else:
 			_selection.notice = "Session only. Press Back again to leave."
-			if _selection.has("unsaved"):
-				_selection.erase("row")
 			_selection.unsaved = true
 	elif key==KEY_UP or button==JOY_BUTTON_DPAD_UP:
 		_selection.row = posmod(_selection.row-1,controls.ACTIONS.size())
 	elif key==KEY_DOWN or button==JOY_BUTTON_DPAD_DOWN:
 		_selection.row = (_selection.row+1)%controls.ACTIONS.size()
-	elif key==KEY_ENTER or button==JOY_BUTTON_A:
+	elif key in [KEY_ENTER,KEY_KP_ENTER] or button==JOY_BUTTON_A:
 		_selection.listening = true
 		_selection.notice = "Press a gameplay key or button"
 	elif key==KEY_DELETE or button==JOY_BUTTON_Y:
 		controls.reset()
+		_selection.erase("unsaved")
 		_selection.notice = "Defaults restored"
 
 func _menu(event) -> bool:
@@ -576,7 +621,7 @@ func _menu(event) -> bool:
 			cursor = (cursor+1)%count
 		elif key == KEY_UP or button == JOY_BUTTON_DPAD_UP:
 			cursor = posmod(cursor-1,count)
-		elif key == KEY_ENTER or button == JOY_BUTTON_A:
+		elif key in [KEY_ENTER,KEY_KP_ENTER] or button == JOY_BUTTON_A:
 			confirm = true
 		return true
 	if not choosing:
@@ -597,6 +642,7 @@ func _menu(event) -> bool:
 	elif key==KEY_K or button==JOY_BUTTON_BACK:
 		_selection.row = 0
 		_selection.listening = false
+		_selection.erase("unsaved")
 		_selection.notice = "Choosing an assigned input swaps the two actions"
 	elif key==KEY_HOME or button==JOY_BUTTON_LEFT_SHOULDER:
 		_title()
@@ -604,7 +650,7 @@ func _menu(event) -> bool:
 		choosing = false
 		if from_title:
 			_title()
-	elif key == KEY_ENTER or button == JOY_BUTTON_A:
+	elif key in [KEY_ENTER,KEY_KP_ENTER] or button == JOY_BUTTON_A:
 		choosing = false
 		launching = true
 	elif key == KEY_TAB or button == JOY_BUTTON_X:
@@ -698,8 +744,10 @@ func _input(event):
 	if event is InputEventKey:
 		gamepad = false
 		match event.keycode:
-			KEY_Q: close_lab()
-			KEY_ESCAPE, KEY_ENTER: acknowledge = true
+			KEY_Q:
+				if gate.paused or course.complete():
+					close_lab()
+			KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER: acknowledge = true
 			KEY_R: _retry = true
 			KEY_N: _switch_mode = true
 			KEY_M: cues.toggle()
@@ -786,7 +834,7 @@ func _physics_process(_delta):
 	pointer_confirm = false
 	var interact := network and _held("interact")
 	var choice = null
-	if (workshop or contracts) and not gate.paused and not confirm and Input.is_key_pressed(KEY_ENTER):
+	if (workshop or contracts) and not gate.paused and not confirm and (Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)):
 		held_dash = true
 	if _offered() and not gate.paused:
 		if confirm:
