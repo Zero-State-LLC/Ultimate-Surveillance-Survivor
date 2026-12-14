@@ -192,7 +192,7 @@ Across all **240 multi-seed runs** (and `64` ablation runs):
 - Total projectile attacks evaded during dodge i-frames (`evadedProj`): **`1`** (`0.035%`)
 - Total Sync grants across 60 Afterimage alternate runs: `signalJammer: 397`, `ricochetPulse: 252`, `contactBreak: 24`, **`evasion: 0`**, **`ghostStep: 0`**.
 
-**Cause (OBSERVED in `game/roles.gd`, `game/arsenal.gd`, `game/contact.gd`):** Only 2 of 9 hostile actors (`sutroSignalWitch`, `interceptorDrone`) fire `projectile = true` line attacks (`radius = 0.25 m`). All other 7 enemies and both bosses (`relayWarden`, `improperSearchDaemon`, `algorithmicModerate`, `victorianVendor`, `fogAnalyticsCloud`, `cableCarCorrelator`, `autonomousInformant`) set `projectile = false`. Moreover, dodging *perpendicularly out* of a `0.25 m` Witch/Drone line causes `roles.gd` to emit `"miss"` rather than `"evaded"`; `"evaded"` fires only if the courier stays inside the `0.25 m` beam corridor during the 10-tick i-frame window. Because Blackout destroys Cameras (removing `contactBreak` and clean-crossing Sync sources), `afterimage + ghostStep` receives almost **zero Sync** across an entire Blackout run (`median 0`–`1`), even while dodging 30+ times.
+**Cause (OBSERVED in `game/roles.gd`, `game/arsenal.gd`, `game/contact.gd`):** Only 2 of 9 hostile actors (`sutroSignalWitch`, `interceptorDrone`) fire `projectile = true` line attacks (`radius = 0.25 m`). All other 5 regular enemies (`relayWarden`, `victorianVendor`, `fogAnalyticsCloud`, `cableCarCorrelator`, `autonomousInformant`) and both bosses (`improperSearchDaemon`, `algorithmicModerate`) set `projectile = false`. Moreover, dodging *perpendicularly out* of a `0.25 m` Witch/Drone line causes `roles.gd` to emit `"miss"` rather than `"evaded"`; `"evaded"` fires only if the courier stays inside the `0.25 m` beam corridor during the 10-tick i-frame window. Because Blackout destroys Cameras (removing `contactBreak` and clean-crossing Sync sources), `afterimage + ghostStep` receives almost **zero Sync** across an entire Blackout run (`median 0`–`1`), even while dodging 30+ times.
 
 ---
 
@@ -227,11 +227,11 @@ Across all **240 multi-seed runs** (and `64` ablation runs):
 
 | Mode / Policy | Scripted duration | Target human median (`contracts/gameplay-v3.json`) | Ratio (target / bot) |
 |---|---:|---:|---:|
-| Quick (`tests/modes/finish.gd`) | `9,339` t (**2.59 min**) | 5–8 min (`18,000`–`28,800` t) | 1.9×–3.1× |
-| Standard Quiet (baseline median) | `10,266` t (**2.85 min**) | 12–18 min (`43,200`–`64,800` t) | 4.2×–6.3× |
-| Standard All-Jobs (`finish.gd` / grid median) | `11,993`–`14,349` t (**3.33–3.99 min**) | 12–18 min | 3.0×–5.4× |
-| Daily (`tests/modes/finish.gd`) | `13,164` t (**3.66 min**) | 12–18 min | 3.3×–4.9× |
-| Standard Blackout (baseline / alternate median) | `18,986`–`22,448` t (**5.27–6.24 min**) | 12–18 min | 1.9×–3.4× |
+| Quick Assist (`tests/modes/finish.gd`) | `9,339` t (**2.59 min**) | 5–8 min (`18,000`–`28,800` t) | 1.9×–3.1× |
+| Standard Quiet Normal (baseline median) | `10,266` t (**2.85 min**) | 12–18 min (`43,200`–`64,800` t) | 4.2×–6.3× |
+| Standard All-Jobs Normal (`finish.gd` / grid median) | `11,993`–`14,349` t (**3.33–3.99 min**) | 12–18 min | 3.0×–5.4× |
+| Daily Normal (`tests/modes/finish.gd`) | `13,164` t (**3.66 min**) | 12–18 min | 3.3×–4.9× |
+| Standard Blackout Normal (baseline / alternate median) | `18,986`–`22,448` t (**5.27–6.24 min**) | 12–18 min | 1.9×–3.4× |
 
 **NOT_COMPUTABLE:** Real human run duration, pause/choice time, route-discovery overhead, and combat kiting time cannot be inferred from deterministic straight-line steering drivers. Even so, a 3–4× gap between scripted Standard (`~3–4 min`) and target (`12–18 min`) is a high-priority measurement target for human playtesting.
 

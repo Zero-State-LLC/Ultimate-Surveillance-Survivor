@@ -163,6 +163,8 @@ def exercise_encounter(build, pack, linux_pack):
             ("crossings", "tests/art/crossings.gd", "PASS crossings"),
             ("quay", "tests/art/quay.gd", "PASS quay"),
             ("labels", "tests/art/labels.gd", "PASS combat labels"),
+            ("leaders", "tests/art/leaders.gd", "PASS leader routing "),
+            ("benchmark-cards", "tests/art/benchmark_cards.gd", "PASS benchmark cards 10 "),
             ("jobs", "tests/extraction/jobs.gd", "PASS late jobs"),
             ("sidestep", "tests/extraction/sidestep.gd", "PASS sidestep "),
             ("return", "tests/extraction/return.gd", "PASS return "),
@@ -183,6 +185,10 @@ def exercise_encounter(build, pack, linux_pack):
             ("daemon-run", "tests/daemon/run.gd", "PASS daemon "),
             ("crowd", "tests/load/stress.gd", "PASS load stress"),
             ("title-options", "tests/access/title.gd", "PASS title options"),
+            ("title-audio", "tests/access/title_audio.gd", "PASS title audio"),
+            ("quit-guard", "tests/access/quit_guard.gd", "PASS quit guard paused"),
+            ("quit-guard-terminal", "tests/access/quit_guard.gd", "PASS quit guard terminal"),
+            ("focus-modals", "tests/access/focus_modals.gd", "PASS focus modals"),
             ("pointer", "tests/access/pointer.gd", "PASS access pointer"),
             ("return-window", "tests/load/soak_window.gd", "PASS return route"),
             ("options", "tests/access/options.gd", "PASS access options"),
@@ -194,14 +200,20 @@ def exercise_encounter(build, pack, linux_pack):
             ("bindings", "tests/bindings/check.gd", "PASS bindings"),
             ("binding-menu", "tests/bindings/menu.gd", "PASS binding menu"),
             ("binding-hints", "tests/bindings/signals.gd", "PASS binding signals"),
+            ("pad-disconnect", "tests/bindings/disconnect.gd", "PASS gamepad disconnect"),
+            ("unsaved-revisit", "tests/bindings/unsaved_revisit.gd", "PASS bindings unsaved revisit"),
             ("lessons", "tests/lessons/check.gd", "PASS lessons "),
+            ("lesson-comprehension", "tests/lessons/comprehension.gd", "PASS lesson comprehension and kp_enter"),
             ("tutorial", "tests/lessons/launch.gd", "PASS tutorial launch"),
             ("storage", "tests/archive/storage.gd", "PASS storage"),
+            ("storage-edges", "tests/archive/storage_edges.gd", "PASS storage edges"),
             *((f"archive-{part}", f"tests/archive/{part}.gd", f"PASS archive {part}")
               for part in ("receipt", "tape", "playback", "ghost", "journal")),
+            ("journal-edges", "tests/archive/journal_edges.gd", "PASS archive journal edges"),
             ("calendar", "tests/modes/calendar.gd", "PASS calendar"),
             ("mode-kernel", "tests/modes/kernel.gd", "PASS mode kernel"),
             ("selection", "tests/modes/selection.gd", "PASS mode selection"),
+            ("mode-journey", "tests/modes/journey.gd", "PASS journey a01 a02"),
             *((f"finish-{mode}", "tests/modes/finish.gd", f"PASS mode finish {mode} ")
               for mode in ("quick", "standard", "daily")),
             ("contract-route", "tests/contracts/route.gd", "PASS contract route"),
@@ -245,8 +257,12 @@ def exercise_encounter(build, pack, linux_pack):
             name = f"{label}-{task}"
             log = build.out / f"{name}-engine.log"
             flags = ("--", "--network") if task == "network-controls" else ()
-            if task in ("home", "session-only", "first-use", "title-options", "pointer"):
+            if task in ("home", "session-only", "first-use", "title-options", "pointer",
+                        "title-audio", "focus-modals", "unsaved-revisit",
+                        "lesson-comprehension", "mode-journey"):
                 flags = ("--", "--home")
+            if task == "quit-guard-terminal":
+                flags = ("--", "--terminal")
             if task == "return-window":
                 flags = ("--", "--operations", "--high")
             if task == "tutorial":
@@ -260,7 +276,8 @@ def exercise_encounter(build, pack, linux_pack):
             if test in ("tests/modes/finish.gd", "tests/moderate/kits.gd", "tests/extraction/routes.gd"):
                 flags = ("--", task.split("-", 1)[1])
             output = build.run(name, build.editor, "--headless", *args, "--log-file", log,
-                               "--script", ROOT / test, *flags, engine_log=log, timeout=170 if task.startswith(("finish-", "archive-")) else 60,
+                               "--script", ROOT / test, *flags, engine_log=log,
+                               timeout=170 if task.startswith(("finish-", "archive-", "journal-", "mode-", "benchmark-")) else 60,
                                expected_exit=20 if task == "capture-close" else 0)
             lines = evidence(task, marker, output)
             if checks.get("source-" + task, lines) != lines:
