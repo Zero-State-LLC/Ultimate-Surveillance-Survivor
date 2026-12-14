@@ -17,6 +17,51 @@ def read():
     return json.loads((HERE / "routes.json").read_text())
 
 
+def read_grid():
+    return json.loads((HERE / "grid.json").read_text())
+
+
+def validate_separation(grid, runs):
+    """Ensure the 7,200-attempt baseline grid and 48 extraction routes remain distinct and self-consistent."""
+    if not grid.get("complete") or grid.get("count") != len(balance.GRID):
+        raise ValueError("Baseline grid must record all 7,200 complete attempts")
+    by_policy = grid.get("byPolicy", {})
+    if set(by_policy) != set(balance.POLICIES):
+        raise ValueError("Baseline grid must include quiet, jobs and blackout policies")
+    per_policy = len(balance.GRID) // len(balance.POLICIES)
+    for policy, stats in by_policy.items():
+        outcomes = stats["outcomes"]
+        extracted = outcomes.get("extracted", 0)
+        deaths = outcomes.get("death", 0)
+        if sum(outcomes.values()) != per_policy or extracted + deaths != per_policy:
+            raise ValueError(f"Unexpected outcome totals for {policy}")
+        if stats["wrongBuild"]:
+            raise ValueError(f"Unexpected wrongBuild entries for {policy}")
+        build_wins = sum(stats["winsByBuild"][kit][spec] for kit in balance.KITS for _, spec in balance.PATHS)
+        if build_wins != stats["policyWins"] or build_wins != extracted:
+            raise ValueError(f"Build win totals diverge from policyWins for {policy}")
+        if sum(stats["failureTargets"].values()) != deaths:
+            raise ValueError(f"Failure target counts do not sum to deaths for {policy}")
+        if sum(stats["fatalSources"].values()) != deaths:
+            raise ValueError(f"Fatal source counts do not sum to deaths for {policy}")
+        if policy == "blackout" and (stats["allCameraWins"] != extracted or stats["zeroCameraWins"] != 0):
+            raise ValueError("Blackout camera win accounting mismatch")
+        if policy != "blackout" and (stats["zeroCameraWins"] != extracted or stats["allCameraWins"] != 0):
+            raise ValueError(f"Zero-camera win accounting mismatch for {policy}")
+    blackout_wins = by_policy["blackout"]["winsByBuild"]
+    zero_baseline = {(kit, spec) for kit in balance.KITS for _, spec in balance.PATHS
+                     if blackout_wins[kit][spec] == 0}
+    alternate_routes = set()
+    for row in runs:
+        key = (row["kit"], row["specialization"])
+        if row["driver"] == "alternate":
+            if row["policy"] != "blackout":
+                raise ValueError(f"Non-blackout route uses alternate driver: {row}")
+            alternate_routes.add(key)
+    if alternate_routes != zero_baseline:
+        raise ValueError(f"Alternate witnesses {sorted(alternate_routes)} must match zero-win baseline builds {sorted(zero_baseline)}")
+
+
 def execute(options, fixture):
     args, row = options
     kit, spec = row["kit"], row["specialization"]
