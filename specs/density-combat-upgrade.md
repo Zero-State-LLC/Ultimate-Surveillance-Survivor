@@ -20,28 +20,26 @@ var mm := MultiMesh.new()
 mm.transform_format = MultiMesh.TRANSFORM_3D
 mm.use_colors = true
 mm.use_custom_data = true
-mm.mesh = preloaded_mesh
-mm.material = shared_material  # or set on MultiMeshInstance3D
+mm.mesh = preloaded_mesh  # assign shared_material on mesh or MultiMeshInstance3D.material_override
 mm.instance_count = MAX_PER_CHUNK  # e.g. 2048; never change after this
-# Then assign to MultiMeshInstance3D and set custom_aabb
+# Then assign mm to MultiMeshInstance3D and set custom_aabb
 ```
-Setting instance_count after format flags silently ignores later changes and clears buffers.
+Changing format flags (`transform_format`, `use_colors`, `use_custom_data`) after `instance_count > 0` is rejected by Godot (`MultiMesh` also has no `.material` property; apply materials to the `Mesh` or `MultiMeshInstance3D.material_override`).
 
 ### Runtime Control
-- Pre-allocate once at max.
-- Set `visible_instance_count` to the live count from the kernel projection each tick.
-- Pack active instances at the front of the buffer for cache locality.
-- Prefer bulk assignment: build `PackedFloat32Array` of size `visible * 20` (12 transform + 4 color + 4 custom) and set `multimesh.buffer` (or RenderingServer.multimesh_set_buffer) once per dirty chunk.
+- Pre-allocate once at `instance_count = MAX_PER_CHUNK` (e.g. `2048`).
+- Pre-allocate a reusable `PackedFloat32Array` of size `instance_count * 20` (12 transform + 4 color + 4 custom floats per allocated slot — e.g. `2048 * 20 = 40,960` floats). Godot Forward+'s `MultiMesh.buffer` / `RenderingServer.multimesh_set_buffer` requires the uploaded buffer length to match allocated `instance_count * stride`, not `visible_instance_count * stride`.
+- Pack active instances `[0 .. visible - 1]` at the front of the reusable buffer for cache locality, upload the full allocated buffer once per dirty chunk, and set `mm.visible_instance_count = visible` separately to control draw count.
 - Optional: maintain previous buffer for `set_buffer_interpolated`.
 
 ### VAT Animation
-- Bake skeletal or keyframed animations to VAT textures in Blender (vertex positions + normals).
+- Bake skeletal, keyframed, or deterministic procedural animations to VAT textures (vertex position deltas + normals).
 - Shader reads VAT using `INSTANCE_CUSTOM`:
   - `.x` = animation time / offset
   - `.y` = track index
   - `.z` = blend weight
   - `.w` = intensity (hit flash, scale, etc.)
-- Recommended tooling: antzGames Godot_Vertex_Animation_Textures_Plugin or equivalent OpenVAT pipeline. Mesh vertex count kept modest.
+- Runtime VAT textures must be generated deterministically offline (or admitted under `docs/asset-policy.md` and `contracts/build-lock.json`) with zero unapproved third-party runtime plugin dependencies. Optional Blender authoring tools (e.g. OpenVAT) remain offline authoring-only. Mesh vertex count kept modest.
 - No AnimationPlayer or Skeleton3D on MultiMesh entities.
 
 ### Spatial Chunking
@@ -87,7 +85,7 @@ Neon particles, dynamic lighting, wet materials, district identity. Full accessi
 Acceptance: critical cues survive all presets; p95/p99 and soak relative to docs/native-performance.md documented; evidence attached.
 
 ## Constraints & Success Criteria
-- No change to kernel authority or existing ruleset identity without explicit version bump.
+- No change to kernel authority or existing `uss-rules-001` (`contracts/gameplay-v3.json`) ruleset identity without an explicit version bump (`uss-rules-002` / `contracts/gameplay-v4-density.json` for authoritative density patterns and evolutions; pure presentation slices preserve `uss-rules-001` digests bit-for-bit).
 - Quiet and disruption paths remain viable.
 - All existing acceptance gates A01–A20 either stay green or receive new labeled evidence.
 - Reference hardware: current RTX 5060 Ti baselines.
