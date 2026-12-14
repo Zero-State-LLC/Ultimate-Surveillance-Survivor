@@ -41,7 +41,19 @@ class NetworkPractice extends Movement:
 		_state.player.cooldownTicks = mini(_state.player.cooldownTicks,maxi(0,ticks))
 
 	func reset(identity: Variant, recipe: Variant) -> Dictionary:
-		var result := super.reset(identity, recipe)
+		var is_density: bool = typeof(identity) == TYPE_DICTIONARY and identity.get("rulesetVersion") == "uss-rules-002"
+		var base_id: Variant = identity
+		if is_density:
+			var w := World.validate(recipe)
+			if not w.ok:
+				return {"ok":false, "error":"InvalidWorld"}
+			if not Density.is_valid_identity(identity, w):
+				return {"ok":false, "error":"InvalidIdentity"}
+			base_id = Movement.identity_for(w, identity.loadout, identity.difficulty)
+		var result := super.reset(base_id, recipe)
+		if result.ok and is_density:
+			_state.identity = identity.duplicate()
+			result.snapshot = snapshot()
 		if result.ok and restricted:
 			layout = recipe.duplicate(true)
 		elif result.ok:
@@ -59,8 +71,8 @@ var _pulse := Pulse.new()
 var _state := {}
 
 
-static func identity_for(world: Dictionary) -> Dictionary:
-	return Movement.identity_for(world)
+static func identity_for(world: Dictionary, loadout := "civicPulse", difficulty := "normal", density := false) -> Dictionary:
+	return Density.identity_for(world, loadout, difficulty) if density else Movement.identity_for(world, loadout, difficulty)
 
 
 func snapshot() -> Dictionary:

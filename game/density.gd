@@ -5,8 +5,38 @@ extends RefCounted
 
 const Director := preload("res://director.gd")
 const Roles := preload("res://roles.gd")
+const Movement := preload("res://movement.gd")
 const PLAYER := "124"
 const MAX_PATTERN_PROJECTILES := 512
+const VERSIONS_DENSITY := {
+	"rulesetVersion": "uss-rules-002", "contentVersion": "uss-content-002",
+	"arenaVersion": "uss-civic-seam-001", "generatorVersion": "uss-worldgen-001",
+	"commandVersion": "uss-command-001", "replayVersion": "uss-replay-001",
+	"profileVersion": "uss-save-001",
+}
+
+
+static func identity_for(world: Dictionary, loadout := "civicPulse", difficulty := "normal") -> Dictionary:
+	var request: Dictionary = world.recipe.request
+	var id := VERSIONS_DENSITY.duplicate()
+	id.merge({"mode": request.mode, "seed": request.seed, "recipeDigest": world.recipeDigest,
+		"loadout": loadout, "difficulty": difficulty})
+	return id
+
+
+static func is_valid_identity(id: Variant, world: Dictionary) -> bool:
+	if not Movement._shape(id, 12):
+		return false
+	for k in id:
+		if typeof(id[k]) != TYPE_STRING:
+			return false
+	if id.get("difficulty") not in ["assist", "normal", "hard"]:
+		return false
+	if id.get("loadout") not in ["civicPulse", "chorus", "afterimage", "arcLoom"]:
+		return false
+	if world.recipe.request.mode == "daily" and id.difficulty != "normal":
+		return false
+	return id == identity_for(world, id.loadout, id.difficulty)
 
 # Exact 16-direction integer unit LUT in Q8 (dx^2 + dz^2 ~= 65536).
 const DIR_LUT_16 := [

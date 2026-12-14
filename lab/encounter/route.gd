@@ -39,7 +39,7 @@ func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: 
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false
-	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty,density), w.recipe, network,squads,upgrades,objectives,boss,court,exits)
+	var reply := kernel.reset(Kernel.identity_for(w,kit,difficulty,density), w.recipe, network,squads,upgrades,objectives,boss,court,exits)
 	if not reply.ok:
 		return false
 	world = w
