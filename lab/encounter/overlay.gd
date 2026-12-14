@@ -251,35 +251,109 @@ func _fields(cam: Camera3D):
 
 # Reserve the worst-case HUD rows (warnings, side job, perks and captions).
 # Keep arrow and distance together, even when the destination is below the HUD.
+const SCREEN := Rect2(0,0,1920,1080)
 const LARGE_FIELD := Rect2(8,320,1904,426)
 
 static func _actor_anchor(foot: Vector2) -> Vector2:
 	var side := 1 if foot.x>=960 else -1
 	return Vector2(clampf(foot.x+side*245,192,1728),clampf(foot.y-24,295,750))
 
+static func _segment_hits_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var c0 := rect.position
+	var c1 := Vector2(rect.end.x,rect.position.y)
+	var c2 := rect.end
+	var c3 := Vector2(rect.position.x,rect.end.y)
+	return Geometry2D.segment_intersects_segment(a,b,c0,c1) != null \
+		or Geometry2D.segment_intersects_segment(a,b,c1,c2) != null \
+		or Geometry2D.segment_intersects_segment(a,b,c2,c3) != null \
+		or Geometry2D.segment_intersects_segment(a,b,c3,c0) != null
+
+## Read-only leader segment from an on-screen actor base to the nearest plate edge.
+static func tag_leader(foot: Vector2, plate: Rect2, enlarged_mode := false) -> PackedVector2Array:
+	if not foot.is_finite() or not plate.is_finite() or not plate.has_area() \
+			or not SCREEN.has_point(foot) or not plate.intersects(SCREEN):
+		return PackedVector2Array()
+	var edge := foot.clamp(plate.position,plate.end)
+	if not enlarged_mode:
+		var pos := plate.position+Vector2(81,42)
+		if absf(pos.x-foot.x) <= 90 and absf(pos.y-foot.y) <= 145:
+			return PackedVector2Array()
+	var dist := foot.distance_to(edge)
+	var clearance := 32.0 if enlarged_mode else 52.0
+	if dist <= clearance + 1.0:
+		return PackedVector2Array()
+	var start := foot+(edge-foot).normalized()*clearance
+	if start.is_equal_approx(edge):
+		return PackedVector2Array()
+	return PackedVector2Array([start,edge])
+
+static func _leader_crossings(foot: Vector2, plate: Rect2, no_cross: Array[Rect2],
+		prior_leaders: Array[PackedVector2Array], enlarged_mode: bool) -> int:
+	var hits := 0
+	for seg in prior_leaders:
+		if seg.size() == 2 and _segment_hits_rect(seg[0],seg[1],plate):
+			hits += 1
+	if not foot.is_finite() or no_cross.is_empty():
+		return hits
+	var seg := tag_leader(foot,plate,enlarged_mode)
+	if seg.size() != 2:
+		return hits
+	for zone in no_cross:
+		if not zone.has_point(foot) and _segment_hits_rect(seg[0],seg[1],zone):
+			hits += 1
+	return hits
+
+static func _plate_clear(candidate: Rect2, reserved: Array[Rect2], headroom: float,
+		foot: Vector2, no_cross: Array[Rect2], prior_leaders: Array[PackedVector2Array], enlarged_mode: bool) -> bool:
+	var box := candidate.grow_side(SIDE_TOP,headroom)
+	for zone in reserved:
+		if box.intersects(zone):
+			return false
+	return _leader_crossings(foot,candidate,no_cross,prior_leaders,enlarged_mode) == 0
+
 # Place the label and its floating damage row together. Work outward in
 # stable enemy order so changing health never reshuffles nearby labels.
-static func _clear_plate(plate: Rect2, reserved: Array[Rect2], field: Rect2, headroom: float) -> Rect2:
+static func _clear_plate(plate: Rect2, reserved: Array[Rect2], field: Rect2, headroom: float,
+		foot := Vector2.INF, no_cross: Array[Rect2] = [], prior_leaders: Array[PackedVector2Array] = [],
+		enlarged_mode := false) -> Rect2:
 	var step := Vector2(plate.size.x+12,plate.size.y+headroom+10)
 	var high := field.end-plate.size
 	var low := field.position
 	var first := plate.position.clamp(low,high)
 	var side := 1 if first.x+plate.size.x/2 >= 960 else -1
-	var best := Rect2(first,plate.size)
-	var least := INF
-	for col in [0,side,-side,2*side,-2*side]:
+	var base := Rect2(first,plate.size)
+	if _plate_clear(base,reserved,headroom,foot,no_cross,prior_leaders,enlarged_mode):
+		return base
+	var candidates: Array[Vector2] = []
+	for col in [0,side,-side,2*side,-2*side,3*side,-3*side]:
 		for row in [0,-1,1,-2,2,-3,3,-4,4]:
-			var point := (first+Vector2(col,row)*step).clamp(low,high)
-			var candidate := Rect2(point,plate.size)
-			var box := candidate.grow_side(SIDE_TOP,headroom)
-			var area := 0.0
-			for zone in reserved:
-				area += box.intersection(zone).get_area()
-			if area==0:
-				return candidate
-			if area<least:
-				best = candidate
-				least = area
+			candidates.append((first+Vector2(col,row)*step).clamp(low,high))
+	if headroom > 0 and first.y < 276 + headroom:
+		for col in [0,side,-side,2*side,-2*side]:
+			candidates.append(Vector2(clampf(first.x+col*step.x,low.x,high.x),clampf(276+headroom,low.y,high.y)))
+			candidates.append(Vector2(clampf(first.x+col*step.x,low.x,high.x),clampf(184+headroom,low.y,high.y)))
+	var best := base
+	var best_area := INF
+	var best_cross := 999
+	var best_dist := INF
+	var target := foot if foot.is_finite() else first+plate.size*0.5
+	for point in candidates:
+		var candidate := Rect2(point,plate.size)
+		var box := candidate.grow_side(SIDE_TOP,headroom)
+		var area := 0.0
+		for zone in reserved:
+			area += box.intersection(zone).get_area()
+		var cross := _leader_crossings(foot,candidate,no_cross,prior_leaders,enlarged_mode) if area == 0 else 999
+		var dist := candidate.get_center().distance_to(target)
+		if area < best_area \
+				or (area == best_area and cross < best_cross) \
+				or (area == best_area and cross == best_cross and dist < best_dist - 0.5):
+			best = candidate
+			best_area = area
+			best_cross = cross
+			best_dist = dist
 	return best
 
 # Keep the destination visible when a ring closes, including the dashed inset.
@@ -299,14 +373,23 @@ static func large_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 	var tags := {}
 	var player := cam.unproject_position(_point(frame.player))
 	var reserved: Array[Rect2] = [Rect2(player-Vector2(78,108),Vector2(156,176))]
+	var no_cross: Array[Rect2] = [Rect2(player-Vector2(28,56),Vector2(56,70))]
+	var prior_leaders: Array[PackedVector2Array] = []
 	_reserve_openings(cam,frame,reserved)
+	_reserve_openings(cam,frame,no_cross)
 	for enemy in frame.pulse.enemies:
 		if enemy.hp<=0 or cam.is_position_behind(_point(enemy)):
 			continue
 		var foot := cam.unproject_position(_point(enemy))
+		if not SCREEN.has_point(foot):
+			continue
 		var plate := Rect2(_actor_anchor(foot)-Vector2(188,38),Vector2(376,62))
-		plate = _clear_plate(plate,reserved,LARGE_FIELD,0)
+		plate = _clear_plate(plate,reserved,LARGE_FIELD,0,foot,no_cross,prior_leaders,true)
 		reserved.append(plate.grow(6))
+		no_cross.append(plate)
+		var seg := tag_leader(foot,plate,true)
+		if seg.size() == 2:
+			prior_leaders.append(seg)
 		tags[enemy.id] = plate
 	return tags
 
@@ -337,13 +420,32 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 	var player := cam.unproject_position(_point(frame.player))
 	var zones: Array[Rect2] = [Rect2(player-Vector2(64,90),Vector2(128,154))]
 	zones.append(Rect2(605,190,710,80))
-	var occupied: Array[Rect2] = [zones[0],zones[1]]
+	var occupied: Array[Rect2] = [zones[0],zones[1],Rect2(36,32,450,147),Rect2(1434,32,450,147)]
+	var locked_nodes: Array[Rect2] = []
+	var no_cross: Array[Rect2] = [Rect2(player-Vector2(28,56),Vector2(56,70))]
+	var prior_leaders: Array[PackedVector2Array] = []
 	_reserve_openings(cam,frame,occupied)
+	_reserve_openings(cam,frame,no_cross)
+	for node in frame.get("nodes",{}).get("nodes",[]):
+		if node.surface != frame.player.surface or cam.is_position_behind(_point(node)):
+			continue
+		var at := cam.unproject_position(_point(node))
+		if STANDARD_FIELD.has_point(at):
+			var is_locked: bool = node.id == frame.nodes.get("targetId","")
+			var nc := standard_node_center(at,is_locked)
+			var nrect := Rect2(nc-Vector2(103,24),Vector2(206,49)).grow(5)
+			if is_locked:
+				locked_nodes.append(nrect)
+			else:
+				occupied.append(nrect)
 	for enemy in frame.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
 			continue
 		var foot := cam.unproject_position(_point(enemy))
+		if not SCREEN.has_point(foot):
+			continue
 		var tag := Rect2(_standard_enemy(cam,enemy)-Vector2(81,42),Vector2(162,43))
+		var fixed_lane: bool = enemy.get("kind") in ["victorianVendor","interceptorDrone"]
 		if enemy.get("kind")=="algorithmicModerate" and foot.y>=0 and foot.x>=0 and foot.x<=1920:
 			# A charge can carry the boss under the objective and caption rows.
 			var shift := clampf((410-tag.position.y)/95,0,1)
@@ -358,7 +460,7 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 			for other in tags.values():
 				if tag.intersects(other.grow(5)):
 					tag.position.x = 1726
-		elif enemy.get("kind") in ["victorianVendor","interceptorDrone"]:
+		elif fixed_lane:
 			if enemy.kind=="interceptorDrone":
 				tag.position.y -= 104
 				# Ease out beside the actor as the caption squeezes the gap above.
@@ -378,9 +480,14 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 			tag.position.x = box.position.x
 			tag.position.y = box.position.y+64
 			zones.append(box.grow(6))
-		if Rect2(0,0,1920,1080).has_point(foot) or STANDARD_FIELD.intersects(tag):
-			tag = _clear_plate(tag,occupied,STANDARD_FIELD,64)
-			occupied.append(tag.grow(5).grow_side(SIDE_TOP,64))
+		# Fixed-lane Drone/Vendor tags skip locked-node shifts so lock snaps do not jump their lane.
+		var enemy_occupied := occupied if fixed_lane or locked_nodes.is_empty() else occupied + locked_nodes
+		tag = _clear_plate(tag,enemy_occupied,STANDARD_FIELD,64,foot,no_cross,prior_leaders,false)
+		occupied.append(tag.grow(5).grow_side(SIDE_TOP,64))
+		no_cross.append(tag)
+		var seg := tag_leader(foot,tag,false)
+		if seg.size() == 2:
+			prior_leaders.append(seg)
 		tags[enemy.id] = tag
 	return tags
 
@@ -394,6 +501,8 @@ static func _protected(cam: Camera3D, frame: Dictionary, standard: bool, tags :=
 			continue
 		var foot := cam.unproject_position(_point(enemy))
 		zones.append(Rect2(foot-Vector2(65,145),Vector2(130,200)))
+		if not tags.has(enemy.id):
+			continue
 		if standard:
 			# Reserve the impact row even between shots to keep guides stable.
 			zones.append(tags[enemy.id].grow(6).grow_side(SIDE_TOP,64))
@@ -724,6 +833,7 @@ func _combat(cam: Camera3D):
 			"NOW" if state.tick>=f.hitTick else "%.2f s" % ((f.hitTick-state.tick)/60.0)]
 		_label(panel.position.x,panel.position.y+29,warning,19,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,panel.size.x)
 		stack += 1
+	var visible_enemies := []
 	for enemy in state.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):
 			continue
@@ -733,27 +843,32 @@ func _combat(cam: Camera3D):
 		if locked:
 			draw_arc(foot,37,0.25,PI-0.25,28,SUN,4,true)
 			draw_arc(foot,37,PI+0.25,TAU-0.25,28,SUN,4,true)
-		var label := actor_label(enemy)
-		if enemy.get("disruptedUntil",0) > state.tick:
-			tint = MINT
-		if enlarged:
-			var anchor: Vector2 = tags[enemy.id].position+Vector2(188,38)
-			draw_line(foot,anchor,tint,2,true)
-			_panel(anchor.x-188,anchor.y-38,376,62)
-			_label(anchor.x-188,anchor.y-3,label,32,tint,true,HORIZONTAL_ALIGNMENT_CENTER,376)
-			_meter(anchor.x-111,anchor.y+6,222,float(enemy.hp)/enemy.maxHp,tint)
+		if not tags.has(enemy.id):
 			continue
 		var plate: Rect2 = tags[enemy.id]
 		# Very distant panels lose their corner precision during triangulation.
 		if not plate.is_finite() or not plate.intersects(Rect2(Vector2.ZERO,size)):
 			continue
+		if enemy.get("disruptedUntil",0) > state.tick:
+			tint = MINT
+		var leader := tag_leader(foot,plate,enlarged)
+		if leader.size() == 2:
+			draw_line(leader[0],leader[1],INK,5,true)
+			draw_line(leader[0],leader[1],tint,2,true)
+		visible_enemies.append({"enemy":enemy,"plate":plate,"locked":locked,"tint":tint})
+	for item in visible_enemies:
+		var enemy: Dictionary = item.enemy
+		var plate: Rect2 = item.plate
+		var locked: bool = item.locked
+		var tint: Color = item.tint
+		var label := actor_label(enemy)
+		if enlarged:
+			var anchor: Vector2 = plate.position+Vector2(188,38)
+			_panel(anchor.x-188,anchor.y-38,376,62)
+			_label(anchor.x-188,anchor.y-3,label,32,tint,true,HORIZONTAL_ALIGNMENT_CENTER,376)
+			_meter(anchor.x-111,anchor.y+6,222,float(enemy.hp)/enemy.maxHp,tint)
+			continue
 		var pos: Vector2 = plate.position+Vector2(81,42)
-		if absf(pos.x-foot.x)>90 or absf(pos.y-foot.y)>145:
-			var edge := foot.clamp(plate.position,plate.end)
-			var toward := (edge-foot).normalized()
-			var start := foot+toward*minf(52,foot.distance_to(edge))
-			draw_line(start,edge,INK,5,true)
-			draw_line(start,edge,tint,2,true)
 		_panel(pos.x-81,pos.y-42,162,43)
 		_label(pos.x-81,pos.y-19,("◆ " if locked else "")+label,16,tint,true,HORIZONTAL_ALIGNMENT_CENTER,162)
 		_meter(pos.x-46,pos.y-13,92,float(enemy.hp)/enemy.maxHp,tint)
