@@ -81,7 +81,7 @@ func _finish(route, abandoned: bool):
 		message = "Session only"
 		return
 	var next := _data.duplicate(true)
-	next.receipts.append(last)
+	next.receipts.append(last.duplicate(true))
 	while next.receipts.size()>50:
 		next.receipts.pop_front()
 	if not _store.commit(next):
@@ -90,7 +90,7 @@ func _finish(route, abandoned: bool):
 	_data = next
 	message = "Receipt saved"
 	if last.outcome=="extracted":
-		var candidate := {"receipt":last,"ticks":last.durationTicks,"tape":_tape.encode()}
+		var candidate := {"receipt":last.duplicate(true),"ticks":last.durationTicks,"tape":_tape.encode()}
 		if _job=="load" and busy():
 			_pending = candidate
 		else:

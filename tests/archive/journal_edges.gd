@@ -46,17 +46,6 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
-func _write(path: String, body: String) -> void:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(body)
-	file.flush()
-	file.close()
-
-
-func _groot() -> String:
-	return ProjectSettings.globalize_path(Archive.ROOT)
-
-
 func _run_win(route: Route) -> bool:
 	var drive := preload("res://departure.gd").new()
 	while not route.complete() and route.clock() < 13000:

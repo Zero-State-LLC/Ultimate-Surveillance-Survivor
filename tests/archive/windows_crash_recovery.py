@@ -347,7 +347,6 @@ func _do_kill_promotion_loop() -> void:
 		quit(3)
 		return
 	var tape_key: String = fixture.best_tapes.keys()[0]
-	var tape_entry: Dictionary = fixture.best_tapes[tape_key]
 	# Coerce parsed floats back to ints on the fixture.
 	var restored: Dictionary = _coerce_ints(fixture)
 	var entry_clean: Dictionary = restored.best_tapes[tape_key]
@@ -501,12 +500,22 @@ def linux_env(home_path: Path) -> dict:
     return dict(os.environ, HOME=s, XDG_DATA_HOME=s, XDG_CONFIG_HOME=s, XDG_CACHE_HOME=s)
 
 
-def run_ps(script: str, check: bool = False, timeout: int = 30) -> subprocess.CompletedProcess:
-    """Execute PowerShell with UTF-16LE -EncodedCommand so Unicode paths never mangle."""
+def run_ps(script: str, env_vars: dict | None = None, base_env: dict | None = None,
+           check: bool = False, timeout: int = 30) -> subprocess.CompletedProcess:
+    """Execute PowerShell with UTF-16LE -EncodedCommand and env-var parameter passing."""
+    env = dict(base_env if base_env is not None else os.environ)
+    wsl_keys = [k for k in env.get("WSLENV", "").split(":") if k]
+    if env_vars:
+        for key, value in env_vars.items():
+            env[key] = value
+            if key not in wsl_keys:
+                wsl_keys.append(key)
+    if wsl_keys:
+        env["WSLENV"] = ":".join(wsl_keys)
     encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
     return subprocess.run(
         ["powershell.exe", "-NoProfile", "-EncodedCommand", encoded],
-        stdin=subprocess.DEVNULL, capture_output=True, text=True, check=check, timeout=timeout,
+        env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=check, timeout=timeout,
     )
 
 
@@ -518,12 +527,12 @@ def force_clean_win_dir(path: Path, win_user: str) -> None:
     if not path.exists() and not path.is_symlink():
         return
     wpath = to_win_path(path)
-    subprocess.run(["icacls.exe", wpath, "/reset", "/T", "/Q"],
+    subprocess.run(["icacls.exe", wpath, "/reset", "/T", "/L", "/Q"],
                    stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
-    subprocess.run(["icacls.exe", wpath, "/remove:d", win_user, "/T", "/Q"],
+    subprocess.run(["icacls.exe", wpath, "/remove:d", win_user, "/T", "/L", "/Q"],
                    stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
     run_ps(
-        f'$p = "{wpath}"; '
+        '$p = $env:USS_PATH; '
         'if (Test-Path -LiteralPath $p) { '
         '  $item = Get-Item -LiteralPath $p -Force; '
         '  if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($p, $false) } '
@@ -533,14 +542,15 @@ def force_clean_win_dir(path: Path, win_user: str) -> None:
         '      | ForEach-Object { [IO.Directory]::Delete($_.FullName, $false) }; '
         '    Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue '
         '  } '
-        '}'
+        '}',
+        env_vars={"USS_PATH": wpath},
     )
     if path.exists():
         shutil.rmtree(path, ignore_errors=True)
 
 
 def run_driver(godot: str, game_arg: str, script_arg: str, env: dict, mode: str,
-               extra_args=(), cwd=None, timeout=180, is_windows=False) -> tuple[int, str, dict]:
+               extra_args=(), cwd=None, timeout=180) -> tuple[int, str, dict]:
     cmd = [godot, "--headless", "--path", game_arg, "--script", script_arg, "--", "--mode", mode, *extra_args]
     res = subprocess.run(
         cmd, env=env, cwd=cwd, stdin=subprocess.DEVNULL,
@@ -598,24 +608,42 @@ def spawn_and_terminate_windows(godot_win: str, game_win: str, script_win: str,
             )
         if kill_delay_ms > 0:
             time.sleep(kill_delay_ms / 1000.0)
+        early_rc = proc.poll()
+        if early_rc is not None:
+            stderr_rest = proc.stderr.read() if proc.stderr else ""
+            raise AssertionError(
+                f"Target exited before forced termination for {mode} (rc={early_rc}): {stderr_rest}"
+            )
         # Real OS Win32 TerminateProcess via taskkill /F /PID!
         tk = subprocess.run(
             ["taskkill.exe", "/F", "/PID", str(win_pid)],
             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15,
         )
+        tk_out = (tk.stdout + tk.stderr).strip()
         try:
             exit_code = proc.wait(timeout=15)
         except subprocess.TimeoutExpired:
             proc.kill()
             exit_code = proc.wait(timeout=10)
+            raise AssertionError(f"Process {win_pid} did not exit after taskkill /F ({mode}): {tk_out}")
         stderr_tail = proc.stderr.read() if proc.stderr else ""
+        if tk.returncode != 0:
+            raise AssertionError(
+                f"taskkill /F /PID {win_pid} failed for {mode} (rc={tk.returncode}, proc_rc={exit_code}): "
+                f"{tk_out}\nstderr={stderr_tail}"
+            )
+        if exit_code in (0, 3, 9):
+            raise AssertionError(
+                f"Unexpected non-forced exit code {exit_code} for {mode} (pid={win_pid}): "
+                f"{tk_out}\nstderr={stderr_tail}"
+            )
         return {
             "mode": mode,
             "win_pid": win_pid,
             "boundary": boundary_line,
             "kill_delay_ms": kill_delay_ms,
             "taskkill_rc": tk.returncode,
-            "taskkill_out": (tk.stdout + tk.stderr).strip(),
+            "taskkill_out": tk_out,
             "proc_exit_code": exit_code,
             "stderr_tail": stderr_tail.strip(),
         }
@@ -627,18 +655,18 @@ def spawn_and_terminate_windows(godot_win: str, game_win: str, script_win: str,
 
 
 def restart_twice_and_compare(godot: str, game_arg: str, script_arg: str, env: dict,
-                              verify_tapes: bool, context: str, is_windows: bool = True) -> dict:
+                              verify_tapes: bool, context: str) -> dict:
     """Cold-start twice in independent OS processes and assert identical profile integrity."""
     r1_rc, r1_log, r1_data = run_driver(
         godot, game_arg, script_arg, env, "inspect",
-        extra_args=("--verify-tapes", "1" if verify_tapes else "0"), is_windows=is_windows,
+        extra_args=("--verify-tapes", "1" if verify_tapes else "0"),
     )
     assert r1_rc == 0, f"Restart 1 failed for {context}:\n{r1_log}"
     assert_no_engine_errors(r1_log, f"{context} restart-1")
 
     r2_rc, r2_log, r2_data = run_driver(
         godot, game_arg, script_arg, env, "inspect",
-        extra_args=("--verify-tapes", "1" if verify_tapes else "0"), is_windows=is_windows,
+        extra_args=("--verify-tapes", "1" if verify_tapes else "0"),
     )
     assert r2_rc == 0, f"Restart 2 failed for {context}:\n{r2_log}"
     assert_no_engine_errors(r2_log, f"{context} restart-2")
@@ -672,7 +700,7 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
     fixture_json = win_scratch / "win_fixture.json"
     rc, log, data = run_driver(
         godot_win, game_win, script_win, win_env(to_win_path(fixture_home)),
-        "build_win_fixture", extra_args=("--out", to_win_path(fixture_json)), is_windows=True,
+        "build_win_fixture", extra_args=("--out", to_win_path(fixture_json)),
     )
     assert rc == 0 and "FIXTURE_BUILT" in data, f"Fixture build failed:\n{log}"
     assert_no_engine_errors(log, "build_win_fixture")
@@ -684,7 +712,7 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
     force_clean_win_dir(b1_home, win_user)
     b1_home.mkdir(parents=True)
     b1_env = win_env(to_win_path(b1_home))
-    rc, log, seeded = run_driver(godot_win, game_win, script_win, b1_env, "seed_base", is_windows=True)
+    rc, log, seeded = run_driver(godot_win, game_win, script_win, b1_env, "seed_base")
     assert rc == 0, log
     base_info = seeded["SEEDED"]
     kill1 = spawn_and_terminate_windows(godot_win, game_win, script_win, to_win_path(b1_home), "kill_mid_stage")
@@ -693,14 +721,14 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
     assert after1["last_generation"] == base_info["last_generation"]
     assert len(after1["stages"]) == 1, f"Expected orphan stage dir on disk after kill: {after1['stages']}"
     # Verify fresh orphan is preserved on immediate commit, then stale (>60s) orphan IS cleaned on next commit!
-    rc, log, rep_fresh = run_driver(godot_win, game_win, script_win, b1_env, "repair_commit", ("--marker", "10"), is_windows=True)
+    rc, log, rep_fresh = run_driver(godot_win, game_win, script_win, b1_env, "repair_commit", ("--marker", "10"))
     assert rc == 0 and rep_fresh["REPAIR"]["ok"], log
     assert len(rep_fresh["REPAIR"]["inspect"]["stages"]) == 1, "Fresh cross-process stage dir should not be deleted prematurely"
     orphan_dir = b1_home / "ultimate-encounter-test" / "ultimate-v3" / after1["stages"][0]
     old_ts = time.time() - 180
     os.utime(orphan_dir / "profile", (old_ts, old_ts))
     os.utime(orphan_dir, (old_ts, old_ts))
-    rc, log, rep_stale = run_driver(godot_win, game_win, script_win, b1_env, "repair_commit", ("--marker", "11"), is_windows=True)
+    rc, log, rep_stale = run_driver(godot_win, game_win, script_win, b1_env, "repair_commit", ("--marker", "11"))
     assert rc == 0 and rep_stale["REPAIR"]["ok"], log
     assert rep_stale["REPAIR"]["inspect"]["stages"] == [], f"Stale orphan stage dir not cleaned: {rep_stale}"
     results["boundary_1_mid_stage"] = {"kill": kill1, "recovered": after1, "stale_cleaned": True}
@@ -713,7 +741,7 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
         force_clean_win_dir(b2_home, win_user)
         b2_home.mkdir(parents=True)
         b2_env = win_env(to_win_path(b2_home))
-        rc, log, _ = run_driver(godot_win, game_win, script_win, b2_env, "seed_base", is_windows=True)
+        rc, log, _ = run_driver(godot_win, game_win, script_win, b2_env, "seed_base")
         assert rc == 0, log
         kill2 = spawn_and_terminate_windows(
             godot_win, game_win, script_win, to_win_path(b2_home), "kill_settings_loop", kill_delay_ms=delay_ms
@@ -730,7 +758,7 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
     force_clean_win_dir(b3_home, win_user)
     b3_home.mkdir(parents=True)
     b3_env = win_env(to_win_path(b3_home))
-    rc, log, _ = run_driver(godot_win, game_win, script_win, b3_env, "seed_base", is_windows=True)
+    rc, log, _ = run_driver(godot_win, game_win, script_win, b3_env, "seed_base")
     assert rc == 0, log
     kill3 = spawn_and_terminate_windows(
         godot_win, game_win, script_win, to_win_path(b3_home), "kill_receipt_loop", kill_delay_ms=25
@@ -745,7 +773,7 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
     force_clean_win_dir(b4_home, win_user)
     b4_home.mkdir(parents=True)
     b4_env = win_env(to_win_path(b4_home))
-    rc, log, _ = run_driver(godot_win, game_win, script_win, b4_env, "seed_base", is_windows=True)
+    rc, log, _ = run_driver(godot_win, game_win, script_win, b4_env, "seed_base")
     assert rc == 0, log
     kill4 = spawn_and_terminate_windows(
         godot_win, game_win, script_win, to_win_path(b4_home), "kill_promotion_loop",
@@ -764,7 +792,7 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
     force_clean_win_dir(b5_home, win_user)
     b5_home.mkdir(parents=True)
     b5_env = win_env(to_win_path(b5_home))
-    rc, log, _ = run_driver(godot_win, game_win, script_win, b5_env, "seed_base", is_windows=True)
+    rc, log, _ = run_driver(godot_win, game_win, script_win, b5_env, "seed_base")
     assert rc == 0, log
     b5_rounds = []
     prev_gen = 0
@@ -786,7 +814,7 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
     force_clean_win_dir(b6_home, win_user)
     b6_home.mkdir(parents=True)
     b6_env = win_env(to_win_path(b6_home))
-    rc, log, _ = run_driver(godot_win, game_win, script_win, b6_env, "seed_base", is_windows=True)
+    rc, log, _ = run_driver(godot_win, game_win, script_win, b6_env, "seed_base")
     assert rc == 0, log
     kill6_win = spawn_and_terminate_windows(
         godot_win, game_win, script_win, to_win_path(b6_home), "kill_bg_verify_win", kill_delay_ms=10
@@ -796,7 +824,7 @@ def run_windows_crash_suite(godot_win: str, win_game: Path, win_scratch: Path, w
     assert after6_win["receipt_count"] == 2, f"Expected extracted receipt persisted before bg verify: {after6_win}"
     assert not after6_win["has_loom"] and after6_win["best_tape_count"] == 0, f"Unverified best/unlock leaked on kill: {after6_win}"
     # Retry cleanly -> completes verification -> promotes best tape & Arc Loom -> restart twice!
-    rc, log, clean_win = run_driver(godot_win, game_win, script_win, b6_env, "complete_win_clean", is_windows=True)
+    rc, log, clean_win = run_driver(godot_win, game_win, script_win, b6_env, "complete_win_clean")
     assert rc == 0 and "CLEAN_WIN" in clean_win, f"Clean retry after interrupted verify failed:\n{log}"
     assert_no_engine_errors(log, "b6_clean_retry")
     after6_clean = restart_twice_and_compare(godot_win, game_win, script_win, b6_env, True, "b6_after_clean_retry")
@@ -852,7 +880,7 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
         (user_dir / legacy).mkdir(parents=True)
         (user_dir / legacy / "save.json").write_text(f'{{"legacy":"{legacy}"}}', encoding="utf-8")
     c_env = make_env(c_home)
-    rc, log, seeded = run_driver(godot, game_arg, script_arg, c_env, "seed_two_gens", is_windows=is_win)
+    rc, log, seeded = run_driver(godot, game_arg, script_arg, c_env, "seed_two_gens")
     assert rc == 0, log
     root_dir = user_dir / "ultimate-v3"
     gen1_file = root_dir / "generation-1" / "profile"
@@ -862,23 +890,23 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
 
     # 1a. Corrupt backup (gen 1), valid primary (gen 2) -> loads primary cleanly!
     gen1_file.write_text("corrupt-backup", encoding="utf-8")
-    info_bad_backup = restart_twice_and_compare(godot, game_arg, script_arg, c_env, False, f"{platform_label}_bad_backup", is_win)
+    info_bad_backup = restart_twice_and_compare(godot, game_arg, script_arg, c_env, False, f"{platform_label}_bad_backup")
     assert info_bad_backup["status"] == "loaded" and info_bad_backup["settings"]["step"] == 2
     gen1_file.write_bytes(gen1_bytes)
 
     # 1b. Corrupt primary (gen 2), valid backup (gen 1) -> recovers gen 1 -> repair commit -> restart twice!
     gen2_file.write_text("corrupt-primary", encoding="utf-8")
-    info_rec = restart_twice_and_compare(godot, game_arg, script_arg, c_env, False, f"{platform_label}_corrupt_primary", is_win)
+    info_rec = restart_twice_and_compare(godot, game_arg, script_arg, c_env, False, f"{platform_label}_corrupt_primary")
     assert info_rec["status"] == "recovered" and info_rec["settings"]["step"] == 1
-    rc, log, rep = run_driver(godot, game_arg, script_arg, c_env, "repair_commit", ("--marker", "77"), is_windows=is_win)
+    rc, log, rep = run_driver(godot, game_arg, script_arg, c_env, "repair_commit", ("--marker", "77"))
     assert rc == 0 and rep["REPAIR"]["ok"] and rep["REPAIR"]["load_status"] == "recovered", log
-    info_repaired = restart_twice_and_compare(godot, game_arg, script_arg, c_env, False, f"{platform_label}_repaired", is_win)
+    info_repaired = restart_twice_and_compare(godot, game_arg, script_arg, c_env, False, f"{platform_label}_repaired")
     assert info_repaired["status"] == "loaded" and info_repaired["generations"] == [1, 3]
 
     # 1c. Both primary & backup corrupt -> fail closed (status=invalid, empty, current=false)!
     (root_dir / "generation-1" / "profile").write_text("corrupt-1", encoding="utf-8")
     (root_dir / "generation-3" / "profile").write_text("corrupt-3", encoding="utf-8")
-    rc, log, both_bad = run_driver(godot, game_arg, script_arg, c_env, "inspect", is_windows=is_win)
+    rc, log, both_bad = run_driver(godot, game_arg, script_arg, c_env, "inspect")
     assert rc == 0, log
     assert_no_engine_errors(log, f"{platform_label}_both_corrupt")
     assert both_bad["INSPECT"]["status"] == "invalid" and both_bad["INSPECT"]["empty"] and not both_bad["INSPECT"]["current"]
@@ -893,7 +921,7 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
     clean_dir(u_home)
     u_home.mkdir(parents=True)
     (u_home / "ultimate-encounter-test").write_text("not a directory", encoding="utf-8")
-    rc, log, u_data = run_driver(godot, game_arg, script_arg, make_env(u_home), "inspect", is_windows=is_win)
+    rc, log, u_data = run_driver(godot, game_arg, script_arg, make_env(u_home), "inspect")
     assert rc == 0 and "SCRIPT ERROR:" not in log, f"Unavailable user:// crashed on {platform_label}:\n{log}"
     assert u_data["INSPECT"]["status"] == "invalid" and u_data["INSPECT"]["empty"]
     out["unavailable_user_dir"] = u_data["INSPECT"]["status"]
@@ -903,7 +931,7 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
     clean_dir(p_home)
     p_home.mkdir(parents=True)
     p_env = make_env(p_home)
-    rc, log, _ = run_driver(godot, game_arg, script_arg, p_env, "seed_base", is_windows=is_win)
+    rc, log, _ = run_driver(godot, game_arg, script_arg, p_env, "seed_base")
     assert rc == 0, log
     p_root = p_home / "ultimate-encounter-test" / "ultimate-v3"
     # 3a. Unreadable ROOT -> must fail closed (invalid), NEVER claim fresh!
@@ -913,12 +941,12 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
                            stdin=subprocess.DEVNULL, check=True, capture_output=True)
         else:
             os.chmod(p_root, 0o000)
-        rc, log, unr = run_driver(godot, game_arg, script_arg, p_env, "inspect", is_windows=is_win)
+        rc, log, unr = run_driver(godot, game_arg, script_arg, p_env, "inspect")
         assert rc == 0 and "SCRIPT ERROR:" not in log, log
         assert unr["INSPECT"]["status"] == "invalid" and unr["INSPECT"]["empty"], f"Unreadable ROOT did not fail closed: {unr}"
     finally:
         if is_win:
-            subprocess.run(["icacls.exe", to_win_path(p_root), "/remove:d", win_user],
+            subprocess.run(["icacls.exe", to_win_path(p_root), "/remove:d", win_user, "/L"],
                            stdin=subprocess.DEVNULL, capture_output=True)
         else:
             os.chmod(p_root, 0o700)
@@ -932,14 +960,14 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
             )
         else:
             os.chmod(p_root, 0o555)
-        rc, log, ro = run_driver(godot, game_arg, script_arg, p_env, "readonly_check", is_windows=is_win)
+        rc, log, ro = run_driver(godot, game_arg, script_arg, p_env, "readonly_check")
         assert rc == 0 and "SCRIPT ERROR:" not in log, log
         rinfo = ro["READONLY"]
         assert rinfo["load_status"] == "loaded" and not rinfo["committed"] and rinfo["commit_status"] == "io_error"
         assert rinfo["before_digest"] == rinfo["after_digest"] and rinfo["before_digest"]
     finally:
         if is_win:
-            subprocess.run(["icacls.exe", to_win_path(p_root), "/reset", "/T", "/Q"],
+            subprocess.run(["icacls.exe", to_win_path(p_root), "/reset", "/T", "/L", "/Q"],
                            stdin=subprocess.DEVNULL, capture_output=True)
         else:
             os.chmod(p_root, 0o700)
@@ -998,10 +1026,14 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
     (real_home / "ultimate-encounter-test").mkdir(parents=True, exist_ok=True)
     clean_dir(j_root)
     if is_win:
-        run_ps(f'New-Item -ItemType Junction -Path "{to_win_path(j_root)}" -Target "{to_win_path(j_target)}"', check=True)
+        run_ps(
+            'New-Item -ItemType Junction -Path $env:USS_PATH -Target $env:USS_TARGET | Out-Null',
+            env_vars={"USS_PATH": to_win_path(j_root), "USS_TARGET": to_win_path(j_target)},
+            check=True,
+        )
     else:
         os.symlink(j_target, j_root)
-    rc, log, link_info = run_driver(godot, game_arg, script_arg, ind_env, "inspect", cwd=str(ind_base), is_windows=is_win)
+    rc, log, link_info = run_driver(godot, game_arg, script_arg, ind_env, "inspect", cwd=str(ind_base))
     assert rc == 0 and "SCRIPT ERROR:" not in log, log
     assert link_info["INSPECT"]["status"] == "invalid" and link_info["INSPECT"]["empty"], f"ROOT link not rejected on {platform_label}: {link_info}"
     assert not any(j_target.iterdir()), "ROOT link target directory was written to!"
@@ -1011,10 +1043,14 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
     j_root.mkdir(parents=True)
     j_gen1 = j_root / "generation-1"
     if is_win:
-        run_ps(f'New-Item -ItemType Junction -Path "{to_win_path(j_gen1)}" -Target "{to_win_path(j_target)}"', check=True)
+        run_ps(
+            'New-Item -ItemType Junction -Path $env:USS_PATH -Target $env:USS_TARGET | Out-Null',
+            env_vars={"USS_PATH": to_win_path(j_gen1), "USS_TARGET": to_win_path(j_target)},
+            check=True,
+        )
     else:
         os.symlink(j_target, j_gen1)
-    rc, log, glink_info = run_driver(godot, game_arg, script_arg, ind_env, "inspect", cwd=str(ind_base), is_windows=is_win)
+    rc, log, glink_info = run_driver(godot, game_arg, script_arg, ind_env, "inspect", cwd=str(ind_base))
     assert rc == 0 and "SCRIPT ERROR:" not in log, log
     assert glink_info["INSPECT"]["status"] == "invalid" and glink_info["INSPECT"]["empty"], f"gen-1 link not rejected on {platform_label}: {glink_info}"
     clean_dir(ind_base)
@@ -1024,40 +1060,92 @@ def run_os_matrix(platform_label: str, godot: str, game_dir: Path, scratch: Path
 
 
 def run_civicpulse_exe_check(civic_exe: Path, win_scratch: Path, win_user: str) -> dict:
-    """Exercise the real shipped Windows CivicPulse.exe binary + taskkill /F + 2x restart."""
+    """Exercise the real shipped Windows CivicPulse.exe binary + exact-PID taskkill /F + 2x restart."""
     home = win_scratch / "w_civic_exe_home"
     force_clean_win_dir(home, win_user)
     home.mkdir(parents=True)
     env = win_env(to_win_path(home))
-    # Boot 1: launch and force-terminate after READY line.
+    # Boot 1: spawn CivicPulse.exe via .NET ProcessStartInfo so we capture its exact
+    # Windows PID and live flushed stdout without ever using process-wide /IM kills.
+    ps_script = (
+        "$psi = New-Object System.Diagnostics.ProcessStartInfo; "
+        "$psi.FileName = $env:USS_EXE; "
+        "$psi.Arguments = '--headless -- --home'; "
+        "$psi.UseShellExecute = $false; "
+        "$psi.RedirectStandardOutput = $true; "
+        "$psi.RedirectStandardError = $true; "
+        "$psi.CreateNoWindow = $true; "
+        "$p = [System.Diagnostics.Process]::Start($psi); "
+        "[Console]::Out.WriteLine('CIVIC_PID ' + $p.Id); "
+        "[Console]::Out.Flush(); "
+        "while ($null -ne ($line = $p.StandardOutput.ReadLine())) { "
+        "  [Console]::Out.WriteLine($line); "
+        "  [Console]::Out.Flush(); "
+        "} "
+        "$p.WaitForExit(); "
+        "exit $p.ExitCode"
+    )
+    spawn_env = dict(env)
+    spawn_env["USS_EXE"] = to_win_path(civic_exe)
+    spawn_env["WSLENV"] = spawn_env["WSLENV"] + ":USS_EXE"
+    encoded = base64.b64encode(ps_script.encode("utf-16-le")).decode("ascii")
     proc = subprocess.Popen(
-        [str(civic_exe), "--headless", "--", "--home"],
-        env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        ["powershell.exe", "-NoProfile", "-EncodedCommand", encoded],
+        env=spawn_env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         text=True, bufsize=1,
     )
+    win_pid = None
     ready_seen = False
-    start = time.monotonic()
-    assert proc.stdout is not None
-    while time.monotonic() - start < 45:
-        line = proc.stdout.readline()
-        if not line:
-            break
-        if "READY Civic Pulse " in line:
-            ready_seen = True
-            break
-    # Force-kill the real Windows CivicPulse.exe process via taskkill /F /IM or proc.kill().
-    tk = subprocess.run(["taskkill.exe", "/F", "/IM", civic_exe.name],
-                        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15)
+    tk_rc = -1
+    tk_out = ""
+    rc_killed = 0
     try:
-        rc_killed = proc.wait(timeout=15)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        rc_killed = proc.wait(timeout=10)
-    assert ready_seen, "CivicPulse.exe did not emit READY Civic Pulse before kill"
+        assert proc.stdout is not None
+        deadline = time.monotonic() + 45.0
+        while time.monotonic() < deadline:
+            line = proc.stdout.readline()
+            if not line:
+                break
+            line = line.rstrip("\r\n")
+            if line.startswith("CIVIC_PID "):
+                win_pid = int(line.split()[1])
+            elif "READY Civic Pulse " in line:
+                ready_seen = True
+                break
+        if not win_pid or not ready_seen:
+            stderr_rest = proc.stderr.read() if proc.stderr else ""
+            raise AssertionError(
+                f"CivicPulse.exe did not emit CIVIC_PID and READY before kill (pid={win_pid}, ready={ready_seen}): {stderr_rest}"
+            )
+        early_rc = proc.poll()
+        if early_rc is not None:
+            raise AssertionError(f"CivicPulse.exe (pid={win_pid}) exited before forced termination (rc={early_rc})")
+        # Force-kill ONLY the exact spawned child PID via taskkill /F /PID!
+        tk = subprocess.run(
+            ["taskkill.exe", "/F", "/PID", str(win_pid)],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15,
+        )
+        tk_rc = tk.returncode
+        tk_out = (tk.stdout + tk.stderr).strip()
+        try:
+            rc_killed = proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=10)
+            raise AssertionError(f"CivicPulse.exe (pid={win_pid}) did not exit after taskkill /F: {tk_out}")
+        assert tk_rc == 0, f"taskkill /F /PID {win_pid} failed for CivicPulse.exe (rc={tk_rc}): {tk_out}"
+        assert rc_killed != 0, f"CivicPulse.exe (pid={win_pid}) exited cleanly (0) instead of forced termination"
+    finally:
+        if win_pid and tk_rc != 0:
+            subprocess.run(["taskkill.exe", "/F", "/PID", str(win_pid)],
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=10)
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=10)
 
     # Restart TWICE cleanly with --quit-after 20 and confirm identical READY digest.
     restarts = []
-    for n in (1, 2):
+    for _n in (1, 2):
         r = subprocess.run(
             [str(civic_exe), "--headless", "--quit-after", "20", "--", "--home"],
             env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=45,
@@ -1066,8 +1154,11 @@ def run_civicpulse_exe_check(civic_exe: Path, win_scratch: Path, win_user: str) 
         ready_line = [l.strip() for l in r.stdout.splitlines() if "READY Civic Pulse " in l][0]
         restarts.append(ready_line)
     assert restarts[0] == restarts[1], f"CivicPulse.exe restart mismatch: {restarts}"
-    print("PASS CivicPulse.exe standalone TerminateProcess + 2x clean restart")
-    return {"ready_before_kill": ready_seen, "taskkill_rc": tk.returncode, "proc_rc": rc_killed, "restarts": restarts}
+    print(f"PASS CivicPulse.exe standalone exact-PID ({win_pid}) TerminateProcess + 2x clean restart")
+    return {
+        "win_pid": win_pid, "ready_before_kill": ready_seen,
+        "taskkill_rc": tk_rc, "taskkill_out": tk_out, "proc_rc": rc_killed, "restarts": restarts,
+    }
 
 
 def sha256_file(path: Path) -> str:

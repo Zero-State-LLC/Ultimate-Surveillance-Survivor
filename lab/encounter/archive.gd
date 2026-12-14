@@ -144,7 +144,8 @@ func _publish(stage: String, data: Dictionary) -> bool:
 			if serial != _verified:
 				var old := _path(serial)
 				if not root_dir.is_link(old):
-					DirAccess.remove_absolute(old + FILE)
+					if not root_dir.is_link(old + FILE):
+						DirAccess.remove_absolute(old + FILE)
 					DirAccess.remove_absolute(old)
 		_cleanup_orphan_stages(root_dir)
 	_verified = next
@@ -163,13 +164,14 @@ func _cleanup_orphan_stages(root_dir: DirAccess) -> void:
 		var orphan := root_path + "/" + name
 		if root_dir.is_link(orphan):
 			continue
+		var profile_link := root_dir.is_link(orphan + FILE)
 		if not name.begins_with(self_prefix):
 			var touched := FileAccess.get_modified_time(orphan)
-			if FileAccess.file_exists(orphan + FILE):
+			if not profile_link and FileAccess.file_exists(orphan + FILE):
 				touched = maxi(touched, FileAccess.get_modified_time(orphan + FILE))
 			if touched <= 0 or now <= touched or now - touched < STAGE_STALE_SECONDS:
 				continue
-		if not root_dir.is_link(orphan + FILE):
+		if not profile_link:
 			DirAccess.remove_absolute(orphan + FILE)
 		DirAccess.remove_absolute(orphan)
 
