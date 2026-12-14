@@ -272,18 +272,21 @@ static func _segment_hits_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
 
 ## Read-only leader segment from an on-screen actor base to the nearest plate edge.
 static func tag_leader(foot: Vector2, plate: Rect2, enlarged_mode := false) -> PackedVector2Array:
-	if not plate.is_finite() or not SCREEN.has_point(foot) or not plate.intersects(SCREEN):
+	if not foot.is_finite() or not plate.is_finite() or not plate.has_area() \
+			or not SCREEN.has_point(foot) or not plate.intersects(SCREEN):
 		return PackedVector2Array()
 	var edge := foot.clamp(plate.position,plate.end)
 	if not enlarged_mode:
 		var pos := plate.position+Vector2(81,42)
 		if absf(pos.x-foot.x) <= 90 and absf(pos.y-foot.y) <= 145:
 			return PackedVector2Array()
-		var start := foot+(edge-foot).normalized()*minf(52,foot.distance_to(edge))
-		return PackedVector2Array([start,edge])
-	if foot.distance_to(edge) <= 2.0:
+	var dist := foot.distance_to(edge)
+	var clearance := 32.0 if enlarged_mode else 52.0
+	if dist <= clearance + 1.0:
 		return PackedVector2Array()
-	var start := foot+(edge-foot).normalized()*minf(32,foot.distance_to(edge))
+	var start := foot+(edge-foot).normalized()*clearance
+	if start.is_equal_approx(edge):
+		return PackedVector2Array()
 	return PackedVector2Array([start,edge])
 
 static func _leader_crossings(foot: Vector2, plate: Rect2, no_cross: Array[Rect2],
@@ -428,7 +431,7 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 			continue
 		var at := cam.unproject_position(_point(node))
 		if STANDARD_FIELD.has_point(at):
-			var is_locked: bool = node.id == frame.nodes.targetId
+			var is_locked: bool = node.id == frame.nodes.get("targetId","")
 			var nc := standard_node_center(at,is_locked)
 			var nrect := Rect2(nc-Vector2(103,24),Vector2(206,49)).grow(5)
 			if is_locked:
@@ -477,6 +480,7 @@ static func standard_tags(cam: Camera3D, frame: Dictionary) -> Dictionary:
 			tag.position.x = box.position.x
 			tag.position.y = box.position.y+64
 			zones.append(box.grow(6))
+		# Fixed-lane Drone/Vendor tags skip locked-node shifts so lock snaps do not jump their lane.
 		var enemy_occupied := occupied if fixed_lane or locked_nodes.is_empty() else occupied + locked_nodes
 		tag = _clear_plate(tag,enemy_occupied,STANDARD_FIELD,64,foot,no_cross,prior_leaders,false)
 		occupied.append(tag.grow(5).grow_side(SIDE_TOP,64))

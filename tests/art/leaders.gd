@@ -100,8 +100,12 @@ func inspect_frame(frame: Dictionary, label: String):
 			var seg: PackedVector2Array = overlay.tag_leader(foot,plate,enlarged)
 			if seg.is_empty():
 				continue
-			if seg.size()!=2 or not SCREEN.has_point(seg[0]) or not SCREEN.has_point(seg[1]):
+			if seg.size()!=2 or not seg[0].is_finite() or not seg[1].is_finite() \
+					or not SCREEN.has_point(seg[0]) or not SCREEN.has_point(seg[1]):
 				problem(mode+" offscreen leader",frame.tick,id,label+" seg="+str(seg))
+				continue
+			if seg[0].is_equal_approx(seg[1]) or seg[0].distance_to(seg[1]) <= 1.0:
+				problem(mode+" zero-length leader",frame.tick,id,label+" seg="+str(seg))
 				continue
 			for poly in openings:
 				if not Geometry2D.is_point_in_polygon(foot,poly) and seg_hits_poly(seg[0],seg[1],poly):
@@ -115,11 +119,42 @@ func inspect_frame(frame: Dictionary, label: String):
 	if before != frame:
 		problem("mutated snapshot",frame.tick,"",label)
 
+func check_tag_leader_boundaries():
+	var valid_plate := Rect2(200,200,162,43)
+	var large_plate := Rect2(200,200,376,62)
+	for bad_foot in [Vector2(NAN,100),Vector2(100,NAN),Vector2(INF,100),Vector2(-INF,100),Vector2(-5,100),Vector2(1925,100)]:
+		for big in [false,true]:
+			var seg: PackedVector2Array = overlay.tag_leader(bad_foot,large_plate if big else valid_plate,big)
+			if not seg.is_empty():
+				problem("degenerate foot emitted leader",0,"",str(bad_foot)+" big="+str(big)+" seg="+str(seg))
+	for bad_plate in [Rect2(200,200,0,0),Rect2(200,200,162,0),Rect2(200,200,-100,-40),Rect2(NAN,200,162,43)]:
+		for big in [false,true]:
+			var seg: PackedVector2Array = overlay.tag_leader(Vector2(600,600),bad_plate,big)
+			if not seg.is_empty():
+				problem("degenerate plate emitted leader",0,"",str(bad_plate)+" big="+str(big)+" seg="+str(seg))
+	# Foot within actor base clearance of plate edge must not emit zero-length [edge, edge].
+	var near_std: PackedVector2Array = overlay.tag_leader(Vector2(250,285),Rect2(100,200,162,43),false)
+	if not near_std.is_empty():
+		problem("standard within clearance emitted leader",0,"",str(near_std))
+	var near_std_far_x: PackedVector2Array = overlay.tag_leader(Vector2(300,250),Rect2(100,200,162,43),false)
+	if not near_std_far_x.is_empty():
+		problem("standard far-center within clearance emitted leader",0,"",str(near_std_far_x))
+	var near_large: PackedVector2Array = overlay.tag_leader(Vector2(300,280),large_plate,true)
+	if not near_large.is_empty():
+		problem("large within clearance emitted leader",0,"",str(near_large))
+	# Valid distant foot emits finite non-zero segment ending on plate edge.
+	for pair in [[Vector2(600,600),valid_plate,false],[Vector2(600,600),large_plate,true]]:
+		var seg: PackedVector2Array = overlay.tag_leader(pair[0],pair[1],pair[2])
+		if seg.size()!=2 or not seg[0].is_finite() or not seg[1].is_finite() \
+				or seg[0].is_equal_approx(seg[1]) or seg[0].distance_to(seg[1]) <= 1.0:
+			problem("valid distant leader malformed",0,"",str(pair)+" seg="+str(seg))
+
 func run():
 	overlay = preload("res://overlay.gd").new()
 	root.add_child(camera)
 	root.add_child(overlay)
 	camera.fov = 43
+	check_tag_leader_boundaries()
 
 	# 1. Workshop 1208/1220 (Drone + Vendor enlarged leader crossover)
 	var route := preload("res://route.gd").new()

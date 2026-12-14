@@ -378,8 +378,10 @@ func _card09_accessibility(game):
 		game.signals.contrast = v.contrast
 		check(game.reset(), "card09 reset " + v.name)
 		for tick in range(1, 21):
-			game._advance({"moveX": 0, "moveZ": 0, "dodge": false, "interact": false,
-				"targetCycle": tick == 1, "choiceId": null})
+			var before: Dictionary = game.course.state
+			check(game.course.move({"moveX": 0, "moveZ": 0, "dodge": false, "interact": false,
+				"targetCycle": tick == 1, "choiceId": null}), "card09 move " + v.name)
+			game._review_feedback(before)
 			if v.name in ["high", "reduced"] and tick in [4, 8, 12, 16, 20]:
 				await _save_jpg(game, "card09-%s-motion-%02d.jpg" % [v.name, tick])
 				motion += 1
@@ -433,7 +435,9 @@ func _card10_quick_and_standard(game):
 		var offered := false
 		for tick in range(1, 360):
 			input.moveX = 127 if tick <= 106 else 0
-			game._advance(input)
+			var before: Dictionary = game.course.state
+			check(game.course.move(input), "card10 move " + mode)
+			game._review_feedback(before)
 			input.targetCycle = false
 			if tick == 45:
 				await _save_png(game, "card10-%s-play.png" % mode)
@@ -442,6 +446,7 @@ func _card10_quick_and_standard(game):
 				await _save_jpg(game, "card10-%s-motion-%02d.jpg" % [mode, tick])
 				motion += 1
 			if game._offered():
+				game.signals.hide()
 				offered = true
 				await _save_png(game, "card10-%s-choice.png" % mode)
 				stills += 1
