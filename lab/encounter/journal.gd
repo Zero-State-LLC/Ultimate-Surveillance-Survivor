@@ -232,3 +232,11 @@ func save_preference(key: String, settings: Dictionary) -> bool:
 	if active:
 		_data = next
 	return true
+
+
+func backup_profile() -> Dictionary:
+	var active := not _data.is_empty()
+	var profile := _data if active else _store.load()
+	if not profile:
+		return {"ok": false, "status": "invalid"}
+	return _store.export_backup(profile)

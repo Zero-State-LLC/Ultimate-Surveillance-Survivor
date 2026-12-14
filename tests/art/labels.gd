@@ -91,6 +91,71 @@ func _test():
 		check(not hit_rows[0].bounds.intersects(Rect2(900,450,120,150)),"impact covers courier")
 		for plate_rect in overlay.large_tags(camera,crowd).values():
 			check(not hit_rows[0].bounds.intersects(plate_rect),"impact covers plate")
+	# Todo 14: red-before-green regressions — defeated-actor floating damage numeral must clear
+	# both (a) a visible CAM/RELAY plate and (b) an off-screen nearest_guide (RELAY 73).
+	var raw_hit_bounds := func(pt: Vector3, text: String) -> Rect2:
+		var a := camera.unproject_position(pt + Vector3.UP * 2.3)
+		var ext: Vector2 = overlay.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26)
+		var t := maxf(334.0, a.y - 42.0)
+		var base: float = t - 8.0 - overlay.bold.get_descent(26)
+		return Rect2(Vector2(a.x - ext.x / 2.0, base - overlay.bold.get_ascent(26)), ext)
+	var world_for_screen_head := func(screen_pt: Vector2) -> Vector3:
+		var ro := camera.project_ray_origin(screen_pt)
+		var rd := camera.project_ray_normal(screen_pt)
+		var hit := ro + rd * ((2.3 - ro.y) / rd.y)
+		return Vector3(hit.x, 0.0, hit.z)
+
+	# (a) Visible CAM 72 plate overlap -> raw numeral collides, hit_labels() clears it.
+	overlay.clear_feedback()
+	overlay.enlarged = false
+	overlay.reduced = true
+	var vis_cam := {"id":"72","kind":"camera","status":"active","surface":"street","x":0,"y":0,"z":512}
+	var vis_at := camera.unproject_position(Vector3(0,0,2))
+	var vis_nc: Vector2 = overlay.standard_node_center(vis_at,false)
+	var vis_plate := Rect2(vis_nc-Vector2(103,24),Vector2(206,49))
+	var pt_plate: Vector3 = world_for_screen_head.call(vis_plate.get_center() + Vector2(0, 62))
+	var raw_plate_box: Rect2 = raw_hit_bounds.call(pt_plate, "−9")
+	check(raw_plate_box.intersects(vis_plate),"test setup: raw numeral must intersect visible CAM plate")
+	var plate_frame := {
+		"tick":702,
+		"player":{"id":"1","x":0,"y":0,"z":0,"surface":"street"},
+		"nodes":{"nodes":[vis_cam],"targetId":""},
+		"pulse":{"enemies":[{"id":"91","kind":"victorianVendor","x":roundi(pt_plate.x*256),"y":0,"z":roundi(pt_plate.z*256),"hp":9}],"forecasts":[]},
+	}
+	overlay.consume([{"eventType":"damage","tick":702,"primaryId":"1","secondaryId":"91",
+		"payload":{"amount":9,"sync":false}}],plate_frame)
+	plate_frame.pulse.enemies = []
+	overlay.set_view(plate_frame,"",false,false,false)
+	var plate_hits := overlay.hit_labels(camera)
+	check(plate_hits.size()==1,"defeated plate hit missing")
+	if plate_hits:
+		check(not plate_hits[0].bounds.intersects(vis_plate),"defeated numeral overlaps visible CAM/RELAY plate")
+
+	# (b) Off-screen nearest active RELAY 73 guide overlap (no closer visible active node) -> raw collides, hit_labels() clears it.
+	overlay.clear_feedback()
+	var off_relay := {"id":"73","kind":"relay","status":"active","surface":"street","x":0,"y":0,"z":7680}
+	var guide_frame := {
+		"tick":702,
+		"player":{"id":"1","x":0,"y":0,"z":0,"surface":"street"},
+		"nodes":{"nodes":[off_relay],"targetId":""},
+		"pulse":{"enemies":[],"forecasts":[]},
+	}
+	var expected_guide: Dictionary = overlay.standard_guide(camera,guide_frame,Vector3(0,0,30),"RELAY 73")
+	check(expected_guide.has("bounds"),"test setup: expected RELAY 73 guide bounds")
+	if expected_guide.has("bounds"):
+		var g_rect: Rect2 = expected_guide.bounds
+		var pt_guide: Vector3 = world_for_screen_head.call(g_rect.get_center() + Vector2(0, 62))
+		var raw_guide_box: Rect2 = raw_hit_bounds.call(pt_guide, "−9")
+		check(raw_guide_box.intersects(g_rect),"test setup: raw numeral must intersect RELAY 73 guide")
+		var before_guide := guide_frame.duplicate(true)
+		before_guide.pulse.enemies = [{"id":"92","kind":"victorianVendor","x":roundi(pt_guide.x*256),"y":0,"z":roundi(pt_guide.z*256),"hp":9}]
+		overlay.consume([{"eventType":"damage","tick":702,"primaryId":"1","secondaryId":"92",
+			"payload":{"amount":9,"sync":false}}],before_guide)
+		overlay.set_view(guide_frame,"",false,false,false)
+		var guide_hits := overlay.hit_labels(camera)
+		check(guide_hits.size()==1,"defeated guide hit missing")
+		if guide_hits:
+			check(not guide_hits[0].bounds.intersects(g_rect),"defeated numeral overlaps RELAY 73 guide")
 	overlay.free()
 	if not failed:
 		print("PASS combat labels")

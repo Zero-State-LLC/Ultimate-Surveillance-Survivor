@@ -35,11 +35,14 @@ const COUNT := 10
 var _row := 0
 var _pad := false
 var _error := ""
+var _notice := ""
 
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(1920,1080)
+	accessibility_name = "Settings"
+	accessibility_live = AccessibilityServer.LIVE_POLITE
 	hide()
 
 
@@ -48,6 +51,7 @@ func open(saved: Dictionary, pad: bool) -> void:
 	_row = 0
 	_pad = pad
 	_error = ""
+	_notice = ""
 	show()
 	_refresh()
 
@@ -62,6 +66,8 @@ func event_action(event: InputEvent) -> String:
 		_pad = false
 		if event.button_index == MOUSE_BUTTON_LEFT and Rect2(1200,952,656,108).has_point(event.position):
 			return "save"
+		if event.button_index == MOUSE_BUTTON_LEFT and Rect2(1200,830,616,56).has_point(event.position):
+			return "backup"
 		if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			return ""
 		for row in COUNT:
@@ -70,6 +76,7 @@ func event_action(event: InputEvent) -> String:
 				var change := 0
 				if event.button_index != MOUSE_BUTTON_LEFT:
 					change = 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+				_notice = ""
 				result = _adjust(change)
 				_refresh()
 				return result
@@ -78,14 +85,23 @@ func event_action(event: InputEvent) -> String:
 		result = "save"
 	elif key == KEY_UP or button == JOY_BUTTON_DPAD_UP:
 		_row = posmod(_row-1,COUNT)
+		_notice = ""
 	elif key == KEY_DOWN or button == JOY_BUTTON_DPAD_DOWN:
 		_row = (_row+1)%COUNT
+		_notice = ""
 	elif key == KEY_LEFT or button == JOY_BUTTON_DPAD_LEFT:
+		_notice = ""
 		result = _adjust(-1)
 	elif key == KEY_RIGHT or button == JOY_BUTTON_DPAD_RIGHT:
+		_notice = ""
 		result = _adjust(1)
 	elif key in [KEY_ENTER,KEY_KP_ENTER] or button == JOY_BUTTON_A:
+		_notice = ""
 		result = _adjust(0)
+	elif key == KEY_B or button == JOY_BUTTON_X:
+		_pad = event is InputEventJoypadButton
+		_refresh()
+		return "backup"
 	else:
 		return ""
 	_pad = event is InputEventJoypadButton
@@ -131,6 +147,13 @@ var _used := 0
 
 func set_error(message: String) -> void:
 	_error = message
+	_notice = ""
+	_refresh()
+
+
+func set_notice(message: String) -> void:
+	_notice = message
+	_error = ""
 	_refresh()
 
 
@@ -177,25 +200,32 @@ func _line(x: int, y: int, width: int, text: String, tint: Color, px: int = 28,
 	line.add_theme_font_size_override("font_size",maxi(36,px) if values.enlarged else px)
 	line.add_theme_color_override("font_color",tint)
 	line.text = text
+	line.accessibility_name = text
 	line.position = Vector2(x,y)
 	line.size = Vector2(width,height)
 	line.show()
 
 
 # Lay out complete rows before first draw, including cold-start controller entry.
-func _paragraph(y: int, text: String, tint: Color, px: int):
+func _paragraph(y: int, text: String, tint: Color, px: int, max_lines := 0):
 	var font := get_theme_font("font","Label")
 	var actual := maxi(px,36) if values.enlarged else px
+	var lines: Array[String] = []
 	var row := ""
 	for word in text.split(" ",false):
 		var next := word if row.is_empty() else row+" "+word
 		if not row.is_empty() and font.get_string_size(next,HORIZONTAL_ALIGNMENT_LEFT,-1,actual).x>616:
-			_line(1200,y,616,row,tint,px,false,52)
-			y += 52
+			lines.append(row)
 			row = word
 		else:
 			row = next
-	_line(1200,y,616,row,tint,px,false,52)
+	if not row.is_empty():
+		lines.append(row)
+	if max_lines > 0 and lines.size() > max_lines:
+		_paragraph(y,"Could not save settings.",tint,px,0)
+		return
+	for idx in lines.size():
+		_line(1200,y+idx*52,616,lines[idx],tint,px,false,52)
 
 func _refresh() -> void:
 	_used = 0
@@ -210,13 +240,19 @@ func _refresh() -> void:
 	_line(1200,280,616,NAMES[_row],Palette.MINT,40)
 	_paragraph(392,HELP[_row],Color.WHITE,30)
 	if _error:
-		var message := _error if _error.length() <= 66 else "Could not save these settings."
-		_paragraph(690,message,Palette.ALERT,28)
+		var message := _error if _error.length() <= 66 else "Could not save settings."
+		_paragraph(690,message,Palette.ALERT,28,2)
+	elif _notice:
+		_line(1200,770,616,_notice,Palette.MINT,28,false,56)
 	else:
-		_line(1200,770,616,"Save to this device",DIM)
+		_line(1200,770,616,"Save to this device",DIM,28,false,56)
+	_line(1200,830,616,("X" if _pad else "B")+"   Back up profile",Palette.MINT,28,false,56)
 	_line(64,972,498,"D-pad   Browse" if _pad else "↑ ↓   Browse",Palette.BLUE)
 	_line(580,972,616,"← →  /  A   Change" if _pad else "← →  /  Enter   Change",Palette.MINT)
 	_line(1200,972,656,("B" if _pad else "Esc")+"   Save and back",Color.WHITE,28,true)
+	accessibility_description = "%s: %s. %s" % [NAMES[_row], _value(_row), _error if _error else (_notice if _notice else HELP[_row])]
 	for i in range(_used,get_child_count()):
-		get_child(i).hide()
+		var unused: Label = get_child(i)
+		unused.accessibility_name = ""
+		unused.hide()
 	queue_redraw()

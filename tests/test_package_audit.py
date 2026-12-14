@@ -585,9 +585,24 @@ class HardeningRegressionTests(unittest.TestCase):
                 rep_sc = audit.audit_zip(z_sc, build_lock=lock_sc, repo_root=repo)
                 self.assertFalse(rep_sc["commercial_release_cleared"], f"Expected commercial block for {kwargs}")
 
+            # Private engineering README blocks commercial release even when other fields are cleared.
+            z_priv_readme, lock_pr = make_synthetic_package(
+                root / "priv_readme",
+                assets_license="MIT",
+                scope="Authorized commercial distribution",
+                assets_scope="Authorized commercial distribution",
+                assets_decision="Approved by Zero State LLC",
+            )
+            rep_pr = audit.audit_zip(z_priv_readme, build_lock=lock_pr, repo_root=repo)
+            self.assertTrue(rep_pr["engineering_audit_passed"], rep_pr["failures"])
+            self.assertFalse(rep_pr["commercial_release_cleared"])
+            self.assertTrue(any("README.txt" in b for b in rep_pr["release_blockers"]))
+
             # When --repo is omitted, root LICENSE is unverified -> commercial_release_cleared stays False!
+            release_readme = desktop.RELEASE_README.replace("\n", "\r\n").encode("utf-8")
             z_clear, lock_clear = make_synthetic_package(
                 root / "cleared",
+                readme=release_readme,
                 assets_license="MIT",
                 scope="Authorized commercial distribution",
                 assets_scope="Authorized commercial distribution",
@@ -598,7 +613,7 @@ class HardeningRegressionTests(unittest.TestCase):
             self.assertFalse(rep_no_repo["commercial_release_cleared"])
             self.assertIsNone(rep_no_repo["rights"]["repo_root_license_present"])
 
-            # With verified repo containing root LICENSE and cleared rights, commercial clearance passes!
+            # With verified repo containing root LICENSE, release README, and cleared rights, commercial clearance passes!
             rep_cleared = audit.audit_zip(z_clear, build_lock=lock_clear, repo_root=repo)
             self.assertTrue(rep_cleared["engineering_audit_passed"], rep_cleared["failures"])
             self.assertTrue(rep_cleared["commercial_release_cleared"], rep_cleared["release_blockers"])

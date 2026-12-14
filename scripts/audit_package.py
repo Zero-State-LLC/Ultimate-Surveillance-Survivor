@@ -37,6 +37,15 @@ README_REQUIRED_MARKERS = (
     "provenance.json",
     "Godot-notices.json",
 )
+RELEASE_README_REQUIRED_MARKERS = (
+    "Windows x64 Offline Release",
+    "%APPDATA%\\ultimate-encounter-test\\ultimate-v3",
+    "provenance.json",
+    "Godot-notices.json",
+)
+SIGNING_RECEIPT_SCHEMA = "uss-signing-receipt-v1"
+HTTPS_URL_RE = re.compile(r"^https://[A-Za-z0-9._-]+(?::[0-9]+)?(?:/[A-Za-z0-9._~:/?#\[\]@()*+,=-]*)?$")
+REDACTED_THUMBPRINT_RE = re.compile(r"^sha(?:1|256):\.\.\.[0-9A-F]{8}$")
 
 SCAN_PATTERNS = {
     "personal_path": re.compile(
@@ -620,6 +629,74 @@ def _check_restrictive_text(field_name: str, value: object, failures: list[str],
         release_blockers.append(f"Package provenance {field_name} restricts distribution: {value}")
 
 
+def _validate_signing_receipt(
+    signing_receipt: object,
+    lock_exe_sha: str | None,
+    actual_exe_sha: str,
+    failures: list[str],
+) -> bool:
+    if not isinstance(signing_receipt, dict):
+        failures.append("Signing receipt must be a JSON object")
+        return False
+    if not lock_exe_sha:
+        failures.append("Cannot validate signing receipt without valid build-lock windows_release_x86_64.exe SHA-256")
+        return False
+    scan_issues = _scan_text("signing_receipt", json.dumps(signing_receipt, sort_keys=True))
+    if scan_issues:
+        failures.extend(scan_issues)
+        return False
+    if signing_receipt.get("schema") != SIGNING_RECEIPT_SCHEMA:
+        failures.append(f"Signing receipt schema mismatch: expected {SIGNING_RECEIPT_SCHEMA!r}")
+        return False
+    if signing_receipt.get("target_filename") != "CivicPulse.exe":
+        failures.append("Signing receipt target_filename must be 'CivicPulse.exe'")
+        return False
+    if signing_receipt.get("dry_run") is not False:
+        failures.append("Dry-run signing receipt cannot certify a signed executable")
+        return False
+    verify_only = signing_receipt.get("verify_only")
+    if not isinstance(verify_only, bool):
+        failures.append("Signing receipt verify_only must be a boolean")
+        return False
+    if not verify_only and signing_receipt.get("signtool_sign_ok") is not True:
+        failures.append("Signing receipt signtool_sign_ok must be true for signing receipts")
+        return False
+    if signing_receipt.get("verified") is not True or signing_receipt.get("signtool_verify_ok") is not True:
+        failures.append("Signing receipt is not verified by signtool verify /pa")
+        return False
+    redacted_tp = signing_receipt.get("certificate_thumbprint_redacted")
+    if verify_only:
+        if redacted_tp is not None and (not isinstance(redacted_tp, str) or not REDACTED_THUMBPRINT_RE.fullmatch(redacted_tp)):
+            failures.append("Signing receipt certificate_thumbprint_redacted has invalid format")
+            return False
+    else:
+        if not isinstance(redacted_tp, str) or not REDACTED_THUMBPRINT_RE.fullmatch(redacted_tp):
+            failures.append("Signing receipt certificate_thumbprint_redacted must be redacted (sha1:...XXXXXXXX)")
+            return False
+    unsigned_sha = signing_receipt.get("unsigned_sha256")
+    signed_sha = signing_receipt.get("signed_sha256")
+    ts_url = signing_receipt.get("timestamp_url")
+    if not isinstance(unsigned_sha, str) or not HEX_SHA256_RE.fullmatch(unsigned_sha.lower()):
+        failures.append("Signing receipt missing valid unsigned_sha256")
+        return False
+    if not isinstance(signed_sha, str) or not HEX_SHA256_RE.fullmatch(signed_sha.lower()):
+        failures.append("Signing receipt missing valid signed_sha256")
+        return False
+    if not isinstance(ts_url, str) or not HTTPS_URL_RE.fullmatch(ts_url):
+        failures.append("Signing receipt missing valid https:// timestamp_url")
+        return False
+    if unsigned_sha.lower() != lock_exe_sha:
+        failures.append("Signing receipt unsigned_sha256 does not match locked windows_release_x86_64.exe")
+        return False
+    if signed_sha.lower() == unsigned_sha.lower():
+        failures.append("Signing receipt signed_sha256 is identical to unsigned template (binary unsigned)")
+        return False
+    if actual_exe_sha != signed_sha.lower():
+        failures.append("CivicPulse.exe SHA-256 does not match signing receipt signed_sha256")
+        return False
+    return True
+
+
 def audit_zip(
     zip_path: Path,
     *,
@@ -627,6 +704,7 @@ def audit_zip(
     expected_zip_sha256: str | None = None,
     repo_root: Path | None = None,
     size_budget_bytes: int = DEFAULT_BUDGET_BYTES,
+    signing_receipt: object = None,
 ) -> dict:
     """Enforce A16/A17 invariants against a built CivicPulse-Windows-x64.zip."""
     zip_path = Path(zip_path)
@@ -719,6 +797,7 @@ def audit_zip(
             failures.append(f"Launcher {cmd_name} violates exact deterministic ASCII CRLF contract")
 
     readme_bytes = members_data.get("README.txt")
+    readme_text = ""
     if readme_bytes is None:
         failures.append("Missing README.txt")
     else:
@@ -729,9 +808,22 @@ def audit_zip(
             readme_text = ""
         if b"\n" in readme_bytes.replace(b"\r\n", b""):
             failures.append("README.txt is not consistently CRLF")
-        for marker in README_REQUIRED_MARKERS:
+        is_release_readme = "Windows x64 Offline Release" in readme_text
+        required_markers = RELEASE_README_REQUIRED_MARKERS if is_release_readme else README_REQUIRED_MARKERS
+        for marker in required_markers:
             if marker not in readme_text:
                 failures.append(f"README.txt missing required disclosure: {marker!r}")
+        if is_release_readme:
+            lowered_readme = readme_text.lower()
+            if (
+                "local engineering review only" in lowered_readme
+                or "keep this unsigned" in lowered_readme
+                or any(marker in lowered_readme for marker in RESTRICTIVE_SCOPE_MARKERS)
+            ):
+                failures.append("Release README.txt contains private or restrictive engineering notice")
+                release_blockers.append("Release README.txt contains private or restrictive engineering notice")
+        else:
+            release_blockers.append("README.txt carries private engineering review notice")
         failures.extend(_scan_text("README.txt", readme_text))
 
     # Audit Godot-notices.json
@@ -746,9 +838,14 @@ def audit_zip(
         failures.extend(_scan_text("Godot-notices.json", notices_bytes.decode("utf-8", errors="ignore"),
                                    include_contamination=False))
 
-    # Always verify CivicPulse.exe against build-lock (never contingent on provenance.json).
+    # Always verify CivicPulse.exe against build-lock (or a verified Authenticode signing receipt).
+    authenticode_signed = False
     if "CivicPulse.exe" not in members_meta:
         failures.append("Missing CivicPulse.exe")
+    elif signing_receipt is not None:
+        authenticode_signed = _validate_signing_receipt(
+            signing_receipt, lock_exe_sha, members_meta["CivicPulse.exe"]["sha256"], failures
+        )
     elif lock_exe_sha and members_meta["CivicPulse.exe"]["sha256"] != lock_exe_sha:
         failures.append("CivicPulse.exe does not match locked windows_release_x86_64.exe SHA-256")
 
@@ -761,6 +858,7 @@ def audit_zip(
         "project_noassertion_records": [],
         "third_party_noassertion_count": 0,
         "repo_root_license_present": None,
+        "authenticode_signed": authenticode_signed,
     }
     if prov_bytes is None:
         failures.append("Missing provenance.json")
@@ -1067,6 +1165,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size-budget-bytes", type=int, default=DEFAULT_BUDGET_BYTES,
                         help="Maximum unpacked payload size in bytes (default: 200 MiB)")
     parser.add_argument("--json", type=Path, dest="json_out", help="Optional path to write structured JSON report")
+    parser.add_argument("--signing-receipt", type=Path,
+                        help="Optional verified signing-receipt.json from scripts/sign_windows.py for signed CivicPulse.exe")
     parser.add_argument("--require-commercial-clearance", action="store_true",
                         help="Exit non-zero if NOASSERTION or release blockers remain unresolved")
     args = parser.parse_args(argv)
@@ -1085,6 +1185,17 @@ def main(argv: list[str] | None = None) -> int:
             print("FAIL engineering audit | commercial_release_cleared=False\nFAIL: --build-lock must contain a JSON object")
             return 1
 
+    receipt_data: object = None
+    if args.signing_receipt:
+        try:
+            receipt_data = json.loads(args.signing_receipt.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            print(f"FAIL engineering audit | commercial_release_cleared=False\nFAIL: Invalid --signing-receipt: {exc}")
+            return 1
+        if not isinstance(receipt_data, dict):
+            print("FAIL engineering audit | commercial_release_cleared=False\nFAIL: --signing-receipt must contain a JSON object")
+            return 1
+
     result = {}
     engineering_ok = True
     commercial_ok = True
@@ -1096,6 +1207,7 @@ def main(argv: list[str] | None = None) -> int:
             expected_zip_sha256=args.expected_sha256,
             repo_root=args.repo,
             size_budget_bytes=args.size_budget_bytes,
+            signing_receipt=receipt_data,
         )
         result.update(zip_report)
         engineering_ok = engineering_ok and zip_report["engineering_audit_passed"]

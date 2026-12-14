@@ -95,6 +95,9 @@ func _ready():
 		run_seed = args[slot]
 		explicit_seed = true
 	shooting = args.has("--cards") or args.has("--crossings")
+	if shooting:
+		# Keep fixed 1920x1080 capture framebuffer for deterministic --cards/--crossings stills.
+		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	contracts = args.has("--contracts") and not shooting
 	workshop = not contracts and args.has("--workshop") and not shooting
 	patrol = (contracts or workshop or args.has("--patrol")) and not shooting
@@ -379,6 +382,12 @@ func _front_input(event: InputEvent):
 			"changed":
 				_apply_settings(options.values)
 				unsaved = false
+			"backup":
+				var backed: Dictionary = journal.backup_profile()
+				if backed.get("ok", false):
+					options.set_notice("Profile backup saved")
+				else:
+					options.set_error("Could not back up profile.")
 			"save":
 				if not unsaved and not journal.save_preference("settings",_settings()):
 					options.set_error("Session only. Back again to exit.")

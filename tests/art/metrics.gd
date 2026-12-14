@@ -53,6 +53,36 @@ func _check():
 			print("FAIL expected numeric Linux RSS in bytes")
 			quit(1)
 			return
+	if OS.get_name() == "Windows":
+		if typeof(first.rss_bytes) != TYPE_INT or first.rss_bytes <= 0 or first.rss_bytes % 1024 != 0:
+			print("FAIL expected numeric Windows RSS in bytes")
+			quit(1)
+			return
+		if typeof(report.get("rss_end_bytes")) != TYPE_INT or report.rss_end_bytes <= 0 or report.rss_end_bytes % 1024 != 0:
+			print("FAIL expected numeric Windows rss_end_bytes")
+			quit(1)
+			return
+	var MetricsScript = load("res://review_metrics.gd")
+	if MetricsScript.parse_windows_tasklist_rss('"CivicPulse.exe","4242","Console","1","1,324,560 K"') != 1324560 * 1024:
+		print("FAIL Windows tasklist US comma RSS parse")
+		quit(1)
+		return
+	if MetricsScript.parse_windows_tasklist_rss('"CivicPulse.exe","4242","Console","1","845.120 KB"') != 845120 * 1024:
+		print("FAIL Windows tasklist dot-grouped RSS parse")
+		quit(1)
+		return
+	if MetricsScript.parse_windows_tasklist_rss('"CivicPulse.exe","4242","Console","1","1\u00a0024 K"') != 1024 * 1024:
+		print("FAIL Windows tasklist NBSP-grouped RSS parse")
+		quit(1)
+		return
+	if MetricsScript.parse_windows_tasklist_rss('"CivicPulse.exe","4242","Console","1","foo123 K"') != null:
+		print("FAIL non-numeric Windows tasklist value accepted")
+		quit(1)
+		return
+	if MetricsScript.parse_windows_tasklist_rss("INFO: No tasks are running") != null:
+		print("FAIL invalid Windows tasklist line accepted")
+		quit(1)
+		return
 	for gap in ["tick", "draw", "duplicate", "empty"]:
 		metrics.begin("grid", "high", "20261212", 31, 1920, 1080)
 		if gap != "empty":

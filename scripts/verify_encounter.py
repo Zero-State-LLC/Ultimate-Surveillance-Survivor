@@ -164,6 +164,7 @@ def exercise_encounter(build, pack, linux_pack):
             ("quay", "tests/art/quay.gd", "PASS quay"),
             ("labels", "tests/art/labels.gd", "PASS combat labels"),
             ("leaders", "tests/art/leaders.gd", "PASS leader routing "),
+            ("projection-scale", "tests/art/projection_scale.gd", "PASS projection scale 1080p 1440p 720p"),
             ("benchmark-cards", "tests/art/benchmark_cards.gd", "PASS benchmark cards 10 "),
             ("jobs", "tests/extraction/jobs.gd", "PASS late jobs"),
             ("sidestep", "tests/extraction/sidestep.gd", "PASS sidestep "),
@@ -207,6 +208,7 @@ def exercise_encounter(build, pack, linux_pack):
             ("tutorial", "tests/lessons/launch.gd", "PASS tutorial launch"),
             ("storage", "tests/archive/storage.gd", "PASS storage"),
             ("storage-edges", "tests/archive/storage_edges.gd", "PASS storage edges"),
+            ("backup-a11y", "tests/archive/backup_and_a11y.gd", "PASS archive backup and a11y"),
             *((f"archive-{part}", f"tests/archive/{part}.gd", f"PASS archive {part}")
               for part in ("receipt", "tape", "playback", "ghost", "journal")),
             ("journal-edges", "tests/archive/journal_edges.gd", "PASS archive journal edges"),

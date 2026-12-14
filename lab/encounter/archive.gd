@@ -7,8 +7,11 @@ const BODY_LIMIT := 16 * 1024 * 1024
 const STRING_LIMIT := 4 * 1024 * 1024
 const MAX_SAFE_INTEGER := 9007199254740991
 const STAGE_STALE_SECONDS := 60
+const BACKUPS_DIR := "backups"
+const BACKUP_CAP := 5
 static var _writer := Mutex.new()
 static var _stage_seq := 0
+static var _backup_seq := 0
 var _verified := 0
 var status := ""
 var _revision := -1
@@ -154,8 +157,8 @@ func _publish(stage: String, data: Dictionary) -> bool:
 	return true
 
 
-func _cleanup_orphan_stages(root_dir: DirAccess) -> void:
-	var root_path := _root_path()
+func _cleanup_orphan_stages(root_dir: DirAccess, target_root := "") -> void:
+	var root_path := _root_path() if target_root.is_empty() else target_root
 	var self_prefix := "stage-" + str(OS.get_process_id(), "-")
 	var now := int(Time.get_unix_time_from_system())
 	for name in DirAccess.get_directories_at(root_path):
@@ -176,8 +179,9 @@ func _cleanup_orphan_stages(root_dir: DirAccess) -> void:
 		DirAccess.remove_absolute(orphan)
 
 
-func _read(path: String, serial: int) -> Dictionary:
-	var directory := DirAccess.open(_root_path())
+func _read(path: String, serial: int, parent_path := "") -> Dictionary:
+	var check_root := _root_path() if parent_path.is_empty() else parent_path
+	var directory := DirAccess.open(check_root)
 	if directory == null or directory.is_link(path) or directory.is_link(path + FILE):
 		return {}
 	var file := FileAccess.open(path + FILE, FileAccess.READ)
@@ -201,6 +205,155 @@ func _read(path: String, serial: int) -> Dictionary:
 	if not verify(data) or JSON.stringify(data) != parts[2]:
 		return {}
 	return data
+
+
+func _backups_path() -> String:
+	return _root_path() + "/" + BACKUPS_DIR
+
+
+func _all_digits(text: String) -> bool:
+	if text.is_empty():
+		return false
+	for ch in text:
+		if ch < "0" or ch > "9":
+			return false
+	return true
+
+
+func _backup_serial(name: String) -> int:
+	if not name.begins_with("backup-"):
+		return -1
+	var parts := name.split("-")
+	if parts.size() != 4:
+		return -1
+	if parts[1].length() != 10 or not _all_digits(parts[1]):
+		return -1
+	if parts[2].length() != 6 or not _all_digits(parts[2]):
+		return -1
+	if not parts[3].is_valid_int() or str(int(parts[3])) != parts[3]:
+		return -1
+	var serial := int(parts[3])
+	return serial if serial > 0 else -1
+
+
+func list_backups() -> Array[String]:
+	var result: Array[String] = []
+	var user_dir := DirAccess.open(_user_path())
+	var root_path := _root_path()
+	if not _root_accessible(user_dir, root_path) or not DirAccess.dir_exists_absolute(root_path):
+		return result
+	var root_dir := DirAccess.open(root_path)
+	var bpath := _backups_path()
+	if root_dir == null or root_dir.is_link(bpath) or FileAccess.file_exists(bpath) or not DirAccess.dir_exists_absolute(bpath):
+		return result
+	var bdir := DirAccess.open(bpath)
+	if bdir == null:
+		return result
+	for name in DirAccess.get_directories_at(bpath):
+		if _backup_serial(name) > 0 and not bdir.is_link(bpath + "/" + name):
+			result.append(name)
+	result.sort()
+	return result
+
+
+func read_backup(name: String) -> Dictionary:
+	var serial := _backup_serial(name)
+	if serial <= 0 or "/" in name or "\\" in name or ".." in name:
+		return {}
+	var user_dir := DirAccess.open(_user_path())
+	var root_path := _root_path()
+	if not _root_accessible(user_dir, root_path):
+		return {}
+	var root_dir := DirAccess.open(root_path)
+	var bpath := _backups_path()
+	if root_dir == null or root_dir.is_link(bpath) or FileAccess.file_exists(bpath):
+		return {}
+	return _read(bpath + "/" + name, serial, bpath)
+
+
+func export_backup(data: Dictionary) -> Dictionary:
+	if not _writer.try_lock():
+		return {"ok": false, "status": "busy"}
+	var result := _export_backup_locked(data)
+	_writer.unlock()
+	return result
+
+
+func _export_backup_locked(data: Dictionary) -> Dictionary:
+	if not verify(data):
+		return {"ok": false, "status": "invalid"}
+	var user_dir := DirAccess.open(_user_path())
+	var root_path := _root_path()
+	if not _root_accessible(user_dir, root_path) or DirAccess.make_dir_recursive_absolute(root_path) != OK:
+		return {"ok": false, "status": "io_error"}
+	var root_dir := DirAccess.open(root_path)
+	var bpath := _backups_path()
+	if root_dir == null or root_dir.is_link(bpath) or FileAccess.file_exists(bpath):
+		return {"ok": false, "status": "invalid"}
+	if DirAccess.make_dir_recursive_absolute(bpath) != OK:
+		return {"ok": false, "status": "io_error"}
+	var bdir := DirAccess.open(bpath)
+	if bdir == null or root_dir.is_link(bpath):
+		return {"ok": false, "status": "io_error"}
+	_stage_seq += 1
+	var serial := maxi(1, _revision)
+	var prior_backups := list_backups()
+	var max_stamp := clampi(int(Time.get_unix_time_from_system()), 0, 9999999999)
+	var max_seq := _backup_seq
+	for existing_name in prior_backups:
+		var parts := existing_name.split("-")
+		var ex_stamp := int(parts[1])
+		var ex_seq := int(parts[2])
+		if ex_stamp > max_stamp:
+			max_stamp = ex_stamp
+			max_seq = ex_seq
+		elif ex_stamp == max_stamp:
+			max_seq = maxi(max_seq, ex_seq)
+	_backup_seq = mini(999999, max_seq + 1)
+	if max_seq >= 999999 and max_stamp < 9999999999:
+		max_stamp += 1
+		_backup_seq = 1
+	var name := "backup-%010d-%06d-%d" % [max_stamp, _backup_seq, serial]
+	var stage := bpath + "/stage-" + str(OS.get_process_id(), "-", Time.get_ticks_usec(), "-", _stage_seq)
+	var target := bpath + "/" + name
+	if DirAccess.make_dir_absolute(stage) != OK:
+		return {"ok": false, "status": "io_error"}
+	var body := JSON.stringify(data)
+	var header := VERSION + ":" + str(serial)
+	var file := FileAccess.open(stage + FILE, FileAccess.WRITE)
+	if file == null:
+		DirAccess.remove_absolute(stage)
+		return {"ok": false, "status": "io_error"}
+	var wrote := file.store_string(header + "\n" + (header + body).sha256_text() + "\n" + body)
+	file.flush()
+	var write_err := file.get_error()
+	file.close()
+	if not wrote or write_err != OK or _read(stage, serial, bpath) != data:
+		DirAccess.remove_absolute(stage + FILE)
+		DirAccess.remove_absolute(stage)
+		return {"ok": false, "status": "io_error"}
+	if DirAccess.rename_absolute(stage, target) != OK:
+		DirAccess.remove_absolute(stage + FILE)
+		DirAccess.remove_absolute(stage)
+		return {"ok": false, "status": "io_error"}
+	if _read(target, serial, bpath) != data:
+		if not bdir.is_link(target):
+			if not bdir.is_link(target + FILE):
+				DirAccess.remove_absolute(target + FILE)
+			DirAccess.remove_absolute(target)
+		return {"ok": false, "status": "io_error"}
+	var existing := list_backups()
+	while existing.size() > BACKUP_CAP:
+		var oldest: String = existing.pop_front()
+		if oldest == name:
+			continue
+		var old_path := bpath + "/" + oldest
+		if not bdir.is_link(old_path):
+			if not bdir.is_link(old_path + FILE):
+				DirAccess.remove_absolute(old_path + FILE)
+			DirAccess.remove_absolute(old_path)
+	_cleanup_orphan_stages(bdir, bpath)
+	return {"ok": true, "status": "backed_up", "name": name, "serial": serial, "digest": body.sha256_text()}
 
 
 func _restore_numbers(container: Variant, depth: int) -> bool:

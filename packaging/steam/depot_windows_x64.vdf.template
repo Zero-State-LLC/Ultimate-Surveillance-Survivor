@@ -1,0 +1,57 @@
+// SteamPipe Windows x64 Depot template for Ultimate Surveillance Survivor
+// Ships only the seven audited offline payload files; excludes keys, logs, and local profiles.
+
+"DepotBuild"
+{
+	"DepotID" "<REPLACE_WITH_WINDOWS_X64_DEPOT_ID>"
+
+	"FileMapping"
+	{
+		"LocalPath" "CivicPulse.exe"
+		"DepotPath" "."
+		"Recursive" "0"
+	}
+	"FileMapping"
+	{
+		"LocalPath" "CivicPulse.pck"
+		"DepotPath" "."
+		"Recursive" "0"
+	}
+	"FileMapping"
+	{
+		"LocalPath" "Tutorial.cmd"
+		"DepotPath" "."
+		"Recursive" "0"
+	}
+	"FileMapping"
+	{
+		"LocalPath" "Operations.cmd"
+		"DepotPath" "."
+		"Recursive" "0"
+	}
+	"FileMapping"
+	{
+		"LocalPath" "README.txt"
+		"DepotPath" "."
+		"Recursive" "0"
+	}
+	"FileMapping"
+	{
+		"LocalPath" "Godot-notices.json"
+		"DepotPath" "."
+		"Recursive" "0"
+	}
+	"FileMapping"
+	{
+		"LocalPath" "provenance.json"
+		"DepotPath" "."
+		"Recursive" "0"
+	}
+
+	"FileExclusion" "*.pfx"
+	"FileExclusion" "*.p12"
+	"FileExclusion" "*.pem"
+	"FileExclusion" "*.key"
+	"FileExclusion" "*.log"
+	"FileExclusion" "*.pdb"
+}

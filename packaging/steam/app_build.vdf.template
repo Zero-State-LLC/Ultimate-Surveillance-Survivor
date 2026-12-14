@@ -1,0 +1,19 @@
+// SteamPipe App Build template for Ultimate Surveillance Survivor (Windows x64, Offline)
+// Replace placeholder IDs locally outside Git before running steamcmd +run_app_build.
+// Requires owner clearance (#31 root LICENSE + Authenticode signature) and release authorization (#34).
+
+"AppBuild"
+{
+	"AppID" "<REPLACE_WITH_STEAM_APP_ID>"
+	"Desc" "Ultimate Surveillance Survivor Windows x64 Offline Release"
+	"Preview" "1"
+	"Local" ""
+	"SetLive" ""
+	"ContentRoot" "<REPLACE_WITH_EXTRACTED_SIGNED_ZIP_DIR>"
+	"BuildOutput" "<REPLACE_WITH_PRIVATE_BUILD_OUTPUT_DIR>"
+
+	"Depots"
+	{
+		"<REPLACE_WITH_WINDOWS_X64_DEPOT_ID>" "depot_windows_x64.vdf"
+	}
+}
