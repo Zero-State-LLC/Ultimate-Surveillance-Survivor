@@ -22,7 +22,11 @@ var smoke_frames := 0
 var smoke_batch := 256
 
 var origin_ms := 0
+var origin_unix_ms := 0
+var steady_origin_ms := 0
+var next_warmup_interval_ms := 0
 var next_interval_ms := 0
+var steady_intervals := 0
 var interval_worst_us := 0
 var global_frames := 0
 var runs := 0
@@ -106,16 +110,36 @@ func _configure_display() -> Vector2i:
 	return target
 
 
-func _sample_interval(run_index: int):
+func _sample_warmup_interval():
 	var elapsed := Time.get_ticks_msec() - origin_ms
-	if elapsed < next_interval_ms:
+	if elapsed < next_warmup_interval_ms:
+		return
+	print("warmup_interval ", JSON.stringify({
+		"ms": elapsed,
+		"tick": game.course.clock(),
+		"frames": global_frames,
+		"static_bytes": OS.get_static_memory_usage(),
+		"vram_bytes": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)),
+		"nodes": get_node_count(),
+		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		"max_wall_us": interval_worst_us,
+	}))
+	interval_worst_us = 0
+	next_warmup_interval_ms += INTERVAL_MS
+
+
+func _sample_steady_interval(run_index: int):
+	var now_ms := Time.get_ticks_msec()
+	var steady_ms := now_ms - steady_origin_ms
+	if steady_ms < next_interval_ms:
 		return
 	var vram := int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
 	var stat := OS.get_static_memory_usage()
 	var nodes := get_node_count()
 	var objs := int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	print("interval ", JSON.stringify({
-		"ms": elapsed,
+		"ms": steady_ms,
+		"elapsed_ms": now_ms - origin_ms,
 		"run": run_index,
 		"pad": active_pad,
 		"tick": game.course.clock(),
@@ -127,6 +151,7 @@ func _sample_interval(run_index: int):
 		"max_wall_us": interval_worst_us,
 	}))
 	interval_worst_us = 0
+	steady_intervals += 1
 	next_interval_ms += INTERVAL_MS
 
 
@@ -225,13 +250,20 @@ func _run_warmup() -> bool:
 				draws, prims, vram, stat, nodes, objs)
 			warm_frame += 1
 			global_frames += 1
-			_sample_interval(-1)
+			_sample_warmup_interval()
 	var actual_warm_ms := Time.get_ticks_msec() - warm_start_ms
 	var write_us := _write_csv("warmup.csv", buf)
 	if write_us < 0:
 		return false
+	# Establish a crisp post-warmup steady-state clock so zero warmup samples bleed into live buckets.
+	steady_origin_ms = Time.get_ticks_msec()
+	var steady_offset_ms := steady_origin_ms - origin_ms
+	next_interval_ms = 0
+	steady_intervals = 0
+	interval_worst_us = 0
 	print("warmup ", JSON.stringify({
 		"warmup_ms": actual_warm_ms,
+		"steady_offset_ms": steady_offset_ms,
 		"frames": warm_frame,
 		"csv": "warmup.csv",
 		"csv_write_us": write_us,
@@ -282,7 +314,7 @@ func _play_run(run_index: int, pad: String) -> bool:
 			draws, prims, vram, stat, nodes, objs)
 		run_frames += 1
 		global_frames += 1
-		_sample_interval(run_index)
+		_sample_steady_interval(run_index)
 
 		# Smoke mode only: after recording `smoke_frames` true 1:1 rendered frames,
 		# finish the remainder of the tape in fast batches to verify full U-14 digests.
@@ -297,7 +329,7 @@ func _play_run(run_index: int, pad: String) -> bool:
 					trace.update(JSON.stringify(game.course.events).to_utf8_buffer())
 				game._show_state()
 				await process_frame
-				_sample_interval(run_index)
+				_sample_steady_interval(run_index)
 			break
 
 	if driver.state.terminal != "extracted" or driver.state.extraction.active != pad:
@@ -306,7 +338,7 @@ func _play_run(run_index: int, pad: String) -> bool:
 		await process_frame
 		game.journal.poll()
 		game._show_state()
-		_sample_interval(run_index)
+		_sample_steady_interval(run_index)
 	var digest: String = game.course.kernel.digest()
 	var ordered := trace.finish().hex_encode()
 	if game.journal.last.get("stateDigest") != digest or game.journal.last.get("eventsDigest") != ordered:
@@ -353,7 +385,8 @@ func _run():
 	var win_sz := DisplayServer.window_get_size()
 	var ver := Engine.get_version_info()
 	origin_ms = Time.get_ticks_msec()
-	next_interval_ms = 0
+	origin_unix_ms = int(round(Time.get_unix_time_from_system() * 1000.0))
+	next_warmup_interval_ms = 0
 	print("meta ", JSON.stringify({
 		"preset": preset,
 		"mode": mode,
@@ -363,6 +396,7 @@ func _run():
 		"adapter_name": RenderingServer.get_video_adapter_name(),
 		"adapter_vendor": RenderingServer.get_video_adapter_vendor(),
 		"adapter_api": RenderingServer.get_video_adapter_api_version(),
+		"rendering_driver": RenderingServer.get_current_rendering_driver_name(),
 		"rendering_method": str(ProjectSettings.get_setting("rendering/renderer/rendering_method")),
 		"target_size": [target_res.x, target_res.y],
 		"window_size": [win_sz.x, win_sz.y],
@@ -373,14 +407,14 @@ func _run():
 		"max_fps": Engine.max_fps,
 		"engine": "Godot Engine v" + str(ver.string),
 		"recipe_digest": game.course.world.recipeDigest,
+		"origin_ticks_ms": origin_ms,
+		"origin_unix_ms": origin_unix_ms,
 	}))
 	if not await _run_warmup():
 		print("FAIL native_bench warmup")
 		await game.silence()
 		quit(1)
 		return
-	# Clear any shader/PSO warmup spike before steady-state interval tracking.
-	interval_worst_us = 0
 
 	if smoke_frames > 0:
 		if not await _play_run(0, "phoenixSteps"):
@@ -390,7 +424,8 @@ func _run():
 			return
 		runs = 1
 	elif mode == "soak":
-		while Time.get_ticks_msec() - origin_ms < warmup_ms + observe_ms or runs < TARGETS.size():
+		var required_intervals := ceili(float(observe_ms) / float(INTERVAL_MS))
+		while (Time.get_ticks_msec() - steady_origin_ms < observe_ms) or (steady_intervals < required_intervals) or (runs < TARGETS.size()):
 			var pad: String = TARGETS[runs % TARGETS.size()]
 			if not await _play_run(runs, pad):
 				print("FAIL native_bench soak ", runs)

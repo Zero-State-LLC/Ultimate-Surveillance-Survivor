@@ -244,6 +244,7 @@ func _run():
 	await RenderingServer.frame_post_draw
 	var fb := root.get_texture().get_image().get_size()
 	var ver := Engine.get_version_info()
+	var origin_unix_ms := int(round(Time.get_unix_time_from_system() * 1000.0))
 	print("meta ", JSON.stringify({
 		"preset": preset,
 		"smoke": smoke,
@@ -251,12 +252,14 @@ func _run():
 		"adapter_name": RenderingServer.get_video_adapter_name(),
 		"adapter_vendor": RenderingServer.get_video_adapter_vendor(),
 		"adapter_api": RenderingServer.get_video_adapter_api_version(),
+		"rendering_driver": RenderingServer.get_current_rendering_driver_name(),
 		"rendering_method": str(ProjectSettings.get_setting("rendering/renderer/rendering_method")),
 		"target_size": [target.x, target.y],
 		"fb_size": [fb.x, fb.y],
 		"vsync_mode": DisplayServer.window_get_vsync_mode(),
 		"max_fps": Engine.max_fps,
 		"engine": "Godot Engine v" + str(ver.string),
+		"origin_unix_ms": origin_unix_ms,
 	}))
 	var route := Route.new()
 	if not route.operation("standard", "20261212", "chorus", "assist"):

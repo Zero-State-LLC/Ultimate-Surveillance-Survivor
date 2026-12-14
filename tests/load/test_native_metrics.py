@@ -1,8 +1,10 @@
 """TDD tests for native Windows RTX 5060 Ti A15 metrics, outlier, gap & soak-drift validation."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 try:
     import native_metrics as nm
@@ -195,7 +197,11 @@ class NativeMetricsTests(unittest.TestCase):
         return json.loads((Path(__file__).parents[1] / "extraction/editor-packs.json").read_text())
 
     def _make_native_run_fixture(self, preset="1440p_high", wall_us=4200, adapter="NVIDIA GeForce RTX 5060 Ti",
-                                 fb_size=None, warm_ms=60_250, hitch_us=None, engine_err=False):
+                                 fb_size=None, warm_ms=60_250, hitch_us=None, engine_err=False,
+                                 adapter_api="1.4.357", rendering_driver="vulkan", scaling_3d_scale=1.0,
+                                 vram_bytes=210_000_000, working_set_bytes=512 * 1024 * 1024,
+                                 private_bytes=420 * 1024 * 1024, pads=("phoenixSteps", "serviceGate", "transitExit"),
+                                 p99_spike_us=None):
         pins = self._golden_pins()
         if fb_size is None:
             fb_size = [2560, 1440] if preset == "1440p_high" else [1920, 1080]
@@ -205,8 +211,10 @@ class NativeMetricsTests(unittest.TestCase):
             "os": "Windows",
             "adapter_name": adapter,
             "adapter_vendor": "NVIDIA" if "NVIDIA" in adapter else "AMD",
-            "adapter_api": "1.4.357",
+            "adapter_api": adapter_api,
+            "rendering_driver": rendering_driver,
             "rendering_method": "forward_plus",
+            "scaling_3d_scale": scaling_3d_scale,
             "window_size": fb_size,
             "fb_size": fb_size,
             "content_scale_mode": 1,
@@ -219,25 +227,24 @@ class NativeMetricsTests(unittest.TestCase):
         warmup_rows = [self._frame(i, i + 1, i * 10, wall_us=8000 if i < 5 else 4200) for i in range(10)]
         run_records = []
         frames_by_run = []
-        # Keep unit test fixtures fast by using synthetic small tick counts matching custom pins?
-        # Even better: use REAL golden digest strings with real expected ticks overridden only in smoke,
-        # OR use real pins with smoke=False on exact tick counts? Wait: 40k dicts in Python takes ~40ms!
-        # Let's test exact U-14 pin verification with a minimal custom pins dict AND test real editor-packs.json!
         custom_pins = {}
-        pads = ("phoenixSteps", "serviceGate", "transitExit")
         elapsed = warm_ms
         frame_cursor = 0
         for run_idx, pad in enumerate(pads):
-            _, _, _, ticks_s, events, digest = pins["windows-exit-" + pad][0].split()
+            _, _, _, _, events, digest = pins["windows-exit-" + pad][0].split()
             ticks = 20
             custom_pins["windows-exit-" + pad] = [f"PASS Extraction {pad} {ticks} {events} {digest}"]
             rows = []
             # 20 ticks + 7 frozen choices at ticks 2..8 = 27 frames.
             tick_seq = [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8] + list(range(9, 21))
             for k, t in enumerate(tick_seq):
-                w = hitch_us if (hitch_us is not None and run_idx == 2 and k == 10) else wall_us
+                w = wall_us
+                if hitch_us is not None and run_idx == len(pads) - 1 and k == 10:
+                    w = hitch_us
+                elif p99_spike_us is not None and run_idx == 0 and k == 25:
+                    w = p99_spike_us
                 elapsed += max(1, w // 1000)
-                rows.append(self._frame(frame_cursor, t, elapsed, wall_us=w))
+                rows.append(self._frame(frame_cursor, t, elapsed, wall_us=w, vram=vram_bytes))
                 frame_cursor += 1
             run_records.append({
                 "run": run_idx,
@@ -250,15 +257,20 @@ class NativeMetricsTests(unittest.TestCase):
             })
             frames_by_run.append(rows)
         host_samples = [
-            {"elapsed_ms": warm_ms + 10, "working_set_bytes": 512 * 1024 * 1024,
-             "private_bytes": 420 * 1024 * 1024, "page_faults": 5000,
-             "gpu_util_pct": 42.0, "gpu_vram_mib": 420.0, "gpu_temp_c": 54.0,
+            {"elapsed_ms": warm_ms + 10, "working_set_bytes": working_set_bytes,
+             "private_bytes": private_bytes, "page_faults": 5000,
+             "gpu_util_pct": 42.0, "gpu_vram_mib": vram_bytes / (1024 * 1024), "gpu_temp_c": 54.0,
              "gpu_power_w": 55.0, "gpu_clock_mhz": 2610.0},
         ]
+        api_header = (
+            f"Vulkan {adapter_api} - Forward+ - Using Device #0: {meta['adapter_vendor']} - {adapter}"
+            if rendering_driver == "vulkan"
+            else f"{rendering_driver.upper()} {adapter_api} - Forward+ - Using Device #0: {meta['adapter_vendor']} - {adapter}"
+        )
         log_lines = [
             "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
-            f"Vulkan 1.4.357 - Forward+ - Using Device #0: {meta['adapter_vendor']} - {adapter}",
-            "PASS native_bench 3",
+            api_header,
+            f"PASS native_bench {len(pads)}",
         ]
         if engine_err:
             log_lines.append("ERROR: Vulkan pipeline error")
@@ -418,6 +430,236 @@ class NativeMetricsTests(unittest.TestCase):
             self.assertAlmostEqual(merged[0]["gpu_vram_mib"], 2610.0)
             self.assertAlmostEqual(merged[0]["gpu_temp_c"], 49.5)
             self.assertAlmostEqual(merged[0]["gpu_clock_mhz"], 2617.0)
+
+    def test_soak_mode_rejects_empty_intervals_unbounded_growth_and_preserves_all_buckets(self):
+        mib = 1024 * 1024
+        args = self._make_native_run_fixture(preset="1440p_high", wall_us=4200)
+
+        # 1. soak_mode=True MUST fail closed if interval_rows is missing or empty.
+        with self.assertRaisesRegex(ValueError, "interval"):
+            nm.summarize_native_run(*args, interval_rows=None, soak_mode=True)
+        with self.assertRaisesRegex(ValueError, "interval"):
+            nm.summarize_native_run(*args, interval_rows=[], soak_mode=True)
+
+        # 2. 35 minutes after warmup (7 full 5-min buckets = 420 intervals starting at ms=0 steady-state)
+        # must preserve ALL 7 buckets (not truncate to 6!).
+        flat_intervals = []
+        flat_host = []
+        for i in range(420):
+            ms = i * 5000 + 10
+            flat_intervals.append({
+                "ms": ms, "elapsed_ms": 60_250 + ms, "run": i // 60, "tick": (i % 60) * 200,
+                "frames": i * 200, "static_bytes": 50 * mib, "vram_bytes": 260 * mib,
+                "nodes": 420, "objects": 2950, "max_wall_us": 5500,
+            })
+            flat_host.append({
+                "elapsed_ms": 60_250 + ms, "working_set_bytes": 800 * mib,
+                "private_bytes": 700 * mib, "page_faults": 10000,
+                "gpu_vram_mib": 260.0, "gpu_temp_c": 54.0, "gpu_power_w": 55.0, "gpu_clock_mhz": 2610.0,
+            })
+        clean_soak = nm.summarize_native_run(
+            args[0], args[1], args[2], args[3], flat_host, args[5], args[6],
+            interval_rows=flat_intervals, soak_mode=True,
+        )
+        self.assertEqual(clean_soak["soak_buckets"]["bucket_count"], 7)
+        self.assertEqual(len(clean_soak["soak_buckets"]["static_bytes"]["median_5min_mib"]), 7)
+        self.assertTrue(clean_soak["a15"]["checks"]["soak_memory_bounded"])
+        self.assertTrue(clean_soak["a15"]["passed"])
+
+        # 3. Unbounded monotonic memory growth across 6+ buckets must fail A15 soak_memory_bounded!
+        leaky_intervals = []
+        leaky_host = []
+        for i in range(360):
+            ms = i * 5000 + 10
+            bucket = i // 60
+            leaky_intervals.append({
+                "ms": ms, "elapsed_ms": 60_250 + ms, "run": i // 60, "tick": (i % 60) * 200,
+                "frames": i * 200,
+                "static_bytes": (50 + bucket * 2) * mib,  # +24 MiB/hr strictly monotonic leak!
+                "vram_bytes": 260 * mib,
+                "nodes": 420, "objects": 2950, "max_wall_us": 5500,
+            })
+            leaky_host.append({
+                "elapsed_ms": 60_250 + ms, "working_set_bytes": 800 * mib,
+                "private_bytes": 700 * mib, "page_faults": 10000,
+                "gpu_vram_mib": 260.0, "gpu_temp_c": 54.0, "gpu_power_w": 55.0, "gpu_clock_mhz": 2610.0,
+            })
+        leaky_soak = nm.summarize_native_run(
+            args[0], args[1], args[2], args[3], leaky_host, args[5], args[6],
+            interval_rows=leaky_intervals, soak_mode=True,
+        )
+        self.assertFalse(leaky_soak["a15"]["checks"]["soak_memory_bounded"])
+        self.assertFalse(leaky_soak["a15"]["passed"])
+
+        # 4. Monotonic node leak (even with flat memory) must also fail soak_memory_bounded.
+        node_leak_intervals = []
+        for i in range(360):
+            ms = i * 5000 + 10
+            bucket = i // 60
+            node_leak_intervals.append({
+                "ms": ms, "elapsed_ms": 60_250 + ms, "run": i // 60, "tick": (i % 60) * 200,
+                "frames": i * 200, "static_bytes": 50 * mib, "vram_bytes": 260 * mib,
+                "nodes": 420 + bucket * 5, "objects": 2950, "max_wall_us": 5500,
+            })
+        node_leak_soak = nm.summarize_native_run(
+            args[0], args[1], args[2], args[3], leaky_host, args[5], args[6],
+            interval_rows=node_leak_intervals, soak_mode=True,
+        )
+        self.assertFalse(node_leak_soak["a15"]["checks"]["soak_memory_bounded"])
+        self.assertFalse(node_leak_soak["a15"]["soak_growth"]["checks"]["nodes"])
+        self.assertFalse(node_leak_soak["a15"]["passed"])
+
+    def test_a15_gates_fail_closed_on_budgets_caps_vulkan_scaling_routes_pass_marker_and_smoke(self):
+        gib = 1024 * 1024 * 1024
+
+        # 1. 1440p_high p95 > 16.67 ms fails.
+        s = nm.summarize_native_run(*self._make_native_run_fixture(preset="1440p_high", wall_us=17_500))
+        self.assertFalse(s["a15"]["checks"]["p95_within_budget"])
+        self.assertFalse(s["a15"]["passed"])
+
+        # 2. 1440p_high p95 OK (4.2ms), p99 > 22.22 ms (25.0ms) fails p99_within_budget!
+        s = nm.summarize_native_run(*self._make_native_run_fixture(preset="1440p_high", wall_us=4200, p99_spike_us=25_000))
+        self.assertTrue(s["a15"]["checks"]["p95_within_budget"])
+        self.assertFalse(s["a15"]["checks"]["p99_within_budget"])
+        self.assertFalse(s["a15"]["passed"])
+
+        # 3. 1080p_performance p95 OK (4.2ms), p99 > 12.50 ms (14.0ms) fails p99_within_budget!
+        s = nm.summarize_native_run(*self._make_native_run_fixture(preset="1080p_performance", wall_us=4200, p99_spike_us=14_000))
+        self.assertTrue(s["a15"]["checks"]["p95_within_budget"])
+        self.assertFalse(s["a15"]["checks"]["p99_within_budget"])
+        self.assertFalse(s["a15"]["passed"])
+
+        # 4. Peak VRAM > 12 GiB fails.
+        s = nm.summarize_native_run(*self._make_native_run_fixture(vram_bytes=13 * gib))
+        self.assertFalse(s["a15"]["checks"]["peak_vram_within_budget"])
+        self.assertFalse(s["a15"]["passed"])
+
+        # 5. Peak RAM (WorkingSet/Private) > 16 GiB fails.
+        s = nm.summarize_native_run(*self._make_native_run_fixture(working_set_bytes=17 * gib))
+        self.assertFalse(s["a15"]["checks"]["peak_ram_within_budget"])
+        self.assertFalse(s["a15"]["passed"])
+
+        # 6. Non-Vulkan driver (D3D12) or non-1.0 scaling_3d_scale fails forward_plus_vulkan.
+        s_d3d = nm.summarize_native_run(*self._make_native_run_fixture(rendering_driver="d3d12", adapter_api="12.0"))
+        self.assertFalse(s_d3d["a15"]["checks"]["forward_plus_vulkan"])
+        self.assertFalse(s_d3d["a15"]["passed"])
+
+        s_scaled = nm.summarize_native_run(*self._make_native_run_fixture(scaling_3d_scale=0.75))
+        self.assertFalse(s_scaled["a15"]["checks"]["forward_plus_vulkan"])
+        self.assertFalse(s_scaled["a15"]["passed"])
+
+        # 7. Missing one of the 3 distinct routes raises ValueError in non-smoke mode.
+        args_dup = self._make_native_run_fixture(pads=("phoenixSteps", "phoenixSteps", "phoenixSteps"))
+        with self.assertRaisesRegex(ValueError, "routes"):
+            nm.summarize_native_run(*args_dup)
+
+        # 8. Missing PASS native_bench marker or FAIL native_bench line raises ValueError.
+        args_no_pass = list(self._make_native_run_fixture())
+        args_no_pass[6] = args_no_pass[6][:-1]
+        with self.assertRaisesRegex(ValueError, "PASS native_bench"):
+            nm.summarize_native_run(*args_no_pass)
+
+        args_fail_line = list(self._make_native_run_fixture())
+        args_fail_line[6] = args_fail_line[6] + ["FAIL native_bench run 2"]
+        with self.assertRaisesRegex(ValueError, "FAIL native_bench"):
+            nm.summarize_native_run(*args_fail_line)
+
+        # 9. Smoke mode NEVER passes A15 qualification.
+        s_smoke = nm.summarize_native_run(*self._make_native_run_fixture(warm_ms=2000), allow_smoke=True)
+        self.assertFalse(s_smoke["a15"]["checks"]["qualifies_a15_not_smoke"])
+        self.assertFalse(s_smoke["a15"]["passed"])
+
+    def test_prepare_work_dir_rejects_git_repo_and_nonempty_win_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ext_out = Path(tmp) / "out1"
+            ext_out2 = Path(tmp) / "out2"
+            ext_work = Path(tmp) / "existing_work"
+            ext_work.mkdir()
+            (ext_work / "stale.txt").write_text("stale", encoding="utf-8")
+
+            # Reject --out inside Git repo.
+            with self.assertRaisesRegex(ValueError, "Git repository"):
+                nb._prepare_work_dir(nb.ROOT / "tmp_forbidden_out", None)
+
+            # Reject --win-work inside Git repo.
+            with self.assertRaisesRegex(ValueError, "Git repository"):
+                nb._prepare_work_dir(ext_out, nb.ROOT / "tmp_forbidden_work")
+
+            # Reject non-empty --win-work.
+            with self.assertRaisesRegex(ValueError, "non-empty"):
+                nb._prepare_work_dir(ext_out2, ext_work)
+
+            # Reject USS_WIN_WORK_DIR inside Git repo.
+            with mock.patch.dict(os.environ, {"USS_WIN_WORK_DIR": str(nb.ROOT / "tmp_env_work")}):
+                with self.assertRaisesRegex(ValueError, "Git repository"):
+                    nb._prepare_work_dir(Path(tmp) / "out3", None)
+
+    def test_load_frame_csv_validates_headers_and_integer_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            good_csv = p / "good.csv"
+            good_csv.write_text(
+                ",".join(nm.FRAME_CSV_COLUMNS) + "\n"
+                + "0,1,60004,4200,10,800,600,900,1400,210,7400,210000000,50000000,420,2950\n",
+                encoding="utf-8",
+            )
+            rows = nm.load_frame_csv(good_csv)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["wall_us"], 4200)
+
+            bad_hdr = p / "bad_hdr.csv"
+            bad_hdr.write_text("frame,tick,wall_us\n0,1,4200\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "CSV columns"):
+                nm.load_frame_csv(bad_hdr)
+
+            bad_val = p / "bad_val.csv"
+            bad_val.write_text(
+                ",".join(nm.FRAME_CSV_COLUMNS) + "\n"
+                + "0,1,60004,not_an_int,10,800,600,900,1400,210,7400,210000000,50000000,420,2950\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                nm.load_frame_csv(bad_val)
+
+    def test_clock_skew_alignment_uses_origin_unix_ms_for_sub_100ms_correlation(self):
+        # Simulate 4.5s startup gap between PowerShell Process.Start (unix_ms=1_700_000_000_000)
+        # and Godot origin_ms (origin_unix_ms=1_700_000_004_500), end-to-end through CSV merge.
+        origin_unix_ms = 1_700_000_004_500
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            proc_csv = p / "proc.csv"
+            gpu_csv = p / "gpu.csv"
+            proc_csv.write_text(
+                "unix_ms,local_ts,elapsed_ms,working_set_bytes,peak_working_set_bytes,private_bytes,page_faults,cpu_ms\n"
+                "1700000002000,2026/12/13 17:30:02.000,2000,100000000,100000000,90000000,1000,50\n"
+                "1700000009480,2026/12/13 17:30:09.480,9480,500000000,500000000,450000000,20000,900\n"
+                "1700000010520,2026/12/13 17:30:10.520,10520,440000000,500000000,450000000,35000,920\n",
+                encoding="utf-8",
+            )
+            gpu_csv.write_text(
+                "2026/12/13 17:30:10.500, 31, 12, 2600, 16311, 50.0, 60.0, 2610\n",
+                encoding="utf-8",
+            )
+            raw_host = nb.merge_host_telemetry(proc_csv, gpu_csv, nb._parse_local_ms("2026/12/13 17:30:00.000"))
+
+        aligned = nm.align_host_telemetry_to_origin(raw_host, origin_unix_ms)
+        # Sample at unix 1_700_000_010_520 is 6020 ms after Godot origin (NOT 10520 ms!).
+        self.assertEqual(aligned[1]["elapsed_ms"], 4980)
+        self.assertEqual(aligned[1]["proc_elapsed_ms"], 9480)
+        self.assertEqual(aligned[2]["elapsed_ms"], 6020)
+        self.assertEqual(aligned[2]["proc_elapsed_ms"], 10520)
+
+        rows = [
+            self._frame(0, 100, 6000, wall_us=4000),
+            self._frame(1, 101, 6015, wall_us=120_000),
+        ]
+        slow = nm.detect_slow_frames(rows, run_index=0, pad="phoenixSteps", host_samples=aligned)
+        self.assertEqual(slow["over_100ms_count"], 1)
+        corr = slow["events"][0]["host"]
+        self.assertLessEqual(abs(corr["offset_ms"]), 100)
+        self.assertEqual(corr["working_set_bytes"], 440_000_000)
+        self.assertEqual(corr["working_set_delta_bytes"], -60_000_000)
+        self.assertEqual(corr["page_faults_delta"], 15000)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,5 @@
 """Pure A15 native Windows telemetry aggregation, outlier, gap & soak-drift validation."""
 import csv
-import math
 import re
 import statistics
 
@@ -79,13 +78,28 @@ def validate_frame_series(rows, expected_ticks, choices=7, allow_batched_smoke=F
         prev_tick = tick
 
 
+def align_host_telemetry_to_origin(host_samples, origin_unix_ms):
+    """Align external host telemetry elapsed_ms to Godot's exact origin_unix_ms clock."""
+    if not host_samples or not origin_unix_ms:
+        return list(host_samples or [])
+    aligned = []
+    for sample in host_samples:
+        entry = dict(sample)
+        if "unix_ms" in entry and entry["unix_ms"] is not None:
+            if "proc_elapsed_ms" not in entry and "elapsed_ms" in entry:
+                entry["proc_elapsed_ms"] = entry["elapsed_ms"]
+            entry["elapsed_ms"] = int(entry["unix_ms"]) - int(origin_unix_ms)
+        aligned.append(entry)
+    return aligned
+
+
 def _correlate_host(elapsed_ms, host_samples):
     if not host_samples:
         return None
     best_idx = min(range(len(host_samples)), key=lambda i: abs(host_samples[i]["elapsed_ms"] - elapsed_ms))
     cur = host_samples[best_idx]
     prev = host_samples[best_idx - 1] if best_idx > 0 else None
-    correlated = {
+    return {
         "sample_elapsed_ms": cur["elapsed_ms"],
         "offset_ms": cur["elapsed_ms"] - elapsed_ms,
         "working_set_bytes": cur.get("working_set_bytes", 0),
@@ -103,7 +117,6 @@ def _correlate_host(elapsed_ms, host_samples):
         "gpu_power_w": cur.get("gpu_power_w"),
         "gpu_clock_mhz": cur.get("gpu_clock_mhz"),
     }
-    return correlated
 
 
 def detect_slow_frames(rows, run_index=0, pad="", warn_us=50_000, fail_us=100_000, host_samples=None):
@@ -157,6 +170,18 @@ def detect_slow_frames(rows, run_index=0, pad="", warn_us=50_000, fail_us=100_00
 
 
 MIB = 1024 * 1024
+GIB = 1024 * 1024 * 1024
+REQUIRED_PADS = frozenset(("phoenixSteps", "serviceGate", "transitExit"))
+
+# Documented A15 sustained 30-minute bounded-growth limits (post-warmup 5-min bucket medians).
+SOAK_GROWTH_LIMITS = {
+    "static_bytes": {"max_slope_mib_per_hour": 8.0, "monotonic_noise_floor_mib": 4.0},
+    "vram_bytes": {"max_slope_mib_per_hour": 16.0, "monotonic_noise_floor_mib": 4.0},
+    "host_working_set_bytes": {"max_slope_mib_per_hour": 64.0, "monotonic_noise_floor_mib": 16.0},
+    "host_private_bytes": {"max_slope_mib_per_hour": 64.0, "monotonic_noise_floor_mib": 16.0},
+    "nodes": {"max_median_drift": 64, "monotonic_noise_floor": 16},
+    "objects": {"max_median_drift": 256, "monotonic_noise_floor": 64},
+}
 
 
 def _linear_slope_per_hour(bucket_medians_mib, bucket_ms):
@@ -173,6 +198,10 @@ def _linear_slope_per_hour(bucket_medians_mib, bucket_ms):
     return round(slope, 3)
 
 
+def _strictly_increasing(values):
+    return len(values) >= 4 and all(b > a for a, b in zip(values, values[1:]))
+
+
 def summarize_soak_buckets(
     interval_rows,
     warmup_ms=60_000,
@@ -181,8 +210,9 @@ def summarize_soak_buckets(
     required_buckets=6,
     host_samples=None,
     allow_short=False,
+    host_origin_ms=None,
 ):
-    """Validate continuous soak intervals and aggregate 5-minute memory-growth buckets."""
+    """Validate continuous soak intervals and aggregate ALL complete 5-min memory-growth buckets."""
     if not interval_rows:
         raise ValueError("missing interval samples")
     prev_frames = -1
@@ -206,7 +236,8 @@ def summarize_soak_buckets(
             f"less than 30 minutes after warmup: got {completed_buckets} full 5-min buckets ({len(live)} samples), need {required_buckets}"
         )
 
-    bucket_count = required_buckets if not allow_short else max(1, completed_buckets)
+    # Preserve ALL complete 5-minute buckets (never truncate bucket 7+ on >31 min soaks).
+    bucket_count = completed_buckets if completed_buckets >= 1 else 1
     report = {
         "warmup_ms": warmup_ms,
         "interval_ms": interval_ms,
@@ -234,13 +265,16 @@ def summarize_soak_buckets(
             out["peak_mib"] = round(out["peak"] / MIB, 3)
             out["drift_mib"] = round((out["end"] - out["start"]) / MIB, 3)
             out["slope_mib_per_hour"] = _linear_slope_per_hour(meds_mib, bucket_ms)
+        else:
+            out["median_drift"] = round(meds[-1] - meds[0], 3) if len(meds) >= 2 else 0.0
         return out
 
     for key, is_bytes in (("static_bytes", True), ("vram_bytes", True), ("nodes", False), ("objects", False)):
         report[key] = bucket_stats([r[key] for r in live], is_bytes=is_bytes)
 
     if host_samples:
-        live_host = [h for h in host_samples if h["elapsed_ms"] >= warmup_ms]
+        h_origin = warmup_ms if host_origin_ms is None else host_origin_ms
+        live_host = [h for h in host_samples if h["elapsed_ms"] >= h_origin]
         if live_host:
             for src_key, out_key in (("working_set_bytes", "host_working_set_bytes"),
                                      ("private_bytes", "host_private_bytes")):
@@ -250,7 +284,7 @@ def summarize_soak_buckets(
                     for h in live_host:
                         if src_key not in h or h[src_key] is None:
                             continue
-                        b = int((h["elapsed_ms"] - warmup_ms) // bucket_ms)
+                        b = int((h["elapsed_ms"] - h_origin) // bucket_ms)
                         if 0 <= b < bucket_count:
                             buckets_vals[b].append(h[src_key])
                     meds = [statistics.median(b) for b in buckets_vals if b]
@@ -268,7 +302,50 @@ def summarize_soak_buckets(
     return report
 
 
-GIB = 1024 * 1024 * 1024
+def evaluate_soak_growth(soak_buckets):
+    """Evaluate A15 bounded-growth invariants across all 5-minute soak buckets."""
+    checks = {}
+    details = {}
+    for key in ("static_bytes", "vram_bytes", "host_working_set_bytes", "host_private_bytes"):
+        if key not in soak_buckets:
+            continue
+        series = soak_buckets[key]
+        lim = SOAK_GROWTH_LIMITS[key]
+        meds = series.get("median_5min_mib", [])
+        slope = float(series.get("slope_mib_per_hour", 0.0))
+        mono = _strictly_increasing(meds) and (meds[-1] - meds[0]) > lim["monotonic_noise_floor_mib"]
+        within_slope = slope <= lim["max_slope_mib_per_hour"]
+        ok = within_slope and not mono
+        checks[key] = ok
+        details[key] = {
+            "slope_mib_per_hour": slope,
+            "max_slope_mib_per_hour": lim["max_slope_mib_per_hour"],
+            "monotonic_unbounded": mono,
+            "passed": ok,
+        }
+    for key in ("nodes", "objects"):
+        if key not in soak_buckets:
+            continue
+        series = soak_buckets[key]
+        lim = SOAK_GROWTH_LIMITS[key]
+        meds = series.get("median_5min", [])
+        drift = (meds[-1] - meds[0]) if len(meds) >= 2 else 0.0
+        mono = _strictly_increasing(meds) and drift > lim["monotonic_noise_floor"]
+        within_drift = drift <= lim["max_median_drift"]
+        ok = within_drift and not mono
+        checks[key] = ok
+        details[key] = {
+            "median_drift": drift,
+            "max_median_drift": lim["max_median_drift"],
+            "monotonic_unbounded": mono,
+            "passed": ok,
+        }
+    return {
+        "passed": bool(checks) and all(checks.values()),
+        "checks": checks,
+        "details": details,
+    }
+
 
 A15_BUDGETS = {
     "1440p_high": {
@@ -290,6 +367,8 @@ A15_BUDGETS = {
         "peak_ram_gib": 16.0,
     },
 }
+
+_VULKAN_API_RE = re.compile(r"^1\.\d+(\.\d+)?$")
 
 
 def _distribution_block(rows):
@@ -325,8 +404,8 @@ def _distribution_block(rows):
     return out
 
 
-def evaluate_a15_gates(summary, preset, target_gpu_substring="RTX 5060 Ti"):
-    """Evaluate A15 frame, hitch, VRAM, RAM, hardware and cleanliness gates."""
+def evaluate_a15_gates(summary, preset, target_gpu_substring="RTX 5060 Ti", vulkan_log_verified=True):
+    """Evaluate A15 frame, hitch, VRAM, RAM, hardware, Vulkan, soak-growth and cleanliness gates."""
     if preset not in A15_BUDGETS:
         raise ValueError(f"unknown A15 preset: {preset}")
     budget = A15_BUDGETS[preset]
@@ -338,6 +417,19 @@ def evaluate_a15_gates(summary, preset, target_gpu_substring="RTX 5060 Ti"):
     disallowed = any(tok in adapter_lower for tok in ("llvmpipe", "swiftshader", "microsoft basic", "radeon", "intel"))
     gpu_ok = bool(target_gpu_substring.lower() in adapter_lower and not disallowed)
 
+    driver_name = str(meta.get("rendering_driver", "")).lower()
+    api_str = str(meta.get("adapter_api", "")).strip()
+    has_scale = "scaling_3d_scale" in meta and meta["scaling_3d_scale"] is not None
+    scale_3d = float(meta["scaling_3d_scale"]) if has_scale else 0.0
+    forward_plus_vulkan = (
+        meta.get("rendering_method") == "forward_plus"
+        and driver_name == "vulkan"
+        and bool(_VULKAN_API_RE.match(api_str))
+        and bool(vulkan_log_verified)
+        and has_scale
+        and abs(scale_3d - 1.0) < 1e-6
+    )
+
     peak_vram_bytes = steady["vram_bytes"]["peak"]
     if host.get("gpu_vram_peak_mib"):
         peak_vram_bytes = max(peak_vram_bytes, int(host["gpu_vram_peak_mib"] * MIB))
@@ -347,12 +439,16 @@ def evaluate_a15_gates(summary, preset, target_gpu_substring="RTX 5060 Ti"):
         host.get("private_peak_bytes", 0),
     )
 
+    distinct_pads = {r["pad"] for r in summary.get("runs", [])}
+    routes_ok = summary.get("smoke", False) or REQUIRED_PADS.issubset(distinct_pads)
+
     checks = {
         "native_windows_os": meta.get("os") == "Windows",
-        "forward_plus_vulkan": meta.get("rendering_method") == "forward_plus" and bool(meta.get("adapter_api")),
+        "forward_plus_vulkan": forward_plus_vulkan,
         "discrete_target_gpu": gpu_ok,
         "native_fb_resolution": list(meta.get("fb_size", [])) == budget["fb_size"],
         "quality_matches_preset": meta.get("quality") == budget["quality"],
+        "all_three_routes_covered": routes_ok,
         "p95_within_budget": steady["wall_ms"]["p95"] <= budget["p95_ms"],
         "p99_within_budget": steady["wall_ms"]["p99"] <= budget["p99_ms"],
         "no_hitch_over_100ms": summary["slow_frames"]["over_100ms_count"] == 0,
@@ -362,7 +458,17 @@ def evaluate_a15_gates(summary, preset, target_gpu_substring="RTX 5060 Ti"):
         "all_digests_matched": summary["all_digests_matched"],
         "qualifies_a15_not_smoke": not summary.get("smoke", False),
     }
-    return {
+
+    soak_growth = None
+    if summary.get("soak_mode"):
+        buckets = summary.get("soak_buckets")
+        if buckets:
+            soak_growth = evaluate_soak_growth(buckets)
+            checks["soak_memory_bounded"] = soak_growth["passed"]
+        else:
+            checks["soak_memory_bounded"] = False
+
+    out = {
         "preset": preset,
         "budget": budget,
         "measured": {
@@ -376,6 +482,9 @@ def evaluate_a15_gates(summary, preset, target_gpu_substring="RTX 5060 Ti"):
         "checks": checks,
         "passed": all(checks.values()),
     }
+    if soak_growth is not None:
+        out["soak_growth"] = soak_growth
+    return out
 
 
 def summarize_host_telemetry(host_samples):
@@ -435,9 +544,28 @@ def summarize_native_run(
         raise ValueError("mismatched run records and frame series")
     if not allow_smoke and len(run_records) < 3:
         raise ValueError(f"incomplete benchmark: got {len(run_records)} runs, need at least 3")
+    if not allow_smoke:
+        distinct_pads = {r["pad"] for r in run_records}
+        if not REQUIRED_PADS.issubset(distinct_pads):
+            raise ValueError(
+                f"missing required extraction routes: got {sorted(distinct_pads)}, need {sorted(REQUIRED_PADS)}"
+            )
+    if any("FAIL native_bench" in line for line in log_lines):
+        raise ValueError("incomplete run: FAIL native_bench recorded in engine log")
+    expected_pass = f"PASS native_bench {len(run_records)}"
+    if log_lines.count(expected_pass) != 1:
+        raise ValueError(f"incomplete run: missing exact '{expected_pass}' marker in engine log")
+    if soak_mode and not interval_rows:
+        raise ValueError("missing interval samples in soak mode")
+
+    aligned_host = align_host_telemetry_to_origin(host_samples, meta.get("origin_unix_ms"))
 
     engine_errors = sum(
         ("ERROR:" in line or "SCRIPT ERROR:" in line)
+        for line in log_lines
+    )
+    vulkan_log_verified = any(
+        _VULKAN_RE.match(line.strip()) and _VULKAN_RE.match(line.strip()).group("renderer") == "Forward+"
         for line in log_lines
     )
 
@@ -455,7 +583,7 @@ def summarize_native_run(
         if golden_pins[pin_key] != [actual_pin]:
             raise ValueError(f"U-14 replay digest mismatch for {pad}: got {actual_pin}")
         validate_frame_series(rows, expected_ticks=rec["ticks"], choices=7, allow_batched_smoke=allow_smoke)
-        slow = detect_slow_frames(rows, run_index=idx, pad=pad, host_samples=host_samples)
+        slow = detect_slow_frames(rows, run_index=idx, pad=pad, host_samples=aligned_host)
         over_50 += slow["over_50ms_count"]
         over_100 += slow["over_100ms_count"]
         slow_events.extend(slow["events"])
@@ -490,16 +618,34 @@ def summarize_native_run(
             "events": slow_events,
         },
         "runs": runs_summary,
-        "host_summary": summarize_host_telemetry(host_samples),
+        "host_summary": summarize_host_telemetry(aligned_host),
     }
-    if interval_rows is not None:
+    if interval_rows is not None and (soak_mode or len(interval_rows) > 0):
+        # Steady-state intervals emitted by native_bench.gd start at ms=0 after warmup
+        # and carry elapsed_ms >= warmup_ms; legacy/combined series include warmup at ms=0.
+        steady_based = (
+            "steady_origin_offset_ms" in meta
+            or ("elapsed_ms" in interval_rows[0] and interval_rows[0]["elapsed_ms"] >= meta.get("warmup_ms", 0) and interval_rows[0]["ms"] < 5000)
+        )
+        if steady_based:
+            bucket_warmup_ms = 0
+            host_origin_ms = meta.get("steady_origin_offset_ms", interval_rows[0].get("elapsed_ms", meta.get("warmup_ms", 60_000)))
+        else:
+            bucket_warmup_ms = meta.get("warmup_ms", 60_000)
+            host_origin_ms = bucket_warmup_ms
         summary["soak_buckets"] = summarize_soak_buckets(
             interval_rows,
-            warmup_ms=meta.get("warmup_ms", 60_000),
-            host_samples=host_samples,
+            warmup_ms=bucket_warmup_ms,
+            host_samples=aligned_host,
             allow_short=allow_smoke or not soak_mode,
+            host_origin_ms=host_origin_ms,
         )
-    summary["a15"] = evaluate_a15_gates(summary, meta["preset"], target_gpu_substring=target_gpu_substring)
+    summary["a15"] = evaluate_a15_gates(
+        summary,
+        meta["preset"],
+        target_gpu_substring=target_gpu_substring,
+        vulkan_log_verified=vulkan_log_verified,
+    )
     return summary
 
 
@@ -527,6 +673,7 @@ def summarize_native_stress(
     if not static_steps or not entity_steps:
         raise ValueError("missing static or entity stress series")
     engine_errors = sum(("ERROR:" in line or "SCRIPT ERROR:" in line) for line in log_lines)
+    aligned_host = align_host_telemetry_to_origin(host_samples, meta.get("origin_unix_ms"))
 
     def ms_quantiles(us_values):
         q = nearest_rank_quantiles(us_values)
@@ -586,7 +733,7 @@ def summarize_native_stress(
             "entities_max_within_60hz": max_within(entity_out, 16.67),
             "entities_max_within_120hz": max_within(entity_out, 8.33),
         },
-        "host_summary": summarize_host_telemetry(host_samples),
+        "host_summary": summarize_host_telemetry(aligned_host),
     }
 
 
@@ -662,9 +809,3 @@ def parse_release_startup_log(lines, target_gpu_substring="RTX 5060 Ti"):
         "recipe_digest": ready_digest,
         "engine_errors": 0,
     }
-
-
-
-
-
-

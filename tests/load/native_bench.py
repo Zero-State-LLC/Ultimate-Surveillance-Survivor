@@ -66,10 +66,6 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def is_wsl():
-    return sys.platform == "linux" and "microsoft" in os.uname().release.lower()
-
-
 def to_win_path(path):
     p = Path(path).resolve()
     if sys.platform == "win32":
@@ -114,7 +110,6 @@ param(
     [Parameter(Mandatory=$true)][string]$ExePath,
     [Parameter(Mandatory=$true)][string]$ArgsJsonPath,
     [Parameter(Mandatory=$true)][string]$WorkDir,
-    [Parameter(Mandatory=$true)][string]$LogPath,
     [Parameter(Mandatory=$true)][string]$ProcTelPath,
     [Parameter(Mandatory=$true)][string]$GpuTelPath,
     [Parameter(Mandatory=$true)][string]$HostInfoPath,
@@ -205,56 +200,75 @@ New-Item -ItemType Directory -Force -Path $appData, $localAppData | Out-Null
 
 $argList = @(Get-Content -Raw -Path $ArgsJsonPath | ConvertFrom-Json)
 
-# Start single persistent nvidia-smi loop redirected to file (flushes immediately, zero per-sample spawns).
 $nvProc = $null
-try {
-    $nvProc = Start-Process -FilePath "nvidia-smi" -ArgumentList `
-        "--query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,memory.total,temperature.gpu,power.draw,clocks.current.sm", `
-        "--format=csv,noheader,nounits", `
-        "--loop-ms=$SampleMs" `
-        -NoNewWindow -RedirectStandardOutput $GpuTelPath -PassThru
-} catch {}
-
-$psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = $ExePath
-$psi.UseShellExecute = $false
-$psi.EnvironmentVariables["APPDATA"] = $appData
-$psi.EnvironmentVariables["LOCALAPPDATA"] = $localAppData
-$quoted = $argList | ForEach-Object {
-    if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
-}
-$psi.Arguments = ($quoted -join " ")
-
-$sw = [System.Diagnostics.Stopwatch]::StartNew()
+$proc = $null
+$telWriter = $null
+$exitCode = 1
+$elapsedTotal = 0
 $startLocalStr = (Get-Date).ToString("yyyy/MM/dd HH:mm:ss.fff")
-$proc = [System.Diagnostics.Process]::Start($psi)
-
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-$telWriter = [System.IO.StreamWriter]::new($ProcTelPath, $false, $utf8NoBom)
-$telWriter.WriteLine("local_ts,elapsed_ms,working_set_bytes,peak_working_set_bytes,private_bytes,page_faults,cpu_ms")
-while (-not $proc.HasExited) {
+try {
+    # Start single persistent nvidia-smi loop redirected to file (flushes immediately, zero per-sample spawns).
     try {
-        $proc.Refresh()
-        [uint32]$pf = 0; [uint64]$ws = 0; [uint64]$pws = 0; [uint64]$priv = 0
-        if ([PsapiMem]::TryRead($proc.Handle, [ref]$pf, [ref]$ws, [ref]$pws, [ref]$priv)) {
-            $nowTs = (Get-Date).ToString("yyyy/MM/dd HH:mm:ss.fff")
-            $cpuMs = [int64]$proc.TotalProcessorTime.TotalMilliseconds
-            $telWriter.WriteLine("$nowTs,$($sw.ElapsedMilliseconds),$ws,$pws,$priv,$pf,$cpuMs")
-        }
+        $nvProc = Start-Process -FilePath "nvidia-smi" -ArgumentList `
+            "--query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,memory.total,temperature.gpu,power.draw,clocks.current.sm", `
+            "--format=csv,noheader,nounits", `
+            "--loop-ms=$SampleMs" `
+            -NoNewWindow -RedirectStandardOutput $GpuTelPath -PassThru
     } catch {}
-    Start-Sleep -Milliseconds $SampleMs
-}
-$proc.WaitForExit()
-$elapsedTotal = $sw.ElapsedMilliseconds
-$exitCode = $proc.ExitCode
-$telWriter.Flush()
-$telWriter.Close()
 
-if ($null -ne $nvProc) {
-    try {
-        if (-not $nvProc.HasExited) { $nvProc.Kill() }
-        $nvProc.WaitForExit(3000) | Out-Null
-    } catch {}
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $ExePath
+    $psi.UseShellExecute = $false
+    $psi.EnvironmentVariables["APPDATA"] = $appData
+    $psi.EnvironmentVariables["LOCALAPPDATA"] = $localAppData
+    $quoted = $argList | ForEach-Object {
+        if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
+    }
+    $psi.Arguments = ($quoted -join " ")
+
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $startLocalStr = (Get-Date).ToString("yyyy/MM/dd HH:mm:ss.fff")
+    $proc = [System.Diagnostics.Process]::Start($psi)
+
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $telWriter = [System.IO.StreamWriter]::new($ProcTelPath, $false, $utf8NoBom)
+    $telWriter.WriteLine("unix_ms,local_ts,elapsed_ms,working_set_bytes,peak_working_set_bytes,private_bytes,page_faults,cpu_ms")
+    while (-not $proc.HasExited) {
+        try {
+            $proc.Refresh()
+            [uint32]$pf = 0; [uint64]$ws = 0; [uint64]$pws = 0; [uint64]$priv = 0
+            if ([PsapiMem]::TryRead($proc.Handle, [ref]$pf, [ref]$ws, [ref]$pws, [ref]$priv)) {
+                $nowUnixMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                $nowTs = (Get-Date).ToString("yyyy/MM/dd HH:mm:ss.fff")
+                $cpuMs = [int64]$proc.TotalProcessorTime.TotalMilliseconds
+                $telWriter.WriteLine("$nowUnixMs,$nowTs,$($sw.ElapsedMilliseconds),$ws,$pws,$priv,$pf,$cpuMs")
+            }
+        } catch {}
+        Start-Sleep -Milliseconds $SampleMs
+    }
+    $proc.WaitForExit()
+    $elapsedTotal = $sw.ElapsedMilliseconds
+    $exitCode = $proc.ExitCode
+} finally {
+    if ($null -ne $telWriter) {
+        try { $telWriter.Flush() } catch {}
+        try { $telWriter.Close() } catch {}
+        try { $telWriter.Dispose() } catch {}
+    }
+    if ($null -ne $proc) {
+        try {
+            if (-not $proc.HasExited) { $proc.Kill() }
+            $proc.WaitForExit(3000) | Out-Null
+        } catch {}
+        try { $proc.Dispose() } catch {}
+    }
+    if ($null -ne $nvProc) {
+        try {
+            if (-not $nvProc.HasExited) { $nvProc.Kill() }
+            $nvProc.WaitForExit(3000) | Out-Null
+        } catch {}
+        try { $nvProc.Dispose() } catch {}
+    }
 }
 
 Write-Output ("RUNNER_DONE exit={0} elapsed_ms={1} start_local={2}" -f $exitCode, $elapsedTotal, ($startLocalStr -replace ' ','T'))
@@ -267,6 +281,7 @@ param(
     [Parameter(Mandatory=$true)][string]$ExePath,
     [Parameter(Mandatory=$true)][string]$WorkDir,
     [int]$Runs = 5,
+    [int]$GpuIndex = 0,
     [string]$Resolution = "2560x1440",
     [switch]$High
 )
@@ -285,27 +300,40 @@ for ($i = 0; $i -lt $Runs; $i++) {
     $psi.EnvironmentVariables["APPDATA"] = $appData
     $psi.EnvironmentVariables["LOCALAPPDATA"] = $localAppData
     $userArgs = if ($High) { "-- --operations --high" } else { "-- --operations" }
-    $psi.Arguments = "--rendering-driver vulkan --gpu-index 0 --resolution $Resolution --quit-after 10 --log-file `"$logFile`" $userArgs"
+    $psi.Arguments = "--rendering-driver vulkan --gpu-index $GpuIndex --resolution $Resolution --quit-after 10 --log-file `"$logFile`" $userArgs"
 
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    $proc = [System.Diagnostics.Process]::Start($psi)
+    $proc = $null
     $readyMs = -1.0
-    while (-not $proc.HasExited) {
-        if ($readyMs -lt 0 -and (Test-Path $logFile)) {
-            try {
-                $fs = [System.IO.File]::Open($logFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
-                $sr = New-Object System.IO.StreamReader($fs)
-                $txt = $sr.ReadToEnd()
-                $sr.Close()
-                $fs.Close()
-                if ($txt -match "READY Civic Pulse [a-f0-9]{64}") {
-                    $readyMs = [math]::Round($sw.Elapsed.TotalMilliseconds, 3)
-                }
-            } catch {}
+    $exitCode = 1
+    try {
+        $proc = [System.Diagnostics.Process]::Start($psi)
+        while (-not $proc.HasExited) {
+            if ($readyMs -lt 0 -and (Test-Path $logFile)) {
+                try {
+                    $fs = [System.IO.File]::Open($logFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+                    $sr = New-Object System.IO.StreamReader($fs)
+                    $txt = $sr.ReadToEnd()
+                    $sr.Close()
+                    $fs.Close()
+                    if ($txt -match "READY Civic Pulse [a-f0-9]{64}") {
+                        $readyMs = [math]::Round($sw.Elapsed.TotalMilliseconds, 3)
+                    }
+                } catch {}
+            }
+            Start-Sleep -Milliseconds 5
         }
-        Start-Sleep -Milliseconds 5
+        $proc.WaitForExit()
+        $exitCode = $proc.ExitCode
+    } finally {
+        if ($null -ne $proc) {
+            try {
+                if (-not $proc.HasExited) { $proc.Kill() }
+                $proc.WaitForExit(3000) | Out-Null
+            } catch {}
+            try { $proc.Dispose() } catch {}
+        }
     }
-    $proc.WaitForExit()
     $totalMs = [math]::Round($sw.Elapsed.TotalMilliseconds, 3)
     if ($readyMs -lt 0 -and (Test-Path $logFile)) {
         $txt = Get-Content -Raw -Path $logFile
@@ -315,7 +343,7 @@ for ($i = 0; $i -lt $Runs; $i++) {
     }
     $results += [ordered]@{
         run = $i
-        exit_code = $proc.ExitCode
+        exit_code = $exitCode
         ready_ms = $readyMs
         total_ms = $totalMs
         log_file = $logFile
@@ -368,7 +396,9 @@ def merge_host_telemetry(proc_csv_path, gpu_csv_path, start_local_ms):
         with proc_csv_path.open(newline="", encoding="utf-8-sig") as f:
             for row in csv.DictReader(f):
                 ts_ms = _parse_local_ms(row["local_ts"]) or 0
+                unix_raw = row.get("unix_ms")
                 entry = {
+                    "unix_ms": int(unix_raw) if unix_raw not in (None, "") else None,
                     "local_ts": row["local_ts"],
                     "elapsed_ms": int(row["elapsed_ms"]),
                     "working_set_bytes": int(row["working_set_bytes"]),
@@ -388,23 +418,32 @@ def merge_host_telemetry(proc_csv_path, gpu_csv_path, start_local_ms):
     return samples
 
 
+def _assert_outside_repo(path, label):
+    resolved = Path(path).resolve()
+    if resolved == ROOT or ROOT in resolved.parents:
+        raise ValueError(f"Refusing to write {label} inside Git repository: {resolved}")
+    return resolved
+
+
 def _prepare_work_dir(out_dir, win_work):
-    out = out_dir.resolve()
-    if out == ROOT or ROOT in out.parents:
-        raise ValueError(f"Refusing to write private artifacts inside Git repository: {out}")
+    out = _assert_outside_repo(out_dir, "private artifacts")
     if out.exists() and any(out.iterdir()):
         raise ValueError(f"Output directory already exists and is non-empty: {out}")
-    out.mkdir(parents=True, exist_ok=True)
 
-    # Use native Windows filesystem path for fast Godot CSV/log I/O when under WSL.
+    # Validate work dir BEFORE creating directories so rejected inputs leave zero side effects.
     if win_work:
-        work = Path(win_work).resolve()
+        work = _assert_outside_repo(win_work, "Windows work directory")
+        if work.exists() and any(work.iterdir()):
+            raise ValueError(f"Windows work directory already exists and is non-empty: {work}")
+        out.mkdir(parents=True, exist_ok=True)
         work.mkdir(parents=True, exist_ok=True)
     elif str(out).startswith("/mnt/"):
+        out.mkdir(parents=True, exist_ok=True)
         work = out / "_winwork"
         work.mkdir(parents=True, exist_ok=True)
     else:
-        base = default_win_work_base()
+        base = _assert_outside_repo(default_win_work_base(), "Windows work base directory")
+        out.mkdir(parents=True, exist_ok=True)
         base.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix=f"work-{out.name}-", dir=base))
     return out, work
@@ -496,7 +535,6 @@ def run_bench_or_soak(args):
             "-ExePath", to_win_path(godot_path),
             "-ArgsJsonPath", to_win_path(args_json),
             "-WorkDir", to_win_path(work_dir),
-            "-LogPath", to_win_path(log_path),
             "-ProcTelPath", to_win_path(proc_tel),
             "-GpuTelPath", to_win_path(gpu_tel),
             "-HostInfoPath", to_win_path(host_info_path),
@@ -529,6 +567,7 @@ def run_bench_or_soak(args):
     if meta is None or warm_info is None:
         raise RuntimeError("Missing meta or warmup line in engine.log")
     meta["warmup_ms"] = warm_info["warmup_ms"]
+    meta["steady_origin_offset_ms"] = warm_info.get("steady_offset_ms", warm_info["warmup_ms"])
     meta["pack_sha256"] = pack_before
     meta["godot_exe_name"] = godot_path.name
     meta["godot_exe_sha256"] = godot_sha
@@ -538,7 +577,8 @@ def run_bench_or_soak(args):
     warmup_rows = nm.load_frame_csv(csv_dir / warm_info["csv"])
     frames_by_run = [nm.load_frame_csv(csv_dir / rec["csv"]) for rec in run_records]
     start_epoch_ms = _parse_runner_footer(res.stdout)
-    host_samples = merge_host_telemetry(proc_tel, gpu_tel, start_epoch_ms)
+    raw_host_samples = merge_host_telemetry(proc_tel, gpu_tel, start_epoch_ms)
+    host_samples = nm.align_host_telemetry_to_origin(raw_host_samples, meta.get("origin_unix_ms"))
     host_info = json.loads(host_info_path.read_text(encoding="utf-8-sig")) if host_info_path.exists() else {}
     golden_pins = json.loads((ROOT / "tests/extraction/editor-packs.json").read_text(encoding="utf-8"))
 
@@ -551,7 +591,7 @@ def run_bench_or_soak(args):
         golden_pins=golden_pins,
         log_lines=log_lines,
         allow_smoke=args.smoke,
-        interval_rows=intervals if intervals else None,
+        interval_rows=intervals if (args.mode == "soak" or intervals) else None,
         soak_mode=(args.mode == "soak"),
         target_gpu_substring=args.target_gpu,
     )
@@ -632,7 +672,6 @@ def run_stress(args):
             "-ExePath", to_win_path(godot_path),
             "-ArgsJsonPath", to_win_path(args_json),
             "-WorkDir", to_win_path(work_dir),
-            "-LogPath", to_win_path(log_path),
             "-ProcTelPath", to_win_path(proc_tel),
             "-GpuTelPath", to_win_path(gpu_tel),
             "-HostInfoPath", to_win_path(host_info_path),
@@ -664,7 +703,8 @@ def run_stress(args):
     meta["godot_exe_sha256"] = godot_sha
 
     start_epoch_ms = _parse_runner_footer(res.stdout)
-    host_samples = merge_host_telemetry(proc_tel, gpu_tel, start_epoch_ms)
+    raw_host_samples = merge_host_telemetry(proc_tel, gpu_tel, start_epoch_ms)
+    host_samples = nm.align_host_telemetry_to_origin(raw_host_samples, meta.get("origin_unix_ms"))
     host_info = json.loads(host_info_path.read_text(encoding="utf-8-sig")) if host_info_path.exists() else {}
 
     report = nm.summarize_native_stress(meta, static_steps, entity_steps, host_samples, log_lines)
@@ -704,6 +744,7 @@ def run_release_startup(args):
         "-ExePath", to_win_path(exe_path),
         "-WorkDir", to_win_path(work_dir),
         "-Runs", str(runs_n),
+        "-GpuIndex", str(args.gpu_index),
         "-Resolution", resolution,
     ]
     if args.preset == "1440p_high":
