@@ -25,13 +25,13 @@ func _run():
 	var st: Dictionary = game.horde.stats()
 	check(st.max_per_chunk == 2048, "pre-allocated 2048 slots per chunk/archetype")
 	check(st.buffer_floats == 2048 * 20, "bulk buffer allocated at instance_count * 20 (40960 floats)")
-	check(st.chunks >= 1 and st.allocated_slots >= 2048 * 3, "spatial chunks pre-provisioned")
+	check(st.chunks >= 1 and st.allocated_slots >= 2048 * HordeMesh.Vat.ARCH_COUNT, "spatial chunks pre-provisioned")
 	check(st.physics_nodes == 0 and st.skeleton_nodes == 0 and st.animation_player_nodes == 0,
 		"zero physics/skeleton/AnimationPlayer nodes in MultiMesh layer")
 
 	# Verify tight custom_aabb on every MultiMeshInstance3D.
 	var mm_nodes: Array = game.horde.find_children("*", "MultiMeshInstance3D", true, false)
-	check(mm_nodes.size() == st.chunks * 3, "one MultiMeshInstance3D per chunk per archetype")
+	check(mm_nodes.size() == st.chunks * HordeMesh.Vat.ARCH_COUNT, "one MultiMeshInstance3D per chunk per archetype")
 	var aabbs_before := []
 	for n: MultiMeshInstance3D in mm_nodes:
 		check(n.custom_aabb.has_volume() and n.custom_aabb.size.x == HordeMesh.CHUNK_SIZE,

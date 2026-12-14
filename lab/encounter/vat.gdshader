@@ -7,10 +7,13 @@ render_mode diffuse_burley, specular_schlick_ggx;
 //   .y = track index (0 = idle/patrol, 1 = pursuit/hover, 2 = windup/cast)
 //   .z = blend weight between idle track 0 and active track [0, 1]
 //   .w = hit flash / recoil intensity [0, 1]
+// Mesh vertex colors are pre-baked in linear space; MultiMesh INSTANCE_COLOR stays neutral white
+// so per-part ink/brass/enamel/lamp contrast matches the handcrafted Civic Pulse actors.
 uniform sampler2D vat_pos : filter_nearest, repeat_disable;
 uniform sampler2D vat_norm : filter_nearest, repeat_disable;
 uniform int vat_frames = 16;
 uniform int vat_tracks = 3;
+uniform float vat_time = 0.0;
 uniform bool high_contrast = false;
 uniform bool reduced_motion = false;
 uniform float neon_boost = 0.0;
@@ -47,7 +50,7 @@ void vertex() {
 	int frames = max(1, vat_frames);
 	int tracks = max(1, vat_tracks);
 	int vid = clamp(int(round(UV2.x)), 0, tex_sz.x - 1);
-	float phase = reduced_motion ? 0.0 : fract(INSTANCE_CUSTOM.x);
+	float phase = reduced_motion ? 0.0 : fract(INSTANCE_CUSTOM.x + vat_time);
 	float frame_f = phase * float(frames);
 	int track = clamp(int(round(INSTANCE_CUSTOM.y)), 0, tracks - 1);
 	float blend = reduced_motion ? 0.0 : clamp(INSTANCE_CUSTOM.z, 0.0, 1.0);
@@ -65,26 +68,25 @@ void vertex() {
 			NORMAL = normalize(mixed_n);
 		}
 
-		// Subtle impact squash/flare on hit without mutating world position.
-		float squash = hit * 0.12;
-		vec3 scaled = VERTEX * vec3(1.0 + squash, 1.0 - squash * 0.6, 1.0 + squash);
+		// Subtle impact squash/recoil on hit without mutating world position.
+		float squash = hit * 0.08;
+		vec3 scaled = VERTEX * vec3(1.0 + squash, 1.0 - squash * 0.5, 1.0 + squash);
 		VERTEX = scaled + delta;
 	}
 
 	inst_color = COLOR;
-	hit_flash = reduced_motion ? hit * 0.45 : hit;
+	hit_flash = reduced_motion ? hit * 0.35 : hit;
 	emissive_mask = UV2.y;
 }
 
 void fragment() {
 	vec3 base_albedo = inst_color.rgb;
-	if (high_contrast) {
-		base_albedo = mix(base_albedo, vec3(1.0, 0.92, 0.62), 0.22);
-	}
-	vec3 flash_tint = vec3(1.0, 0.96, 0.78);
-	ALBEDO = mix(base_albedo, flash_tint, hit_flash * 0.65);
-	ROUGHNESS = high_contrast ? 0.35 : 0.42;
-	METALLIC = 0.24;
-	float glow = emissive_mask * (0.85 + neon_boost * 0.55) + hit_flash * 1.45;
-	EMISSION = mix(base_albedo, flash_tint, hit_flash) * glow;
+	vec3 flash_tint = vec3(1.0, 0.92, 0.70);
+	ALBEDO = mix(base_albedo, flash_tint, hit_flash * 0.30);
+	// Match original toy-scale PBR enamel/brass sheen on hulls; warm visors/lamps glow unshaded.
+	METALLIC = mix(0.36, 0.0, emissive_mask);
+	ROUGHNESS = mix(0.32, 0.85, emissive_mask);
+	float lamp_glow = emissive_mask * (0.95 + neon_boost * 0.30);
+	float rim_hc = high_contrast ? pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * 0.45 : 0.0;
+	EMISSION = base_albedo * lamp_glow + flash_tint * (hit_flash * 0.28 + rim_hc);
 }

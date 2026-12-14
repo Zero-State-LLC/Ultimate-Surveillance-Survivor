@@ -20,7 +20,7 @@ func _run():
 	check(vat_a.vat_digest().length() == 64, "VAT digest is valid SHA-256")
 	check(vat_a.vat_digest() == vat_b.vat_digest(), "procedural VAT baking is byte-for-byte deterministic")
 	var sum := vat_a.vat_summary()
-	check(sum.archetypes == 3 and sum.frames == 16 and sum.tracks == 3, "3 archetypes x 16 frames x 3 tracks baked")
+	check(sum.archetypes == 6 and sum.frames == 16 and sum.tracks == 3, "6 distinct archetypes x 16 frames x 3 tracks baked")
 	for arch in Vat.ARCH_COUNT:
 		var pos_img := vat_a.pos_textures[arch].get_image()
 		var norm_img := vat_a.norm_textures[arch].get_image()
@@ -28,7 +28,7 @@ func _run():
 			"VAT pos texture dims match vertex_count x (frames*tracks)")
 		check(norm_img.get_width() == sum.vertex_counts[arch] and norm_img.get_height() == 48,
 			"VAT norm texture dims match")
-		# Verify Godot 4.7.2 CW outward front-face winding on EVERY triangle of all 3 archetypes.
+		# Verify Godot 4.7.2 CW outward front-face winding on EVERY triangle of all 6 archetypes.
 		var surf := vat_a.meshes[arch].surface_get_arrays(0)
 		var verts: PackedVector3Array = surf[Mesh.ARRAY_VERTEX]
 		var norms: PackedVector3Array = surf[Mesh.ARRAY_NORMAL]
@@ -68,7 +68,7 @@ func _run():
 	horde.present(state, hits, false, false, "high")
 	var st := horde.stats()
 	check(st.visible_instances == 3, "3 distinct archetype enemies projected")
-	check(st.archetype_counts == [1, 1, 1], "all 3 VAT archetypes populated: " + str(st.archetype_counts))
+	check(st.archetype_counts == [1, 1, 0, 0, 0, 1], "3 distinct VAT archetypes populated: " + str(st.archetype_counts))
 	check(st.skeleton_nodes == 0 and st.animation_player_nodes == 0, "zero CPU skeleton or AnimationPlayer nodes")
 
 	# Inspect packed INSTANCE_CUSTOM slots directly in chunk(0,0) CPU staging buffers.
@@ -107,12 +107,31 @@ func _run():
 			"casting": (i % 7) == 0,
 			"hit": 0.5 if (i % 11) == 0 else 0.0,
 		})
+	# Guard against monochrome tint washout and archetype collapse regressions.
+	var seen_archs := {}
+	for k in ["victorianVendor", "interceptorDrone", "fogAnalyticsCloud", "relayWarden", "autonomousInformant", "sutroSignalWitch"]:
+		var a := Vat.archetype_for(k)
+		check(a >= 0 and not seen_archs.has(a), "distinct VAT silhouette for " + k)
+		seen_archs[a] = true
+		check(Vat.tint_for(k) == Color.WHITE, "neutral instance tint preserves baked per-part palette for " + k)
+
+	# Verify GPU vat_time uniform advances smoothly without dirtying stationary MultiMesh buffers.
+	var s1000_first: Dictionary
 	for t in range(1, 11):
 		horde.present_synthetic(synth, t, false, false, "high")
+		if t == 1:
+			s1000_first = horde.stats()
 	var s1000 := horde.stats()
+	check(s1000_first.dirty_uploads > 0 and s1000.dirty_uploads == 0,
+		"GPU vat_time animates stationary horde with zero per-frame buffer re-uploads: got " + str(s1000.dirty_uploads))
+	check(float(horde.vat.materials[0].get_shader_parameter("vat_time")) > 0.2,
+		"GPU vat_time shader uniform advances with tick")
 	check(s1000.visible_instances == 1000, "1000 animated VAT instances sustained")
-	check(s1000.archetype_counts[0] > 300 and s1000.archetype_counts[1] > 300 and s1000.archetype_counts[2] > 300,
-		"all 3 VAT archetypes populated at 1000 density")
+	var populated := 0
+	for c in s1000.archetype_counts:
+		if c > 150:
+			populated += 1
+	check(populated == 6, "all 6 distinct VAT archetypes populated at 1000 density: " + str(s1000.archetype_counts))
 
 	horde.free()
 	if not failed:

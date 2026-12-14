@@ -29,7 +29,7 @@ var _visible := 0
 
 func _ready():
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.11, 0.11, 0.24)
+	mesh.size = Vector3(0.06, 0.03, 0.14)
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.vertex_color_use_as_albedo = true
 	_mat.vertex_color_is_srgb = false
@@ -114,7 +114,7 @@ func present(state: Dictionary, district_index: int, quality: String, reduced: b
 			var phase := fposmod(float(tick) * 0.015 + float(g) * 0.137, 1.0)
 			var ang := float(g) * 2.3999632 # golden angle deterministic spread
 			var dist := 4.5 + fposmod(float(g) * 1.73, 14.0)
-			var pos := Vector3(center.x + cos(ang) * dist, center.y + 0.08 + sin(phase * PI) * 0.35, center.z + sin(ang) * dist)
+			var pos := Vector3(center.x + cos(ang) * dist, center.y + 0.04 + sin(phase * PI) * 0.06, center.z + sin(ang) * dist)
 			_write(count, pos, ang, 0.55 + 0.45 * sin(phase * PI), accent)
 			count += 1
 

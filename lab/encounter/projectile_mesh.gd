@@ -6,7 +6,7 @@ extends Node3D
 const MAX_PROJECTILES := 2048
 const STRIDE := 20
 const BUF_FLOATS := MAX_PROJECTILES * STRIDE
-const Q := 256.0
+const INV_Q := 1.0 / 256.0
 
 const PLAYER_TINT := Color("79ffda")
 const SYNC_TINT := Color("ffda75")
@@ -19,11 +19,15 @@ var _node: MultiMeshInstance3D
 var _buf := PackedFloat32Array()
 var _visible := 0
 var _mat := StandardMaterial3D.new()
+var _player_lin := PLAYER_TINT.srgb_to_linear()
+var _sync_lin := SYNC_TINT.srgb_to_linear()
+var _hostile_lin := HOSTILE_TINT.srgb_to_linear()
+var _pattern_lin := PATTERN_TINT.srgb_to_linear()
 
 
 func _ready():
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.28, 0.22, 0.78)
+	mesh.size = Vector3(0.14, 0.14, 0.52)
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.vertex_color_use_as_albedo = true
 	_mat.vertex_color_is_srgb = false
@@ -37,6 +41,10 @@ func _ready():
 	_mm.visible_instance_count = 0
 
 	_buf.resize(BUF_FLOATS)
+	for slot in MAX_PROJECTILES:
+		var off := slot * STRIDE
+		_buf[off + 15] = 1.0
+		_buf[off + 19] = 1.0
 	_node = MultiMeshInstance3D.new()
 	_node.multimesh = _mm
 	_node.material_override = _mat
@@ -51,34 +59,6 @@ func reset():
 	_visible = 0
 
 
-func _write_slot(idx: int, pos: Vector3, dir_x: float, dir_z: float, scale_xyz: Vector3, tint: Color):
-	var yaw := atan2(dir_x, dir_z)
-	var c := cos(yaw)
-	var s := sin(yaw)
-	var lin := tint.srgb_to_linear()
-	var off := idx * STRIDE
-	_buf[off + 0] = c * scale_xyz.x
-	_buf[off + 1] = 0.0
-	_buf[off + 2] = s * scale_xyz.z
-	_buf[off + 3] = pos.x
-	_buf[off + 4] = 0.0
-	_buf[off + 5] = scale_xyz.y
-	_buf[off + 6] = 0.0
-	_buf[off + 7] = pos.y
-	_buf[off + 8] = -s * scale_xyz.x
-	_buf[off + 9] = 0.0
-	_buf[off + 10] = c * scale_xyz.z
-	_buf[off + 11] = pos.z
-	_buf[off + 12] = lin.r
-	_buf[off + 13] = lin.g
-	_buf[off + 14] = lin.b
-	_buf[off + 15] = 1.0
-	_buf[off + 16] = 0.0
-	_buf[off + 17] = 0.0
-	_buf[off + 18] = 0.0
-	_buf[off + 19] = 1.0
-
-
 func present(state: Dictionary, high_contrast := false):
 	if not _mm:
 		return
@@ -91,17 +71,43 @@ func present(state: Dictionary, high_contrast := false):
 	var tick: int = int(state.get("tick", 0))
 	var count := 0
 	var boost := 1.25 if high_contrast else 1.0
+	var buf := _buf
 
 	# 1. Player projectiles
 	for shot in pulse.get("projectiles", []):
 		if count >= MAX_PROJECTILES:
 			break
-		var pos := Vector3(float(shot.x), float(shot.get("y", 256)), float(shot.z)) / Q
-		var tint := SYNC_TINT if shot.get("sync", false) else PLAYER_TINT
-		_write_slot(count, pos, float(shot.get("vx", 0)), float(shot.get("vz", 1)), Vector3(boost, boost, 1.3 * boost), tint)
+		var vx: float = float(shot.get("vx", 0))
+		var vz: float = float(shot.get("vz", 1))
+		var c := 1.0
+		var s := 0.0
+		var len_sq := vx * vx + vz * vz
+		if len_sq > 1e-8:
+			var inv_len := 1.0 / sqrt(len_sq)
+			c = vz * inv_len
+			s = vx * inv_len
+		var tint := _sync_lin if shot.get("sync", false) else _player_lin
+		var sz := 1.3 * boost
+		var off := count * STRIDE
+		buf[off + 0] = c * boost
+		buf[off + 2] = s * sz
+		buf[off + 3] = float(shot.x) * INV_Q
+		buf[off + 5] = boost
+		buf[off + 7] = float(shot.get("y", 256)) * INV_Q
+		buf[off + 8] = -s * boost
+		buf[off + 10] = c * sz
+		buf[off + 11] = float(shot.z) * INV_Q
+		buf[off + 12] = tint.r
+		buf[off + 13] = tint.g
+		buf[off + 14] = tint.b
 		count += 1
 
 	# 2. Active hostile line projectiles (from forecasts)
+	var h_sx := 1.1 * boost
+	var h_sz := 1.2 * boost
+	var hr := _hostile_lin.r
+	var hg := _hostile_lin.g
+	var hb := _hostile_lin.b
 	for f in pulse.get("forecasts", []):
 		if count >= MAX_PROJECTILES:
 			break
@@ -109,24 +115,65 @@ func present(state: Dictionary, high_contrast := false):
 			continue
 		if tick < int(f.get("hitTick", 0)):
 			continue
-		var pos := Vector3(float(f.get("frontX", f.x)), float(f.get("y", 0)) + 256.0, float(f.get("frontZ", f.z))) / Q
 		var dx := float(f.x - f.get("originX", f.x))
 		var dz := float(f.z - f.get("originZ", f.z))
-		_write_slot(count, pos, dx, dz, Vector3(1.1 * boost, 1.1 * boost, 1.2 * boost), HOSTILE_TINT)
+		var c := 1.0
+		var s := 0.0
+		var len_sq := dx * dx + dz * dz
+		if len_sq > 1e-8:
+			var inv_len := 1.0 / sqrt(len_sq)
+			c = dz * inv_len
+			s = dx * inv_len
+		var off := count * STRIDE
+		buf[off + 0] = c * h_sx
+		buf[off + 2] = s * h_sz
+		buf[off + 3] = float(f.get("frontX", f.x)) * INV_Q
+		buf[off + 5] = h_sx
+		buf[off + 7] = (float(f.get("y", 0)) + 256.0) * INV_Q
+		buf[off + 8] = -s * h_sx
+		buf[off + 10] = c * h_sz
+		buf[off + 11] = float(f.get("frontZ", f.z)) * INV_Q
+		buf[off + 12] = hr
+		buf[off + 13] = hg
+		buf[off + 14] = hb
 		count += 1
 
 	# 3. uss-rules-002 density pattern projectiles (rings, spirals, walls)
+	var p_sx := 1.25 * boost
+	var p_sz := 1.15 * boost
+	var pr := _pattern_lin.r
+	var pg := _pattern_lin.g
+	var pb := _pattern_lin.b
 	for pshot in pulse.get("patternProjectiles", []):
 		if count >= MAX_PROJECTILES:
 			break
-		if tick < int(pshot.get("hitTick", 0)):
+		if tick < int(pshot.hitTick):
 			continue
-		var pos := Vector3(float(pshot.x), float(pshot.get("y", 0)) + 280.0, float(pshot.z)) / Q
-		_write_slot(count, pos, float(pshot.get("vx", 0)), float(pshot.get("vz", 1)), Vector3(1.25 * boost, 1.25 * boost, 1.15 * boost), PATTERN_TINT)
+		var vx: float = float(pshot.vx)
+		var vz: float = float(pshot.vz)
+		var c := 1.0
+		var s := 0.0
+		var len_sq := vx * vx + vz * vz
+		if len_sq > 1e-8:
+			var inv_len := 1.0 / sqrt(len_sq)
+			c = vz * inv_len
+			s = vx * inv_len
+		var off := count * STRIDE
+		buf[off + 0] = c * p_sx
+		buf[off + 2] = s * p_sz
+		buf[off + 3] = float(pshot.x) * INV_Q
+		buf[off + 5] = p_sx
+		buf[off + 7] = (float(pshot.y) + 280.0) * INV_Q
+		buf[off + 8] = -s * p_sx
+		buf[off + 10] = c * p_sz
+		buf[off + 11] = float(pshot.z) * INV_Q
+		buf[off + 12] = pr
+		buf[off + 13] = pg
+		buf[off + 14] = pb
 		count += 1
 
 	if count > 0:
-		_mm.buffer = _buf
+		_mm.buffer = buf
 		_mm.visible_instance_count = count
 	elif _visible != 0:
 		_mm.visible_instance_count = 0
