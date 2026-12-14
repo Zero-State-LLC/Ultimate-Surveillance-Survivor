@@ -509,6 +509,28 @@ func _exit_tree():
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
 	journal.leave(course)
 
+func _active_playbacks() -> Array[AudioStreamPlayback]:
+	var active: Array[AudioStreamPlayback] = []
+	for voice in score._voices + cues.players + cues._voices:
+		if voice.has_stream_playback():
+			active.append(voice.get_stream_playback())
+	return active
+
+func _wait_audio_mix(count: int, draining: Array[AudioStreamPlayback] = [], max_msec := 2000):
+	var mixes := 0
+	var last_epoch := Time.get_ticks_usec() / 1000000.0 - AudioServer.get_time_since_last_mix()
+	var deadline := Time.get_ticks_msec() + max_msec
+	while is_inside_tree() and Time.get_ticks_msec() < deadline:
+		var pending := draining.any(func(pb): return pb.get_reference_count() > 1)
+		if mixes >= count and not pending:
+			return
+		OS.delay_msec(10)
+		await get_tree().process_frame
+		var epoch := Time.get_ticks_usec() / 1000000.0 - AudioServer.get_time_since_last_mix()
+		if epoch - last_epoch > 0.004:
+			mixes += 1
+			last_epoch = epoch
+
 func silence():
 	if pad_id in Input.get_connected_joypads():
 		Input.stop_joy_vibration(pad_id)
@@ -516,12 +538,18 @@ func silence():
 	leaving = true
 	set_physics_process(false)
 	set_process_input(false)
-	# Drain the audio mixer's outstanding play commands before stopping voices.
+	score.set_process(false)
+	# Yield to the audio mixer thread so queued play commands run before stop(),
+	# then confirm stopped playbacks are released before teardown.
 	await get_tree().process_frame
-	await get_tree().create_timer(0.08, true, false, true).timeout
+	var draining := _active_playbacks()
+	if not draining.is_empty():
+		await _wait_audio_mix(1, [], 1500)
+		draining = _active_playbacks()
 	score.shutdown()
 	cues.shutdown()
-	await get_tree().create_timer(0.35, true, false, true).timeout
+	await _wait_audio_mix(2, draining, 2000)
+	draining.clear()
 
 func close_lab():
 	if not leaving:
