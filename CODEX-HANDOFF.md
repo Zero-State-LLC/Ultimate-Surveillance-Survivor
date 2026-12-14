@@ -10,21 +10,26 @@ Keep #24 open until genuine evidence is recorded. #26 now has playable
 [operations](docs/operations.md) inside the isolated encounter. Verify the
 current PR job and mode receipts. Local bests require verified playback. The remaining device and human gates stay open.
 
-## Current playtest
+## Current playtest (Private RC `baf5303`)
 
-See [handoff.md](handoff.md) for the backlog and measurements. Interrupt Quit by switching applications. Returning should require two fresh confirmations.
+See [`docs/release-candidate.md`](docs/release-candidate.md) and [handoff.md](handoff.md) for the full A01–A20 / Gate 1–3 manifest, native Windows RTX 5060 Ti benchmarks, crash-recovery evidence, and remaining owner gates.
+
+Start the private encounter from `uss-builds/neon-rc-final/zip1/CivicPulse-Windows-x64.zip` (extracted to a clean offline Windows x64 directory). The existing game shell remains separate pending Gate 1 (`#24`).
+Matching Windows and Linux packs at `baf5303` have SHA-256 `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60`.
+Two independent private Windows x64 ZIP exports matched byte-for-byte at SHA-256 `b29d7c285ca102e3fdd4f1df2cd097cb53dff7960efb8d60ae5ace637a3b7ea6` (`109,825,123` bytes).
+Native Windows x64 execution (space+Unicode offline launch, replay parity, 6 NTFS `TerminateProcess` crash boundaries, downgrade/return rollback to `750c2c8`, and exclusive RTX 5060 Ti Vulkan `1.4.357` Forward+ A15 benchmarks + 30-min soak) all **PASSED** on `baf5303`. Physical controller hardware (`#28` A02), genuine independent human reviews (`#24` Gate 1, `#33` A14/A20, `#30` pacing), owner root `LICENSE`/`NOASSERTION` clearance (`#31` A16), and Windows Authenticode signing (`#31` A17) remain open.
+
+*(Historical playtest progression notes from `0590fcf`–`750c2c8` retained below for lineage.)*
+
+Interrupt Quit by switching applications. Returning should require two fresh confirmations.
 
 Start the private encounter from its executable. The title now offers
 Settings. Exercise mouse selection at both sizes, save and reopen, and
 check hazard-specific retry advice. The existing game shell remains
 separate. The playable study uses Godot 4.7.2 on Linux x86_64.
-Matching Windows and Linux packs have SHA-256
-`a97f81f8dc711d4e61682e8fb1c33f6e9efff035d74427a7d1c60abe3056c080`.
-Two private ZIP exports produced
-`244c3b5c6e382f5b600a4b75df3c8453d8ab90cb105f7b67191af828a31a1a70`.
-Local import and export reported a sandbox-denied editor TCP listener.
-Native Linux headless startup and Unicode extraction with Linux Godot
-passed. Windows execution, a physical controller and release rights are open.
+Prior checkpoint `750c2c8` matching Windows and Linux packs have SHA-256
+`a97f81f8dc711d4e61682e8fb1c33f6e9efff035d74427a7d1c60abe3056c080`
+(retained in `uss-builds/return-focus/` as the verified rollback build).
 
 The [courier clearance replay](tests/art/clash.gd) checks the design-space
 bounds of all living enemies with feet on screen over 8,440 simulation

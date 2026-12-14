@@ -102,7 +102,7 @@ Per A15 and project evidence policy, all failed reproduction attempts are preser
 | Integrated GPU (Device #1 — rejected by A15 gate) | AMD Radeon(TM) 8060S Graphics (driver `32.0.32029.2010`) |
 | Display | `3440x1440` @ `164/165 Hz` (RTX 5060 Ti output) |
 | Engine | Godot Engine `v4.7.2.stable.official.ed1daf0bf`, **Vulkan 1.4.357**, **Forward+** |
-| Verified Release Pack (`CivicPulse.pck`) | SHA-256 `a97f81f8dc711d4e61682e8fb1c33f6e9efff035d74427a7d1c60abe3056c080` |
+| Verified Release Pack (`CivicPulse.pck`) | Phase 1 baseline `a97f81f8dc711d4e61682e8fb1c33f6e9efff035d74427a7d1c60abe3056c080`; Phase 2 final RC `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60` (see §3.2) |
 | Pinned Windows Engine (`Godot_v4.7.2-stable_win64.exe`) | SHA-256 `ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424` |
 | Pinned Release Binary (`CivicPulse.exe`) | SHA-256 `d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562` |
 
@@ -204,7 +204,7 @@ Measured exclusively (zero competing workloads) on reference Windows 11 Pro (`10
 
 *Draw & primitive density (steady-state `1440p_high`)*: draws `p50=350 / p95=485 / max=629`; primitives `p50=83,043 / p95=127,153 / max=145,530`. (`1080p_performance`: draws `p50=336 / p95=470 / max=620`; primitives `p50=67,727 / p95=109,887 / max=116,294`.)
 *Startup series (literal `CivicPulse.exe`, 10 isolated fresh-profile Vulkan Forward+ runs, `2560x1440` High)*: median **`2,572.93 ms`**, min `2,464.32 ms`, max `5,095.34 ms` (cold PSO cache first runs), 10/10 exact recipe `9bc770cf...`, `0` engine errors.
-*Peak thermal/power envelope (30-min soak)*: `42.7–65.9 °C` (median `57.0 °C`), `127.7 W` median / `157.5 W` peak, SM clock `2,760–2,835 MHz` (zero thermal throttling).
+*Peak thermal/power envelope (30-min soak)*: `42.7–65.9 °C` (median `57.0 °C`), `127.7 W` median / `157.5 W` peak, SM clock median `2,760` / max `2,835 MHz` (min `2,527 MHz`; zero thermal throttling).
 
 ### 3.3 Final Phase 2 Native 30-Minute Soak Buckets (OBSERVED — PASS, All 6 Bounded Checks Met)
 

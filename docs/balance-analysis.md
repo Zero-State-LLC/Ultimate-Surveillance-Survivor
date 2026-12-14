@@ -229,7 +229,7 @@ Across all **240 multi-seed runs** (and `64` ablation runs):
 |---|---:|---:|---:|
 | Quick Assist (`tests/modes/finish.gd`) | `9,339` t (**2.59 min**) | 5–8 min (`18,000`–`28,800` t) | 1.9×–3.1× |
 | Standard Quiet Normal (baseline median) | `10,266` t (**2.85 min**) | 12–18 min (`43,200`–`64,800` t) | 4.2×–6.3× |
-| Standard All-Jobs Normal (`finish.gd` / grid median) | `11,993`–`14,349` t (**3.33–3.99 min**) | 12–18 min | 3.0×–5.4× |
+| Standard All-Jobs (`finish.gd` Assist / grid Normal median) | `11,993`–`14,349` t (**3.33–3.99 min**) | 12–18 min | 3.0×–5.4× |
 | Daily Normal (`tests/modes/finish.gd`) | `13,164` t (**3.66 min**) | 12–18 min | 3.3×–4.9× |
 | Standard Blackout Normal (baseline / alternate median) | `18,986`–`22,448` t (**5.27–6.24 min**) | 12–18 min | 1.9×–3.4× |
 

@@ -331,7 +331,7 @@ All 141 resources below are built via `scripts/verify_encounter.py` + `scripts/p
 - Running `python3 -B scripts/resume.py --check-only` failed with exit code `1` and printed the generic message:
   `gh api failed (1). Check authentication, access and branch state.`
 - Direct invocation confirmed the root cause: `gh 2.46.0` does not implement `--slurp` (`unknown flag: --slurp`, added in newer `gh` releases).
-- **PROPOSED recommendation to integration owner (read-only file for Lane C):** Replace `--paginate --slurp` in `scripts/resume.py` with `--paginate` parsed via incremental `json.JSONDecoder().raw_decode()` across concatenated JSON arrays (or check `gh --version` explicitly and surface `stderr` on `CalledProcessError`) so `scripts/resume.py` functions reliably on Ubuntu's stock `gh 2.46.0`.
+- **RESOLVED in `f560500`:** Replaced `--paginate --slurp` in `scripts/resume.py` with `--paginate` parsed via incremental `json.JSONDecoder().raw_decode()` across concatenated JSON arrays (`decode_pages()` + unit tests in `tests/test_resume.py`). Verified live `python3 -B scripts/resume.py --check-only` exits `0` on Ubuntu's stock `gh 2.46.0`.
 
 ---
 
