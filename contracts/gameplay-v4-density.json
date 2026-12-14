@@ -1,0 +1,92 @@
+{
+  "schema_version": "uss-design-002",
+  "status": "density-combat-upgrade",
+  "base_contract": "contracts/gameplay-v3.json",
+  "identity": {
+    "ruleset": "uss-rules-002",
+    "content": "uss-content-002",
+    "arena": "uss-civic-seam-001",
+    "generator": "uss-worldgen-001",
+    "commands": "uss-command-001",
+    "replay": "uss-replay-001",
+    "save": "uss-save-001",
+    "receipt": "uss-receipt-001"
+  },
+  "density": {
+    "max_pattern_projectiles": 512,
+    "enemy_caps_by_detection": {
+      "hidden": 160,
+      "observed": 200,
+      "tracked": 260,
+      "hunted": 360,
+      "lockdown": 480
+    },
+    "income_multiplier_percent_by_detection": {
+      "hidden": 100,
+      "observed": 125,
+      "tracked": 150,
+      "hunted": 200,
+      "lockdown": 250
+    },
+    "patterns": {
+      "min_exposure": 400,
+      "ring": {
+        "windup_ticks": 42,
+        "speed_q8_per_tick": 108,
+        "radius_q8": 72,
+        "life_ticks": 36,
+        "base_damage": 8,
+        "shots_by_detection": { "tracked": 6, "hunted": 8, "lockdown": 12 }
+      },
+      "spiral": {
+        "windup_ticks": 36,
+        "speed_q8_per_tick": 116,
+        "radius_q8": 72,
+        "life_ticks": 36,
+        "base_damage": 8,
+        "shots_by_detection": { "hunted": 8, "lockdown": 10 }
+      },
+      "wall": {
+        "windup_ticks": 42,
+        "speed_q8_per_tick": 104,
+        "radius_q8": 76,
+        "life_ticks": 34,
+        "base_damage": 9,
+        "shots_by_detection": { "tracked": 5, "hunted": 5, "lockdown": 7 }
+      }
+    },
+    "evolutions": {
+      "exposure_tiers": { "tier_0": 0, "tier_1_surged": 400, "tier_2_overclocked": 700 },
+      "civicPulse": {
+        "event": "evolutionBeam",
+        "pierce_reach_q8": 2048,
+        "pierce_width_q8": 192,
+        "extra_targets_base": 1,
+        "damage_base": 6,
+        "damage_per_tier": 2
+      },
+      "chorus": {
+        "event": "evolutionEcho",
+        "extra_echo_per_tier": 1,
+        "signal_jammer_synergy_extra": 1
+      },
+      "afterimage": {
+        "event": "decoyField",
+        "base_radius_q8": 768,
+        "radius_per_tier_q8": 256,
+        "base_damage": 8,
+        "damage_per_tier": 3,
+        "disruption_ticks": 90,
+        "ghost_step_synergy_radius_q8": 256
+      },
+      "arcLoom": {
+        "event": "subgraphDisable",
+        "extra_hops_per_tier": 1,
+        "ricochet_synergy_extra_hops": 1,
+        "chain_reach_q8": 1024,
+        "disruption_ticks": 90,
+        "marked_ticks": 180
+      }
+    }
+  }
+}

@@ -12,34 +12,34 @@ signal accepted(command: Dictionary, decision: String)
 func begin(seed: String, network := false) -> bool:
 	return _start(seed, network, false, "civicPulse", "normal")
 
-func patrol(seed: String, kit: String, difficulty: String) -> bool:
-	return _start(seed, true, true, kit, difficulty)
+func patrol(seed: String, kit: String, difficulty: String, density := false) -> bool:
+	return _start(seed, true, true, kit, difficulty, false, false, false, false, false, "standard", density)
 
-func workshop(seed: String, kit: String, difficulty: String) -> bool:
-	return _start(seed,true,true,kit,difficulty,true)
+func workshop(seed: String, kit: String, difficulty: String, density := false) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,false,false,false,false,"standard",density)
 
-func contracts(seed: String, kit: String, difficulty: String) -> bool:
-	return _start(seed,true,true,kit,difficulty,true,true)
+func contracts(seed: String, kit: String, difficulty: String, density := false) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true,false,false,false,"standard",density)
 
-func daemon(seed: String, kit: String, difficulty: String) -> bool:
-	return _start(seed,true,true,kit,difficulty,true,true,true)
+func daemon(seed: String, kit: String, difficulty: String, density := false) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true,true,false,false,"standard",density)
 
-func moderate(seed: String, kit: String, difficulty: String) -> bool:
-	return _start(seed,true,true,kit,difficulty,true,true,true,true)
+func moderate(seed: String, kit: String, difficulty: String, density := false) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true,true,true,false,"standard",density)
 
-func extraction(seed: String, kit: String, difficulty: String) -> bool:
-	return _start(seed,true,true,kit,difficulty,true,true,true,true,true)
+func extraction(seed: String, kit: String, difficulty: String, density := false) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true,true,true,true,"standard",density)
 
-func operation(mode: String, seed: String, kit: String, difficulty: String) -> bool:
-	return _start(seed,true,true,kit,difficulty,true,true,true,true,true,mode)
+func operation(mode: String, seed: String, kit: String, difficulty: String, density := false) -> bool:
+	return _start(seed,true,true,kit,difficulty,true,true,true,true,true,mode,density)
 
-func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false, boss := false, court := false, exits := false, mode := "standard") -> bool:
+func _start(seed: String, network: bool, squads: bool, kit: String, difficulty: String, upgrades := false, objectives := false, boss := false, court := false, exits := false, mode := "standard", density := false) -> bool:
 	var w := World.compile({"generatorVersion":Source.TUNING.generatorVersion,
 		"arenaVersion":Source.TUNING.arenaVersion,"seed":seed,"mode":mode,
 		"sourceDigest":Source.SOURCE,"contentDigest":Source.CONTENT})
 	if not w.ok:
 		return false
-	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty), w.recipe, network,squads,upgrades,objectives,boss,court,exits)
+	var reply := kernel.reset(Kernel.Movement.identity_for(w,kit,difficulty,density), w.recipe, network,squads,upgrades,objectives,boss,court,exits)
 	if not reply.ok:
 		return false
 	world = w

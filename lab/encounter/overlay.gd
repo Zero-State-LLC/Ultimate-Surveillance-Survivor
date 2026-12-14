@@ -883,6 +883,39 @@ func _combat(cam: Camera3D):
 			"NOW" if state.tick>=f.hitTick else "%.2f s" % ((f.hitTick-state.tick)/60.0)]
 		_label(panel.position.x,panel.position.y+29,warning,19,ROSE,true,HORIZONTAL_ALIGNMENT_CENTER,panel.size.x)
 		stack += 1
+	# DENSITY-3: Ground lane telegraphs and deduplicated volley warning panels for uss-rules-002.
+	var pshots: Array = state.pulse.get("patternProjectiles", [])
+	if not pshots.is_empty():
+		var lane_tint := Color("ffe37a") if contrast else SUN
+		var lane_w := 4.0 if contrast else 2.5
+		var volleys := {}
+		for ps in pshots:
+			if state.tick >= int(ps.get("hitTick", 0)):
+				continue
+			var vid: String = String(ps.get("volleyId", ""))
+			if vid and not volleys.has(vid):
+				volleys[vid] = ps
+			var src_pt := _point(ps)
+			if cam.is_position_behind(src_pt):
+				continue
+			var end_pt := src_pt + Vector3(float(ps.vx), 0.0, float(ps.vz)) * (12.0 / 256.0)
+			if cam.is_position_behind(end_pt):
+				continue
+			var a2 := cam.unproject_position(src_pt)
+			var b2 := cam.unproject_position(end_pt)
+			draw_dashed_line(a2, b2, INK, lane_w + 3.0, 10.0)
+			draw_dashed_line(a2, b2, lane_tint, lane_w, 10.0)
+		if not enlarged:
+			var v_slot := 0
+			for ps in volleys.values():
+				var banner_y := 272 + v_slot * 48
+				_panel(788, banner_y, 344, 42)
+				var vlabel := "%s    −%d HP    %.2f s" % [String(ps.get("pattern", "volley")).to_upper(),
+					int(ps.get("damage", 8)), (int(ps.hitTick) - state.tick) / 60.0]
+				_label(788, banner_y + 29, vlabel, 19, ROSE, true, HORIZONTAL_ALIGNMENT_CENTER, 344)
+				v_slot += 1
+				if v_slot >= 2:
+					break
 	var visible_enemies := []
 	for enemy in state.pulse.enemies:
 		if enemy.hp <= 0 or cam.is_position_behind(_point(enemy)):

@@ -14,14 +14,20 @@ const VERSIONS := {
 	"commandVersion":"uss-command-001", "replayVersion":"uss-replay-001",
 	"profileVersion":"uss-save-001"
 }
+const VERSIONS_DENSITY := {
+	"rulesetVersion":"uss-rules-002", "contentVersion":"uss-content-002",
+	"arenaVersion":"uss-civic-seam-001", "generatorVersion":"uss-worldgen-001",
+	"commandVersion":"uss-command-001", "replayVersion":"uss-replay-001",
+	"profileVersion":"uss-save-001"
+}
 const Traversal := preload("res://traversal.gd")
 var _state := {}
 var _ground: Traversal
 
 
-static func identity_for(world: Dictionary, loadout := "civicPulse", difficulty := "normal") -> Dictionary:
+static func identity_for(world: Dictionary, loadout := "civicPulse", difficulty := "normal", density := false) -> Dictionary:
 	var request: Dictionary = world.recipe.request
-	var id := VERSIONS.duplicate()
+	var id := (VERSIONS_DENSITY if density else VERSIONS).duplicate()
 	id.merge({"mode":request.mode, "seed":request.seed, "recipeDigest":world.recipeDigest,
 		"loadout":loadout, "difficulty":difficulty})
 	return id
@@ -56,7 +62,7 @@ static func _identified(id: Variant, world: Dictionary) -> bool:
 		return false
 	if world.recipe.request.mode == "daily" and id.difficulty != "normal":
 		return false
-	return id == identity_for(world, id.loadout, id.difficulty)
+	return id == identity_for(world, id.loadout, id.difficulty, false) or id == identity_for(world, id.loadout, id.difficulty, true)
 
 
 func reset(identity: Variant, recipe: Variant) -> Dictionary:

@@ -155,6 +155,9 @@ func present(before: Dictionary, state: Dictionary, events: Array):
 	for forecast in state.pulse.get("forecasts",[]):
 		if not forecast.get("spent",false):
 			active[forecast.id] = true
+	for ps in state.pulse.get("patternProjectiles",[]):
+		if state.tick < int(ps.get("hitTick",0)):
+			active[ps.get("volleyId","")] = true
 	_captions = _captions.filter(func(entry):
 		# Checkpoint respite can clear the sole pending arrival without a cancellation event.
 		if entry.label == "ARRIVAL" and state.has("director") and not state.director.pending:
@@ -180,7 +183,8 @@ func present(before: Dictionary, state: Dictionary, events: Array):
 				var origin := _source(before,state,event.primaryId)
 				if event.payload.get("kind") in ["improperSearchDaemon","algorithmicModerate"] and event.payload.shape in ["disk","ring"]:
 					origin = _point(event.payload)
-				_announce(state.tick,"warning",event.payload.get("shape","disk").to_upper(),origin,4,event.payload.get("id",""))
+				var warn_label: String = event.payload.get("pattern", event.payload.get("shape","disk")).to_upper()
+				_announce(state.tick,"warning",warn_label,origin,4,event.payload.get("id",""))
 			"cameraContact":
 				_announce(state.tick,"contact","CONTACT" if event.payload.contact else "LOST",_source(before,state,event.primaryId),3,"",event.primaryId)
 			"damage":

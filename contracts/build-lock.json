@@ -17,6 +17,8 @@
     "daemon.gd.uid",
     "contact.gd",
     "contact.gd.uid",
+    "density.gd",
+    "density.gd.uid",
     "director.gd",
     "director.gd.uid",
     "encounter.gd",
