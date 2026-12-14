@@ -5,10 +5,12 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import stat
 import struct
 import subprocess
 import sys
 import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_ZIP_MEMBERS = frozenset({
@@ -36,14 +38,20 @@ README_REQUIRED_MARKERS = (
 
 SCAN_PATTERNS = {
     "personal_path": re.compile(
-        r"(?i)(?:[A-Z]:\\Users\\|[A-Z]:/Users/|/home/[A-Za-z0-9_.-]+/|/mnt/[a-z]/Users/|/Users/[A-Za-z0-9_.-]+/)"
+        r"(?i)(?:[A-Z]:\\{1,2}Users\\{1,2}|[A-Z]:/Users/|/mnt/[a-z]/Users/|"
+        r"(?<![A-Za-z0-9_.-])/(?:home|Users)/[A-Za-z0-9_.-]+(?:/|$|[\s\"'`,;:\)\]]))"
     ),
     "secret_token": re.compile(
-        r"(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|"
-        r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----|"
-        r"xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,})"
+        r"(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+        r"(?:AKIA|ASIA)[0-9A-Z]{16}|"
+        r"-----BEGIN (?:(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----|"
+        r"xox[baprs]-[A-Za-z0-9-]{10,}|"
+        r"sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{20,})"
     ),
-    "earth_online": re.compile(r"(?i)\b(?:eo-data|eo-render|eo-kit|eo-street|eo-world|earthonline|duolahypercho)\b"),
+    "earth_online": re.compile(
+        r"(?i)\b(?:eo-data|eo-render|eo-kit|eo-street|eo-streetscape|eo-look|eo-sky|eo-water|"
+        r"eo-sim|eo-agents|eo-props|eo-world|earthonline|duolahypercho)\b"
+    ),
     "odbl_dataset": re.compile(r"(?i)\b(?:odbl|openstreetmap|datasf|overpass)\b"),
     "legacy_ss_repo": re.compile(r"(?i)\b(?:SS-godot|SS-runtime|SS-specs)\b"),
 }
@@ -54,10 +62,17 @@ FORBIDDEN_MEDIA_EXTS = frozenset({
     ".ttf", ".otf", ".woff", ".woff2",
     ".osm", ".pbf", ".geojson", ".shp", ".gpkg", ".mbtiles",
 })
+FORBIDDEN_KEY_EXTS = frozenset({
+    ".pfx", ".p12", ".pem", ".key", ".p8", ".jks", ".keystore",
+})
+ROOT_LICENSE_FILENAMES = ("LICENSE", "LICENSE.md", "LICENSE.txt")
 
 PCK_MAGIC = b"GDPC"
 PACK_FLAG_ENCRYPTED_DIR = 0x1
 PACK_FLAG_REL_FILEBASE = 0x2
+SAFE_EXPORTED_SCENE_RE = re.compile(r"^\.godot/exported/[0-9]+/export-[a-f0-9]+-main\.scn$")
+HEX_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+DRIVE_PREFIX_RE = re.compile(r"^[A-Za-z]:")
 
 # Explicit allowlist of audited third-party license identifiers from Godot Engine notices.
 # Any unlisted, copyleft (GPL/LGPL/AGPL), ODbL, non-commercial, unknown, or NOASSERTION
@@ -88,10 +103,83 @@ WEAK_COPYLEFT_TOKENS = frozenset({"MPL-2.0"})
 DISALLOWED_LICENSE_RE = re.compile(
     r"(?i)\b(?:gpl|lgpl|agpl|sspl|odbl|noassertion|unknown|proprietary|cc-by-nc|cc-by-nd)\b"
 )
+APPROVED_PROJECT_LICENSES = frozenset({
+    "mit",
+    "expat",
+    "apache-2.0",
+    "bsd-2-clause",
+    "bsd-3-clause",
+    "isc",
+    "licenseref-zerostate-commercial",
+    "zero-state-commercial",
+})
+RESTRICTIVE_SCOPE_MARKERS = (
+    "private",
+    "no release",
+    "no redistribution",
+    "engineering review only",
+    "review only",
+    "pending",
+    "internal only",
+    "unapproved",
+    "not for release",
+    "local only",
+)
+
+
+def _validate_rel_path(rel: str, label: str) -> str | None:
+    """Return an error string if rel is not a clean POSIX relative path, else None."""
+    if not isinstance(rel, str) or not rel:
+        return f"{label} contains empty or non-string path"
+    if "\x00" in rel or "\\" in rel or rel.startswith("/") or DRIVE_PREFIX_RE.match(rel):
+        return f"{label} contains unsafe path: {rel!r}"
+    parts = rel.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        return f"{label} contains path traversal or empty segment: {rel!r}"
+    return None
+
+
+def _resolve_repo_file(repo_root: Path, rel: str, label: str) -> tuple[Path | None, str | None]:
+    """Validate rel and resolve it strictly inside repo_root without following symlinks."""
+    err = _validate_rel_path(rel, label)
+    if err:
+        return None, err
+    resolved_root = repo_root.resolve()
+    current = repo_root
+    for part in rel.split("/"):
+        current = current / part
+        if current.is_symlink():
+            return None, f"{label} symlink rejected: {rel}"
+    try:
+        st = current.lstat()
+    except OSError:
+        return None, f"{label} missing file: {rel}"
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+        return None, f"{label} is not a regular file: {rel}"
+    try:
+        resolved = current.resolve(strict=True)
+    except OSError:
+        return None, f"{label} failed to resolve: {rel}"
+    if not resolved.is_relative_to(resolved_root):
+        return None, f"{label} resolves outside repository root: {rel}"
+    return current, None
+
+
+def _has_root_license(repo_root: Path) -> bool:
+    for name in ROOT_LICENSE_FILENAMES:
+        candidate = repo_root / name
+        if candidate.is_symlink():
+            continue
+        try:
+            if stat.S_ISREG(candidate.lstat().st_mode):
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def parse_pck(data: bytes) -> dict:
-    """Parse a Godot 4 PCK binary (format v2/v3/v4) and verify every entry MD5."""
+    """Parse a Godot 4 PCK binary (format v2/v3/v4), verify MD5s, bounds, and zero unindexed gaps."""
     if len(data) < 96 or data[:4] != PCK_MAGIC:
         raise ValueError("Invalid Godot PCK header or magic")
     fmt_ver, major, minor, patch, flags = struct.unpack_from("<5I", data, 4)
@@ -102,20 +190,30 @@ def parse_pck(data: bytes) -> dict:
     if fmt_ver == 2:
         (file_base,) = struct.unpack_from("<Q", data, 24)
         dir_offset = 96
-        if file_base < dir_offset or file_base > len(data):
-            raise ValueError("Invalid PCK v2 file_base offset")
+        if any(data[32:96]):
+            raise ValueError("Non-zero bytes in PCK v2 reserved header region")
+        if dir_offset + 4 > len(data) or file_base < dir_offset or file_base > len(data):
+            raise ValueError("Invalid PCK v2 header bounds")
+        payload_limit = len(data)
     else:
         if len(data) < 112:
             raise ValueError("Truncated Godot PCK v3/v4 header")
         file_base, dir_offset = struct.unpack_from("<2Q", data, 24)
+        if any(data[40:112]):
+            raise ValueError("Non-zero bytes in PCK v3/v4 reserved header region")
         if file_base < 112 or dir_offset < file_base or dir_offset + 4 > len(data):
             raise ValueError("Invalid PCK v3/v4 header offsets")
+        if any(data[112:file_base]):
+            raise ValueError("Non-zero smuggled bytes between PCK header and file_base")
+        payload_limit = dir_offset
 
     pos = dir_offset
     (file_count,) = struct.unpack_from("<I", data, pos)
     pos += 4
     entries = []
     seen_paths = set()
+    spans = []
+
     for _ in range(file_count):
         if pos + 4 > len(data):
             raise ValueError("Truncated PCK file table entry length")
@@ -125,9 +223,18 @@ def parse_pck(data: bytes) -> dict:
             raise ValueError("Truncated PCK file table entry metadata")
         raw_path = data[pos : pos + path_len]
         pos += path_len
-        path_str = raw_path.rstrip(b"\x00").decode("utf-8")
-        if not path_str or path_str in seen_paths:
-            raise ValueError(f"Invalid or duplicate PCK entry path: {path_str!r}")
+        stripped = raw_path.rstrip(b"\x00")
+        if b"\x00" in stripped:
+            raise ValueError("PCK entry path contains embedded NUL byte")
+        try:
+            path_str = stripped.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"Invalid UTF-8 in PCK entry path: {exc}") from exc
+        path_err = _validate_rel_path(path_str, "PCK entry")
+        if path_err:
+            raise ValueError(path_err)
+        if path_str in seen_paths:
+            raise ValueError(f"Duplicate PCK entry path: {path_str!r}")
         seen_paths.add(path_str)
         offset, size = struct.unpack_from("<2Q", data, pos)
         pos += 16
@@ -135,13 +242,16 @@ def parse_pck(data: bytes) -> dict:
         pos += 16
         (entry_flags,) = struct.unpack_from("<I", data, pos)
         pos += 4
+        if entry_flags != 0:
+            raise ValueError(f"Unsupported non-zero PCK entry flags (0x{entry_flags:x}) for {path_str}")
         abs_offset = file_base + offset if (flags & PACK_FLAG_REL_FILEBASE) else offset
-        if abs_offset < file_base or abs_offset + size > len(data):
+        if abs_offset < file_base or abs_offset + size > payload_limit:
             raise ValueError(f"Out-of-bounds PCK payload for {path_str}")
         payload = data[abs_offset : abs_offset + size]
         actual_md5 = hashlib.md5(payload).digest()
         if actual_md5 != expected_md5:
             raise ValueError(f"MD5 mismatch inside PCK for {path_str}")
+        spans.append((abs_offset, abs_offset + size, path_str))
         entries.append({
             "path": path_str,
             "offset": abs_offset,
@@ -152,8 +262,26 @@ def parse_pck(data: bytes) -> dict:
             "data": payload,
         })
 
-    if fmt_ver >= 3 and pos != len(data):
+    if fmt_ver == 2:
+        if pos > file_base:
+            raise ValueError("PCK v2 directory overlaps file_base payload region")
+        if any(data[pos:file_base]):
+            raise ValueError("Non-zero smuggled bytes between PCK v2 directory and file_base")
+    elif pos != len(data):
         raise ValueError(f"Unexpected trailing bytes after PCK directory: {len(data) - pos}")
+
+    # Verify zero overlapping payloads and zero non-zero smuggled bytes in unindexed gaps.
+    spans.sort()
+    cursor = file_base
+    for start, end, path_str in spans:
+        if start < cursor:
+            raise ValueError(f"Overlapping PCK payload region for {path_str}")
+        if start > cursor and any(data[cursor:start]):
+            raise ValueError(f"Non-zero smuggled bytes in unindexed PCK gap before {path_str}")
+        cursor = end
+    if cursor < payload_limit and any(data[cursor:payload_limit]):
+        raise ValueError("Non-zero smuggled bytes in trailing unindexed PCK gap")
+
     return {
         "format_version": fmt_ver,
         "godot_version": f"{major}.{minor}.{patch}",
@@ -170,14 +298,18 @@ def _split_license_tokens(expr: str) -> list[str]:
 
 def audit_notices(raw: bytes) -> dict:
     """Audit Godot-notices.json for completeness and disallowed third-party licenses."""
-    findings = []
+    empty = {
+        "ok": False, "component_count": 0, "part_count": 0, "license_text_count": 0,
+        "license_counts": {}, "family_counts": {}, "weak_copyleft": [],
+    }
     try:
         data = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return {"ok": False, "findings": [f"Invalid Godot-notices.json: {exc}"],
-                "component_count": 0, "part_count": 0, "license_text_count": 0,
-                "license_counts": {}, "family_counts": {}, "weak_copyleft": []}
+        return empty | {"findings": [f"Invalid Godot-notices.json: {exc}"]}
+    if not isinstance(data, dict):
+        return empty | {"findings": ["Godot-notices.json top-level JSON value must be an object"]}
 
+    findings = []
     engine = data.get("engine")
     components = data.get("components")
     licenses = data.get("licenses")
@@ -191,8 +323,9 @@ def audit_notices(raw: bytes) -> dict:
         licenses = {}
 
     for lic_key, lic_text in licenses.items():
-        if not isinstance(lic_text, str) or not lic_text.strip():
-            findings.append(f"Godot-notices.json has empty license text for {lic_key!r}")
+        if not isinstance(lic_key, str) or not isinstance(lic_text, str) or not lic_text.strip():
+            findings.append(f"Godot-notices.json has empty or invalid license text for {lic_key!r}")
+            continue
         if DISALLOWED_LICENSE_RE.search(lic_key) or lic_key not in AUDITED_NOTICE_FAMILIES:
             findings.append(f"Godot-notices.json contains disallowed or unaudited license key: {lic_key!r}")
 
@@ -204,7 +337,7 @@ def audit_notices(raw: bytes) -> dict:
     for comp in components:
         name = comp.get("name") if isinstance(comp, dict) else None
         parts = comp.get("parts") if isinstance(comp, dict) else None
-        if not name or not isinstance(parts, list) or not parts:
+        if not isinstance(name, str) or not name or not isinstance(parts, list) or not parts:
             findings.append(f"Malformed component entry in Godot-notices.json: {name!r}")
             continue
         for part in parts:
@@ -262,21 +395,68 @@ def _scan_text(label: str, text: str, *, include_contamination: bool = True) -> 
     issues = []
     keys = tuple(SCAN_PATTERNS) if include_contamination else ("personal_path", "secret_token")
     for kind in keys:
-        match = SCAN_PATTERNS[kind].search(text)
-        if match:
+        if SCAN_PATTERNS[kind].search(text):
             issues.append(f"{label} matched disallowed {kind} pattern")
     return issues
 
 
-def _reconcile_pck(parsed_pck: dict, source_sha256: dict[str, str], failures: list[str]) -> dict:
+def _read_zip_member_bounded(zf: zipfile.ZipFile, info: zipfile.ZipInfo, max_bytes: int) -> tuple[bytes | None, str | None]:
+    """Read a ZIP member incrementally enforcing encryption, budget, and CRC32 checks."""
+    if info.flag_bits & 0x1:
+        return None, f"ZIP member {info.filename} is encrypted"
+    if max_bytes < 0 or info.file_size > max_bytes:
+        return None, (
+            f"ZIP member {info.filename} declared size ({info.file_size} bytes) "
+            f"exceeds remaining budget ({max_bytes} bytes)"
+        )
+    buf = bytearray()
+    crc = 0
+    try:
+        with zf.open(info, "r") as stream:
+            while True:
+                to_read = min(65536, (max_bytes - len(buf)) + 1)
+                chunk = stream.read(to_read)
+                if not chunk:
+                    break
+                if len(buf) + len(chunk) > max_bytes:
+                    return None, f"ZIP member {info.filename} decompressed payload exceeds size budget"
+                if len(buf) + len(chunk) > info.file_size:
+                    return None, f"ZIP member {info.filename} decompressed size exceeds declared header size"
+                buf.extend(chunk)
+                crc = zlib.crc32(chunk, crc)
+    except (zipfile.BadZipFile, RuntimeError, zlib.error, EOFError, OSError) as exc:
+        return None, f"ZIP member {info.filename} failed safe extraction/CRC check: {exc}"
+    if (crc & 0xFFFFFFFF) != info.CRC:
+        return None, f"ZIP CRC verification failed on member: {info.filename}"
+    return bytes(buf), None
+
+
+def _reconcile_pck(
+    parsed_pck: dict,
+    source_sha256: dict[str, str],
+    failures: list[str],
+    *,
+    expected_engine_version: str | None = None,
+) -> dict:
+    pck_ver = parsed_pck["godot_version"]
+    if expected_engine_version:
+        if expected_engine_version != pck_ver and not expected_engine_version.startswith(pck_ver + "."):
+            failures.append(
+                f"PCK Godot version ({pck_ver}) does not match build-lock engine version ({expected_engine_version})"
+            )
+
     staged_to_src = {}
+    expected_shaders = set()
     for rel, digest in source_sha256.items():
         staged_name = "courier.gd" if rel == "lab/encounter/runner.gd" else Path(rel).name
         staged_to_src[staged_name] = (rel, digest)
+        if rel.endswith(".gdshader"):
+            expected_shaders.add(staged_name)
 
     categories = collections.Counter()
     gdc_stems = set()
     remap_stems = set()
+    observed_shaders = set()
     scene_remaps = set()
     exported_scenes = set()
     inventory = []
@@ -286,6 +466,8 @@ def _reconcile_pck(parsed_pck: dict, source_sha256: dict[str, str], failures: li
         data = entry["data"]
         sha = entry["sha256"]
         ext = Path(p).suffix.lower()
+        if ext in FORBIDDEN_KEY_EXTS:
+            failures.append(f"PCK contains disallowed signing/key file: {p}")
         if ext in FORBIDDEN_MEDIA_EXTS:
             failures.append(f"PCK contains disallowed external media/data file: {p}")
 
@@ -318,6 +500,7 @@ def _reconcile_pck(parsed_pck: dict, source_sha256: dict[str, str], failures: li
                 rel, expected_dig = staged_to_src[p]
                 mapped_source = rel
                 category = "shader_source"
+                observed_shaders.add(p)
                 if sha != expected_dig:
                     failures.append(f"Shader SHA-256 mismatch inside PCK for {p}")
             else:
@@ -327,11 +510,11 @@ def _reconcile_pck(parsed_pck: dict, source_sha256: dict[str, str], failures: li
             category = "scene_remap"
             text = data.decode("utf-8", errors="replace")
             m = re.search(r'path="res://([^"]+)"', text)
-            if not m:
-                failures.append("Malformed main.tscn.remap inside PCK")
+            if not m or not SAFE_EXPORTED_SCENE_RE.fullmatch(m.group(1)):
+                failures.append("Malformed or unsafe main.tscn.remap target inside PCK")
             else:
                 scene_remaps.add(m.group(1))
-        elif p.startswith(".godot/exported/") and p.endswith("-main.scn"):
+        elif SAFE_EXPORTED_SCENE_RE.fullmatch(p):
             mapped_source = "lab/relay/main.tscn"
             category = "compiled_scene"
             exported_scenes.add(p)
@@ -361,6 +544,16 @@ def _reconcile_pck(parsed_pck: dict, source_sha256: dict[str, str], failures: li
         failures.append(f"PCK .gdc and .gd.remap mismatch: diff={sorted(gdc_stems ^ remap_stems)}")
     if scene_remaps != exported_scenes or not exported_scenes:
         failures.append("PCK main.tscn.remap does not match exported binary scene")
+    if categories["compiled_project"] != 1:
+        failures.append("PCK missing required project.binary")
+    if categories["uid_cache"] != 1:
+        failures.append("PCK missing required .godot/uid_cache.bin")
+    if categories["class_cache"] != 1:
+        failures.append("PCK missing required .godot/global_script_class_cache.cfg")
+    if observed_shaders != expected_shaders:
+        failures.append(
+            f"PCK shaders ({sorted(observed_shaders)}) do not match provenance shaders ({sorted(expected_shaders)})"
+        )
 
     expected_gd_count = sum(1 for rel in source_sha256 if rel.endswith(".gd"))
     if len(gdc_stems) != expected_gd_count:
@@ -368,7 +561,7 @@ def _reconcile_pck(parsed_pck: dict, source_sha256: dict[str, str], failures: li
 
     return {
         "format_version": parsed_pck["format_version"],
-        "godot_version": parsed_pck["godot_version"],
+        "godot_version": pck_ver,
         "entry_count": len(parsed_pck["entries"]),
         "categories": dict(sorted(categories.items())),
         "inventory": inventory,
@@ -377,6 +570,41 @@ def _reconcile_pck(parsed_pck: dict, source_sha256: dict[str, str], failures: li
 
 def _load_default_build_lock() -> dict:
     return json.loads((ROOT / "contracts/build-lock.json").read_text(encoding="utf-8"))
+
+
+def _validate_build_lock(lock: object, failures: list[str]) -> tuple[str | None, str | None]:
+    if not isinstance(lock, dict):
+        failures.append("build-lock must be a JSON object")
+        return None, None
+    engine = lock.get("engine")
+    if not isinstance(engine, dict):
+        failures.append("build-lock missing 'engine' object")
+        return None, None
+    version = engine.get("version")
+    if not isinstance(version, str) or not version.strip():
+        failures.append("build-lock missing non-empty engine.version")
+        version = None
+    binaries = engine.get("binaries_sha256")
+    exe_sha = binaries.get("windows_release_x86_64.exe") if isinstance(binaries, dict) else None
+    if not isinstance(exe_sha, str) or not HEX_SHA256_RE.fullmatch(exe_sha.lower()):
+        failures.append("build-lock missing valid engine.binaries_sha256['windows_release_x86_64.exe']")
+        exe_sha = None
+    else:
+        exe_sha = exe_sha.lower()
+    return version, exe_sha
+
+
+def _check_restrictive_text(field_name: str, value: object, failures: list[str], release_blockers: list[str],
+                            *, require_non_empty_failure: bool = False) -> None:
+    if not isinstance(value, str) or not value.strip():
+        msg = f"provenance.json missing non-empty {field_name}"
+        release_blockers.append(msg)
+        if require_non_empty_failure:
+            failures.append(msg)
+        return
+    lowered = value.lower()
+    if any(marker in lowered for marker in RESTRICTIVE_SCOPE_MARKERS):
+        release_blockers.append(f"Package provenance {field_name} restricts distribution: {value}")
 
 
 def audit_zip(
@@ -402,6 +630,8 @@ def audit_zip(
             "zip": {}, "pck": {}, "notices": {}, "provenance": {}, "rights": {},
         }
 
+    lock_version, lock_exe_sha = _validate_build_lock(lock, failures)
+
     actual_zip_sha = _sha256_file(zip_path)
     zip_size = zip_path.stat().st_size
     if expected_zip_sha256 is not None and actual_zip_sha != expected_zip_sha256.lower():
@@ -413,16 +643,16 @@ def audit_zip(
 
     try:
         with zipfile.ZipFile(zip_path, "r") as zf:
-            bad_crc = zf.testzip()
-            if bad_crc is not None:
-                failures.append(f"ZIP CRC verification failed on member: {bad_crc}")
             if zf.comment:
                 failures.append("ZIP archive has unexpected non-empty comment")
             infos = zf.infolist()
             names = [i.filename for i in infos]
             for name in names:
-                if ".." in Path(name).parts or name.startswith(("/", "\\")) or "\\" in name:
+                err = _validate_rel_path(name, "ZIP member")
+                if err:
                     failures.append(f"ZIP slip / unsafe path member detected: {name!r}")
+                if Path(name).suffix.lower() in FORBIDDEN_KEY_EXTS:
+                    failures.append(f"ZIP contains disallowed signing/key file: {name!r}")
             if len(names) != len(set(names)):
                 failures.append("ZIP archive contains duplicate member names")
             if names != sorted(EXPECTED_ZIP_MEMBERS):
@@ -430,6 +660,13 @@ def audit_zip(
             if infos and infos[0].header_offset != 0:
                 failures.append(f"Unexpected leading bytes before first ZIP entry: {infos[0].header_offset}")
 
+            declared_total = sum(i.file_size for i in infos)
+            if declared_total > size_budget_bytes:
+                failures.append(
+                    f"Declared unpacked ZIP payload ({declared_total} bytes) exceeds size budget ({size_budget_bytes} bytes)"
+                )
+
+            remaining_budget = size_budget_bytes
             for info in infos:
                 if info.compress_type != zipfile.ZIP_STORED:
                     failures.append(f"ZIP member {info.filename} must use ZIP_STORED (got {info.compress_type})")
@@ -439,7 +676,12 @@ def audit_zip(
                     failures.append(f"ZIP member {info.filename} has unexpected system/attr metadata")
                 if info.extra or info.comment:
                     failures.append(f"ZIP member {info.filename} has unexpected extra or comment metadata")
-                raw = zf.read(info)
+                raw, read_err = _read_zip_member_bounded(zf, info, remaining_budget)
+                if read_err is not None:
+                    failures.append(read_err)
+                    continue
+                assert raw is not None
+                remaining_budget -= len(raw)
                 members_data[info.filename] = raw
                 unpacked_total += len(raw)
                 members_meta[info.filename] = {
@@ -447,8 +689,8 @@ def audit_zip(
                     "crc32": f"0x{info.CRC:08x}",
                     "sha256": _sha256_bytes(raw),
                 }
-    except zipfile.BadZipFile as exc:
-        failures.append(f"Invalid ZIP archive: {exc}")
+    except (zipfile.BadZipFile, RuntimeError, zlib.error, EOFError, OSError) as exc:
+        failures.append(f"Invalid or unreadable ZIP archive: {exc}")
 
     if unpacked_total > size_budget_bytes:
         failures.append(
@@ -493,9 +735,10 @@ def audit_zip(
 
     # Audit provenance.json
     prov_bytes = members_data.get("provenance.json")
-    prov_data = {}
+    prov_data: dict = {}
     rights_report = {
         "assets_license": None,
+        "engine_license": None,
         "project_noassertion_records": [],
         "third_party_noassertion_count": 0,
         "repo_root_license_present": None,
@@ -505,57 +748,132 @@ def audit_zip(
     else:
         failures.extend(_scan_text("provenance.json", prov_bytes.decode("utf-8", errors="ignore")))
         try:
-            prov_data = json.loads(prov_bytes.decode("utf-8"))
+            parsed_prov = json.loads(prov_bytes.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             failures.append(f"Invalid provenance.json: {exc}")
+        else:
+            if not isinstance(parsed_prov, dict):
+                failures.append("provenance.json top-level JSON value must be an object")
+            else:
+                prov_data = parsed_prov
+
+    source_sha256: dict[str, str] = {}
+    tooling_sha256: dict[str, str] = {}
+    engine_meta: dict = {}
 
     if prov_data:
-        expected_payloads = prov_data.get("payload_sha256", {})
+        expected_payloads = prov_data.get("payload_sha256")
         other_members = EXPECTED_ZIP_MEMBERS - {"provenance.json"}
-        if set(expected_payloads) != other_members:
-            failures.append("provenance.json payload_sha256 keys do not match shipped ZIP members")
-        for member in sorted(other_members):
-            if member in members_meta and expected_payloads.get(member) != members_meta[member]["sha256"]:
-                failures.append(f"provenance.json payload_sha256 mismatch for {member}")
+        if not isinstance(expected_payloads, dict):
+            failures.append("provenance.json payload_sha256 must be an object")
+        else:
+            if set(expected_payloads) != other_members:
+                failures.append("provenance.json payload_sha256 keys do not match shipped ZIP members")
+            for member in sorted(other_members):
+                if member in members_meta and expected_payloads.get(member) != members_meta[member]["sha256"]:
+                    failures.append(f"provenance.json payload_sha256 mismatch for {member}")
 
-        # Verify engine binary pin against build-lock.json
-        lock_engine = lock.get("engine", {})
-        expected_exe_sha = lock_engine.get("binaries_sha256", {}).get("windows_release_x86_64.exe")
-        if expected_exe_sha and members_meta.get("CivicPulse.exe", {}).get("sha256") != expected_exe_sha:
-            failures.append("CivicPulse.exe does not match locked windows_release_x86_64.exe SHA-256")
-        if lock_engine.get("version") and prov_data.get("engine", {}).get("version") != lock_engine["version"]:
-            failures.append("provenance.json engine version does not match contracts/build-lock.json")
+        raw_engine = prov_data.get("engine")
+        if not isinstance(raw_engine, dict):
+            failures.append("provenance.json engine must be an object")
+        else:
+            engine_meta = raw_engine
+            eng_lic = engine_meta.get("license")
+            rights_report["engine_license"] = eng_lic
+            if not isinstance(eng_lic, str) or eng_lic.strip().lower() not in ("mit", "expat"):
+                failures.append(f"provenance.json engine.license must be MIT/Expat (got {eng_lic!r})")
+            if lock_version and engine_meta.get("version") != lock_version:
+                failures.append("provenance.json engine version does not match contracts/build-lock.json")
 
-        # Verify optional repo source & tooling hashes
+        if lock_exe_sha and "CivicPulse.exe" in members_meta:
+            if members_meta["CivicPulse.exe"]["sha256"] != lock_exe_sha:
+                failures.append("CivicPulse.exe does not match locked windows_release_x86_64.exe SHA-256")
+
+        raw_sources = prov_data.get("source_sha256")
+        if not isinstance(raw_sources, dict) or not raw_sources:
+            failures.append("provenance.json source_sha256 must be a non-empty object")
+        else:
+            for rel, dig in raw_sources.items():
+                err = _validate_rel_path(rel, "provenance.source_sha256")
+                if err:
+                    failures.append(err)
+                elif not isinstance(dig, str) or not HEX_SHA256_RE.fullmatch(dig.lower()):
+                    failures.append(f"provenance.source_sha256 has invalid digest for {rel}")
+                else:
+                    source_sha256[rel] = dig.lower()
+
+        raw_tooling = prov_data.get("tooling_sha256")
+        if not isinstance(raw_tooling, dict) or not raw_tooling:
+            failures.append("provenance.json tooling_sha256 must be a non-empty object")
+        else:
+            for rel, dig in raw_tooling.items():
+                err = _validate_rel_path(rel, "provenance.tooling_sha256")
+                if err:
+                    failures.append(err)
+                elif not isinstance(dig, str) or not HEX_SHA256_RE.fullmatch(dig.lower()):
+                    failures.append(f"provenance.tooling_sha256 has invalid digest for {rel}")
+                else:
+                    tooling_sha256[rel] = dig.lower()
+
+        # Verify optional repo source, tooling hashes, and root LICENSE (strictly sandboxed to repo_root).
         if repo_root is not None:
-            repo_root = Path(repo_root)
-            for rel, expected_dig in prov_data.get("source_sha256", {}).items():
-                src_path = repo_root / rel
-                if not src_path.is_file() or _sha256_file(src_path) != expected_dig:
+            repo_path = Path(repo_root)
+            for rel, expected_dig in source_sha256.items():
+                resolved_src, err = _resolve_repo_file(repo_path, rel, "provenance.source_sha256")
+                if err or resolved_src is None:
+                    failures.append(err or f"Repository source invalid for {rel}")
+                elif _sha256_file(resolved_src) != expected_dig:
                     failures.append(f"Repository source hash mismatch for {rel}")
-            for rel, expected_dig in prov_data.get("tooling_sha256", {}).items():
-                tool_path = repo_root / rel
-                if not tool_path.is_file() or _sha256_file(tool_path) != expected_dig:
+            for rel, expected_dig in tooling_sha256.items():
+                resolved_tool, err = _resolve_repo_file(repo_path, rel, "provenance.tooling_sha256")
+                if err or resolved_tool is None:
+                    failures.append(err or f"Repository tooling invalid for {rel}")
+                elif _sha256_file(resolved_tool) != expected_dig:
                     failures.append(f"Repository tooling hash mismatch for {rel}")
-            has_root_license = any((repo_root / name).is_file() for name in ("LICENSE", "LICENSE.md", "LICENSE.txt"))
+            has_root_license = _has_root_license(repo_path)
             rights_report["repo_root_license_present"] = has_root_license
             if not has_root_license:
                 release_blockers.append("Repository root LICENSE file is missing")
+        else:
+            release_blockers.append("Repository root LICENSE was not verified (--repo omitted)")
 
-        # Rights / NOASSERTION reporting (never fabricate commercial clearance)
-        assets = prov_data.get("assets", {})
-        assets_lic = assets.get("license")
-        rights_report["assets_license"] = assets_lic
-        if assets_lic == "NOASSERTION" or not assets_lic:
-            records = assets.get("records", [])
-            rights_report["project_noassertion_records"] = [r.get("recipe", r.get("id")) for r in records]
-            release_blockers.append(
-                f"Project procedural assets carry license={assets_lic!r} "
-                f"({len(records)} recipes) — blocks commercial distribution until owner grants explicit license"
-            )
-        scope_str = str(prov_data.get("scope", ""))
-        if "No release or redistribution" in scope_str or "Private" in scope_str:
-            release_blockers.append(f"Package provenance scope restricts distribution: {scope_str}")
+        # Rights / NOASSERTION & restrictive scope gate (strictly fail-closed).
+        raw_assets = prov_data.get("assets")
+        if not isinstance(raw_assets, dict):
+            failures.append("provenance.json assets must be an object")
+            release_blockers.append("provenance.json assets metadata missing")
+        else:
+            assets_lic = raw_assets.get("license")
+            rights_report["assets_license"] = assets_lic
+            raw_records = raw_assets.get("records")
+            records = raw_records if isinstance(raw_records, list) else []
+            if not isinstance(raw_records, list) or not raw_records:
+                failures.append("provenance.json assets.records must be a non-empty list")
+            if not isinstance(assets_lic, str) or not assets_lic.strip():
+                msg = f"Project procedural assets missing non-empty license ({assets_lic!r})"
+                failures.append(msg)
+                release_blockers.append(msg)
+            else:
+                lic_norm = assets_lic.strip().lower()
+                if lic_norm == "noassertion":
+                    rights_report["project_noassertion_records"] = [
+                        r.get("recipe", r.get("id")) for r in records if isinstance(r, dict)
+                    ]
+                    release_blockers.append(
+                        f"Project procedural assets carry license={assets_lic!r} "
+                        f"({len(records)} recipes) — blocks commercial distribution until owner grants explicit license"
+                    )
+                elif DISALLOWED_LICENSE_RE.search(assets_lic) or lic_norm not in APPROVED_PROJECT_LICENSES:
+                    msg = f"Project procedural assets carry disallowed or unrecognized license={assets_lic!r}"
+                    failures.append(msg)
+                    release_blockers.append(msg)
+
+            _check_restrictive_text("assets.scope", raw_assets.get("scope"), failures, release_blockers)
+            _check_restrictive_text("assets.decision", raw_assets.get("decision"), failures, release_blockers)
+
+        _check_restrictive_text(
+            "scope", prov_data.get("scope"), failures, release_blockers, require_non_empty_failure=False
+        )
 
     # Audit CivicPulse.pck
     pck_report = {}
@@ -565,7 +883,12 @@ def audit_zip(
     else:
         try:
             parsed_pck = parse_pck(pck_bytes)
-            pck_report = _reconcile_pck(parsed_pck, prov_data.get("source_sha256", {}), failures)
+            pck_report = _reconcile_pck(
+                parsed_pck,
+                source_sha256,
+                failures,
+                expected_engine_version=lock_version,
+            )
         except ValueError as exc:
             failures.append(f"CivicPulse.pck parse/integrity error: {exc}")
 
@@ -596,9 +919,9 @@ def audit_zip(
         "notices": notices_report,
         "provenance": {
             "scope": prov_data.get("scope"),
-            "source_count": len(prov_data.get("source_sha256", {})),
-            "tooling_count": len(prov_data.get("tooling_sha256", {})),
-            "engine_version": prov_data.get("engine", {}).get("version"),
+            "source_count": len(source_sha256),
+            "tooling_count": len(tooling_sha256),
+            "engine_version": engine_meta.get("version"),
         },
         "rights": rights_report,
     }
@@ -607,11 +930,11 @@ def audit_zip(
 def _repo_files(repo_root: Path) -> list[str]:
     if (repo_root / ".git").exists():
         out = subprocess.check_output(
-            ["git", "-C", str(repo_root), "ls-files", "--cached", "--others", "--exclude-standard"],
+            ["git", "-C", str(repo_root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
             text=True,
             encoding="utf-8",
         )
-        return [line for line in out.splitlines() if line and (repo_root / line).is_file()]
+        return [entry for entry in out.split("\x00") if entry and (repo_root / entry).is_file()]
     files = []
     for path in sorted(repo_root.rglob("*")):
         if not path.is_file():
@@ -624,21 +947,27 @@ def _repo_files(repo_root: Path) -> list[str]:
 
 
 def audit_repo(repo_root: Path) -> dict:
-    """Audit repository files for secrets, personal paths, media, contamination, and root LICENSE."""
+    """Audit repository files for secrets, signing keys, personal paths, media, contamination, and root LICENSE."""
     repo_root = Path(repo_root).resolve()
     files = _repo_files(repo_root)
     failures: list[str] = []
     release_blockers: list[str] = []
     reference_mentions = collections.defaultdict(list)
 
-    root_license_present = any((repo_root / name).is_file() for name in ("LICENSE", "LICENSE.md", "LICENSE.txt"))
+    root_license_present = _has_root_license(repo_root)
     if not root_license_present:
         release_blockers.append("Repository root LICENSE file is missing")
 
     for rel in files:
         path = repo_root / rel
         in_shipped_tree = rel.startswith(("game/", "lab/"))
+        if path.is_symlink():
+            if in_shipped_tree:
+                failures.append(f"Shipped source tree contains symlink: {rel}")
+            continue
         ext = path.suffix.lower()
+        if ext in FORBIDDEN_KEY_EXTS:
+            failures.append(f"Repository contains disallowed signing/key file: {rel}")
         if in_shipped_tree and ext in FORBIDDEN_MEDIA_EXTS:
             failures.append(f"Shipped source tree contains external binary/media file: {rel}")
 
@@ -650,11 +979,22 @@ def audit_repo(repo_root: Path) -> dict:
         if ext == ".zip":
             try:
                 with zipfile.ZipFile(path, "r") as nested_zf:
-                    for member in nested_zf.namelist():
-                        m_text = nested_zf.read(member).decode("utf-8", errors="ignore")
-                        failures.extend(_scan_text(f"{rel}:{member}", m_text, include_contamination=False))
-            except zipfile.BadZipFile as exc:
-                failures.append(f"Corrupt ZIP archive in repository: {rel} ({exc})")
+                    remaining = DEFAULT_BUDGET_BYTES
+                    for info in nested_zf.infolist():
+                        if info.is_dir():
+                            continue
+                        if Path(info.filename).suffix.lower() in FORBIDDEN_KEY_EXTS:
+                            failures.append(f"Nested ZIP {rel} contains disallowed signing/key file: {info.filename}")
+                        m_bytes, read_err = _read_zip_member_bounded(nested_zf, info, remaining)
+                        if read_err is not None:
+                            failures.append(f"Nested ZIP archive {rel} error: {read_err}")
+                            continue
+                        assert m_bytes is not None
+                        remaining -= len(m_bytes)
+                        m_text = m_bytes.decode("utf-8", errors="ignore")
+                        failures.extend(_scan_text(f"{rel}:{info.filename}", m_text, include_contamination=False))
+            except (zipfile.BadZipFile, RuntimeError, zlib.error, EOFError, OSError) as exc:
+                failures.append(f"Corrupt or unreadable ZIP archive in repository: {rel} ({exc})")
 
         # Contamination markers are strictly forbidden in shipped source trees (game/, lab/),
         # while documentation/research/audit references are inventoried separately.
@@ -691,7 +1031,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.zip and not args.repo:
         parser.error("Provide --zip, --repo, or both")
 
-    lock = json.loads(args.build_lock.read_text(encoding="utf-8")) if args.build_lock else None
+    lock = None
+    if args.build_lock:
+        try:
+            lock = json.loads(args.build_lock.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            print(f"FAIL engineering audit | commercial_release_cleared=False\nFAIL: Invalid --build-lock: {exc}")
+            return 1
+
     result = {}
     engineering_ok = True
     commercial_ok = True
@@ -727,8 +1074,11 @@ def main(argv: list[str] | None = None) -> int:
         print("FAIL:", failure)
     for failure in result.get("repo", {}).get("failures", []):
         print("FAIL:", failure)
-    for blocker in result.get("release_blockers", []):
-        print("BLOCKER:", blocker)
+    seen_blockers = set()
+    for blocker in list(result.get("release_blockers", [])) + list(result.get("repo", {}).get("release_blockers", [])):
+        if blocker not in seen_blockers:
+            seen_blockers.add(blocker)
+            print("BLOCKER:", blocker)
 
     if not engineering_ok:
         return 1

@@ -13,6 +13,10 @@
 
 ## 1. Reproducible Windows Package Verification (A16 / A17)
 
+**Host Environment (OBSERVED, anonymized):**
+- **Linux build & audit host:** `Ubuntu 26.04.1 LTS` (`Linux 6.6.87.2-microsoft-standard-WSL2+ x86_64`)
+- **Native Windows x64 verification host:** `Microsoft Windows NT 10.0.26300.0` (`Build 26300.10251`, `26H2`)
+
 **OBSERVED:** Two independent builds of `CivicPulse-Windows-x64.zip` were reproduced from scratch on Linux x86_64 using [`scripts/private_desktop.py`](../scripts/private_desktop.py) against the verified `cb13300` / `750c2c8` encounter record (`Windows.pck` & `Linux.pck` SHA-256 `a97f81f8dc711d4e61682e8fb1c33f6e9efff035d74427a7d1c60abe3056c080`), locked Linux Godot editor `4.7.2.stable.official.ed1daf0bf` (SHA-256 `8d106cbe6144c2dc7e881d61d2429c1a8a76e6b22ef48bd5e48dcf934953f71e`), and locked Windows x64 release template `windows_release_x86_64.exe` (SHA-256 `d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562`) into two fresh private output directories (`<PRIVATE_OUT>/zip1` and `<PRIVATE_OUT>/zip2`).
 
 | Artifact | Size (bytes) | SHA-256 | Match vs Recorded Baseline |
@@ -86,7 +90,7 @@ All 7 tooling scripts in `provenance.json:tooling_sha256` and all 143 input file
 
 ### Full 141-Resource Packed Inventory
 
-All 141 resources below are built via `scripts/verify_encounter.py` + `scripts/private_desktop.py` using locked Godot `4.7.2.stable.official.ed1daf0bf`.
+All 141 resources below are built via `scripts/verify_encounter.py` + `scripts/private_desktop.py` using locked Godot `4.7.2.stable.official.ed1daf0bf`. Source SHA-256 previews in the table are truncated to 16 hex characters for readability; full 64-character source SHA-256 digests for all 143 inputs are recorded in `provenance.json:source_sha256` inside `CivicPulse-Windows-x64.zip` (SHA-256 `63498a75a678a744d42855859ffea8add271f16f0cabdc7fc16c8654ebe5e93c`) and verified verbatim by `scripts/audit_package.py --zip <ZIP> --repo .`.
 
 | # | Packed Resource (`res://...`) | Category | Size (B) | Packed SHA-256 | Source Path | Source SHA-256 | License | Attribution | Distribution Status |
 |---:|---|---|---:|---|---|---|---|---|---|
@@ -267,7 +271,7 @@ All 141 resources below are built via `scripts/verify_encounter.py` + `scripts/p
 
 | Audit Dimension | Shipped ZIP & `CivicPulse.pck` | Shipped Source Trees (`game/`, `lab/`) | Docs / Research / Audit / Tests (`docs/`, `specs/`, `contracts/`, `scripts/`, `tests/`) | Result |
 |---|---|---|---|---|
-| **Earth Online code/data** (`eo-data`, `eo-render`, `eo-kit`, `eo-street`, `earthonline`, `duolahypercho`) | **0 hits** | **0 hits** | 8 documentation/research/audit files citing upstream references or scanner rules only (no copied code or data) | **CLEAN** |
+| **Earth Online code/data** (`eo-data`, `eo-render`, `eo-kit`, `eo-street`, `eo-streetscape`, `eo-look`, `eo-sky`, `eo-water`, `eo-sim`, `eo-agents`, `eo-props`, `earthonline`, `duolahypercho`) | **0 hits** | **0 hits** | 9 documentation/research/audit files citing upstream references or scanner rules only (no copied code or data) | **CLEAN** |
 | **OSM / ODbL derived datasets** (`ODbL`, `OpenStreetMap`, `DataSF`, `Overpass`, `.osm`, `.pbf`, `.geojson`) | **0 hits** | **0 hits** | 7 policy/research/audit/test files documenting ODbL quarantine policy or scanner rules only (zero OSM/DataSF/USGS datasets present) | **CLEAN** |
 | **Legacy `SS-godot` / `SS-runtime` / `SS-specs` files or media** | **0 hits** | **0 hits** | 31 docs/contracts/oracle-verification/audit reference files (zero legacy media, scenes, or game packs shipped) | **CLEAN** |
 | **External unlicensed binary media** (`.png/.jpg/.glb/.wav/.ogg/.ttf/.otf`, etc.) | **0 files** in `CivicPulse.pck` | **0 files** in `game/` and `lab/` | Only 2 engineering evidence artifacts in `docs/evidence/` (`u01.zip` sanitized logs, `u02/synthetic-failure.png` synthetic diagram — neither is packaged) | **CLEAN** |

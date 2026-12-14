@@ -1,7 +1,11 @@
+import contextlib
 import hashlib
+import io
 import json
+import os
 from pathlib import Path
 import struct
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 import zipfile
@@ -10,24 +14,39 @@ from scripts import audit_package as audit
 from scripts import private_desktop as desktop
 
 
-def build_pck_v4(entries: dict[str, bytes], *, godot_version=(4, 7, 2), flags=0x2) -> bytes:
+def build_pck_v4(
+    entries: dict[str, bytes],
+    *,
+    godot_version=(4, 7, 2),
+    flags=0x2,
+    entry_flags_map: dict[str, int] | None = None,
+    file_base: int = 112,
+    reserved_fill: bytes | None = None,
+    pre_base_fill: bytes | None = None,
+    gap_fill_byte: int = 0,
+    raw_path_map: dict[str, bytes] | None = None,
+) -> bytes:
     """Build a synthetic Godot 4 PCK v4 archive from independent specification."""
-    file_base = 112
     body = bytearray()
     meta = []
     for path, payload in sorted(entries.items()):
         rel_offset = len(body)
         body.extend(payload)
         pad = (-len(body)) % 16
-        body.extend(b"\x00" * pad)
-        meta.append((path, rel_offset, len(payload), hashlib.md5(payload).digest(), 0))
+        body.extend(bytes([gap_fill_byte]) * pad)
+        ef = (entry_flags_map or {}).get(path, 0)
+        meta.append((path, rel_offset, len(payload), hashlib.md5(payload).digest(), ef))
     dir_offset = file_base + len(body)
     header = bytearray(file_base)
     struct.pack_into("<4s5I2Q", header, 0, b"GDPC", 4, *godot_version, flags, file_base, dir_offset)
+    if reserved_fill is not None:
+        header[40 : 40 + len(reserved_fill)] = reserved_fill
+    if pre_base_fill is not None and file_base > 112:
+        header[112 : 112 + len(pre_base_fill)] = pre_base_fill
     directory = bytearray()
     directory.extend(struct.pack("<I", len(meta)))
     for path, rel_offset, size, md5_digest, eflags in meta:
-        raw_path = path.encode("utf-8")
+        raw_path = (raw_path_map or {}).get(path, path.encode("utf-8"))
         padded_len = ((len(raw_path) + 3) // 4) * 4
         raw_path = raw_path.ljust(padded_len, b"\x00")
         directory.extend(struct.pack("<I", padded_len))
@@ -65,6 +84,48 @@ class PckInspectionTests(unittest.TestCase):
         # Wrong magic must fail closed.
         with self.assertRaises(ValueError):
             audit.parse_pck(b"NOPE" + raw[4:])
+
+    def test_rejects_pck_v2_truncation_nonzero_flags_dir_overlap_smuggled_gaps_and_unsafe_paths(self):
+        # 1. Exact 96-byte truncated PCK v2 buffer must raise ValueError, never struct.error.
+        v2_trunc = bytearray(96)
+        struct.pack_into("<4s5IQ", v2_trunc, 0, b"GDPC", 2, 4, 7, 2, 0, 96)
+        with self.assertRaises(ValueError):
+            audit.parse_pck(bytes(v2_trunc))
+
+        # 2. Non-zero entry_flags (encrypted/removal entry) must fail closed.
+        for bad_flag in (0x1, 0x2, 0x4):
+            raw_flag = build_pck_v4({"main.gdc": b"abc"}, entry_flags_map={"main.gdc": bad_flag})
+            with self.assertRaises(ValueError):
+                audit.parse_pck(raw_flag)
+
+        # 3. Payload extending past dir_offset in v4 must fail closed.
+        raw_ok = build_pck_v4({"main.gdc": b"0123456789abcdef"})
+        _, _, _, _, _, _, file_base, dir_offset = struct.unpack_from("<4s5I2Q", raw_ok, 0)
+        # Re-encode directory with payload offset pointing into the directory itself.
+        tampered_dir = bytearray(raw_ok)
+        # Directory starts at dir_offset: u32 count, u32 plen, path, u64 off, u64 size, 16B md5, u32 flags
+        (plen,) = struct.unpack_from("<I", tampered_dir, dir_offset + 4)
+        off_pos = dir_offset + 8 + plen
+        evil_slice = bytes(tampered_dir[dir_offset : dir_offset + 8])
+        struct.pack_into("<2Q", tampered_dir, off_pos, dir_offset - file_base, len(evil_slice))
+        tampered_dir[off_pos + 16 : off_pos + 32] = hashlib.md5(evil_slice).digest()
+        with self.assertRaises(ValueError):
+            audit.parse_pck(bytes(tampered_dir))
+
+        # 4. Non-zero smuggled bytes in reserved header, pre-file_base gap, or alignment padding must fail closed.
+        with self.assertRaises(ValueError):
+            audit.parse_pck(build_pck_v4({"main.gdc": b"abc"}, reserved_fill=b"SECRET"))
+        with self.assertRaises(ValueError):
+            audit.parse_pck(build_pck_v4({"main.gdc": b"abc"}, file_base=144, pre_base_fill=b"SMUGGLED"))
+        with self.assertRaises(ValueError):
+            audit.parse_pck(build_pck_v4({"main.gdc": b"abc", "next.gdc": b"xyz"}, gap_fill_byte=0x41))
+
+        # 5. Unsafe entry paths (.., \, leading /, embedded NUL) must fail closed.
+        for bad_path in ("../escape.gdc", "dir\\evil.gdc", "/abs.gdc", ".godot/exported/1/../../evil-main.scn"):
+            with self.assertRaises(ValueError):
+                audit.parse_pck(build_pck_v4({bad_path: b"abc"}))
+        with self.assertRaises(ValueError):
+            audit.parse_pck(build_pck_v4({"main.gdc": b"abc"}, raw_path_map={"main.gdc": b"main\x00.gdc"}))
 
 
 def make_notices(components=None, licenses=None, engine="MIT License text") -> bytes:
@@ -126,8 +187,17 @@ def make_synthetic_package(tmp_dir: Path, *,
                            operations_cmd: bytes | None = None,
                            notices_bytes: bytes | None = None,
                            extra_pck_entries: dict[str, bytes] | None = None,
+                           pck_omit: set[str] | None = None,
+                           pck_godot_version=(4, 7, 2),
                            shader_override: bytes | None = None,
                            assets_license: str = "NOASSERTION",
+                           engine_license: str = "MIT",
+                           scope: str = "Private local engineering review only. No release or redistribution.",
+                           assets_scope: str = "Repository engineering review only",
+                           assets_decision: str = "Integration owner admits study inputs. Release rights review pending.",
+                           tooling_sha256: dict | None = None,
+                           source_sha256_extra: dict | None = None,
+                           provenance_raw: bytes | None = None,
                            exe_bytes: bytes = b"FAKE-WINDOWS-RELEASE-TEMPLATE-EXE",
                            zip_overrides: dict | None = None) -> tuple[Path, dict]:
     shader = b"shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.2); }\n"
@@ -143,9 +213,12 @@ def make_synthetic_package(tmp_dir: Path, *,
         "courier.gd.remap": b'[remap]\n\npath="res://courier.gdc"\n',
         "cover.gdshader": shader if shader_override is None else shader_override,
     }
+    if pck_omit:
+        for key in pck_omit:
+            pck_entries.pop(key, None)
     if extra_pck_entries:
         pck_entries.update(extra_pck_entries)
-    pck_bytes = build_pck_v4(pck_entries)
+    pck_bytes = build_pck_v4(pck_entries, godot_version=pck_godot_version)
     notices_raw = make_notices() if notices_bytes is None else notices_bytes
     readme_raw = (desktop.README.replace("\n", "\r\n").encode("utf-8") if readme is None else readme)
     tut_raw = desktop.launcher("tutorial") if tutorial_cmd is None else tutorial_cmd
@@ -162,6 +235,13 @@ def make_synthetic_package(tmp_dir: Path, *,
         "lab/encounter/project.godot": hashlib.sha256(b"config_version=5\n").hexdigest(),
         "game/export_presets.cfg": hashlib.sha256(b"[preset.0]\n").hexdigest(),
     }
+    if source_sha256_extra:
+        sources.update(source_sha256_extra)
+    tooling = (
+        {"contracts/build-lock.json": hashlib.sha256(b"{}\n").hexdigest()}
+        if tooling_sha256 is None
+        else tooling_sha256
+    )
     files = {
         "CivicPulse.exe": exe_bytes,
         "CivicPulse.pck": pck_bytes,
@@ -180,15 +260,15 @@ def make_synthetic_package(tmp_dir: Path, *,
         }
     }
     provenance = {
-        "scope": "Private local engineering review only. No release or redistribution.",
+        "scope": scope,
         "assets": {
             "origin": "https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor",
             "creator": "Ultimate Surveillance Survivor project contributors",
             "attribution": "Zero State LLC project",
             "changes": "Project originals generated at runtime",
             "license": assets_license,
-            "scope": "Repository engineering review only",
-            "decision": "Integration owner admits study inputs. Release rights review pending.",
+            "scope": assets_scope,
+            "decision": assets_decision,
             "build": "scripts/verify_encounter.py with contracts/build-lock.json",
             "records": [
                 {"id": "encounter.main", "kind": "visual", "recipe": "lab/encounter/main.gd",
@@ -204,13 +284,17 @@ def make_synthetic_package(tmp_dir: Path, *,
             "version": "4.7.2.stable.official.ed1daf0bf",
             "editor_sha256": "0" * 64,
             "template": "windows_release_x86_64.exe",
-            "license": "MIT",
+            "license": engine_license,
             "notices": "Godot-notices.json",
         },
         "generated_presets_sha256": "1" * 64,
-        "tooling_sha256": {},
+        "tooling_sha256": tooling,
     }
-    files["provenance.json"] = (json.dumps(provenance, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    files["provenance.json"] = (
+        (json.dumps(provenance, sort_keys=True, indent=2) + "\n").encode("utf-8")
+        if provenance_raw is None
+        else provenance_raw
+    )
     if zip_overrides:
         files.update(zip_overrides)
 
@@ -223,6 +307,26 @@ def make_synthetic_package(tmp_dir: Path, *,
             info.external_attr = 0o100644 << 16
             zf.writestr(info, files[name])
     return zpath, build_lock
+
+
+def materialize_matching_repo(repo: Path) -> None:
+    shader = b"shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.2); }\n"
+    contents = {
+        "lab/encounter/main.gd": b"extends Node\n",
+        "lab/encounter/main.gd.uid": b"uid://main\n",
+        "lab/encounter/runner.gd": b"extends Node3D\n",
+        "lab/districts/courier.gd.uid": b"uid://courier\n",
+        "lab/districts/cover.gdshader": shader,
+        "lab/districts/cover.gdshader.uid": b"uid://cover\n",
+        "lab/relay/main.tscn": b"[gd_scene]\n",
+        "lab/encounter/project.godot": b"config_version=5\n",
+        "game/export_presets.cfg": b"[preset.0]\n",
+        "contracts/build-lock.json": b"{}\n",
+    }
+    for rel, raw in contents.items():
+        p = repo / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(raw)
 
 
 class ZipPackageAuditTests(unittest.TestCase):
@@ -407,6 +511,229 @@ class RepoAndCliAuditTests(unittest.TestCase):
             rep_drift = audit.audit_zip(zpath, build_lock=lock, repo_root=drift_repo)
             self.assertFalse(rep_drift["engineering_audit_passed"])
             self.assertTrue(any("lab/encounter/main.gd" in f for f in rep_drift["failures"]))
+
+
+class HardeningRegressionTests(unittest.TestCase):
+    def test_rejects_path_traversal_symlinks_and_empty_tooling_in_provenance(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root / "outside.txt"
+            outside.write_bytes(b"secret outside repo")
+            outside_hash = hashlib.sha256(b"secret outside repo").hexdigest()
+            repo = root / "repo"
+            materialize_matching_repo(repo)
+
+            # Empty tooling_sha256 must fail closed.
+            z_empty_tool, lock = make_synthetic_package(root / "empty_tool", tooling_sha256={})
+            rep_empty = audit.audit_zip(z_empty_tool, build_lock=lock, repo_root=repo)
+            self.assertFalse(rep_empty["engineering_audit_passed"])
+            self.assertTrue(any("tooling_sha256" in f for f in rep_empty["failures"]))
+
+            # Traversal, absolute path, drive prefix, backslash, and NUL in source_sha256/tooling_sha256
+            bad_keys = ("../outside.txt", "/etc/hosts", "C:/Windows/win.ini", "lab\\evil.gd", "lab/nul\x00.gd")
+            for idx, bad_key in enumerate(bad_keys):
+                z_bad, lock_b = make_synthetic_package(
+                    root / f"trav_{idx}",
+                    tooling_sha256={bad_key: outside_hash},
+                )
+                rep = audit.audit_zip(z_bad, build_lock=lock_b, repo_root=repo)
+                self.assertFalse(rep["engineering_audit_passed"], f"Expected failure for {bad_key!r}")
+
+            # Symlink inside repo_root escaping outside must fail closed.
+            sym = repo / "scripts" / "escape.py"
+            sym.parent.mkdir(parents=True, exist_ok=True)
+            sym.symlink_to(outside)
+            z_sym, lock_s = make_synthetic_package(
+                root / "sym",
+                tooling_sha256={"scripts/escape.py": outside_hash},
+            )
+            rep_sym = audit.audit_zip(z_sym, build_lock=lock_s, repo_root=repo)
+            self.assertFalse(rep_sym["engineering_audit_passed"])
+
+    def test_rights_gate_fails_closed_on_disallowed_licenses_lowercase_private_scope_and_omitted_repo(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            materialize_matching_repo(repo)
+            (repo / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+
+            # Disallowed / unknown / blank assets.license must fail closed on BOTH engineering & commercial.
+            for idx, bad_lic in enumerate(("GPL-3.0", "Unknown", "MadeUp-99", "")):
+                z, lock = make_synthetic_package(root / f"bad_lic_{idx}", assets_license=bad_lic)
+                rep = audit.audit_zip(z, build_lock=lock, repo_root=repo)
+                self.assertFalse(rep["engineering_audit_passed"], f"Expected eng failure for {bad_lic!r}")
+                self.assertFalse(rep["commercial_release_cleared"], f"Expected comm block for {bad_lic!r}")
+
+            # Lowercase "noassertion" must block commercial release.
+            z_low, lock_low = make_synthetic_package(root / "low_na", assets_license="noassertion")
+            rep_low = audit.audit_zip(z_low, build_lock=lock_low, repo_root=repo)
+            self.assertFalse(rep_low["commercial_release_cleared"])
+
+            # Non-MIT engine.license must fail closed.
+            z_eng, lock_eng = make_synthetic_package(root / "bad_eng", engine_license="GPL-3.0")
+            rep_eng = audit.audit_zip(z_eng, build_lock=lock_eng, repo_root=repo)
+            self.assertFalse(rep_eng["engineering_audit_passed"])
+
+            # Restrictive lowercase scope / assets.scope / assets.decision / blank scope must block commercial release.
+            for idx, kwargs in enumerate([
+                {"scope": "private local review", "assets_scope": "Commercial release", "assets_decision": "Approved"},
+                {"scope": "", "assets_scope": "Commercial release", "assets_decision": "Approved"},
+                {"scope": "Commercial release", "assets_scope": "engineering review only", "assets_decision": "Approved"},
+                {"scope": "Commercial release", "assets_scope": "Commercial release", "assets_decision": "rights pending"},
+            ]):
+                z_sc, lock_sc = make_synthetic_package(root / f"scope_{idx}", assets_license="MIT", **kwargs)
+                rep_sc = audit.audit_zip(z_sc, build_lock=lock_sc, repo_root=repo)
+                self.assertFalse(rep_sc["commercial_release_cleared"], f"Expected commercial block for {kwargs}")
+
+            # When --repo is omitted, root LICENSE is unverified -> commercial_release_cleared stays False!
+            z_clear, lock_clear = make_synthetic_package(
+                root / "cleared",
+                assets_license="MIT",
+                scope="Authorized commercial distribution",
+                assets_scope="Authorized commercial distribution",
+                assets_decision="Approved by Zero State LLC",
+            )
+            rep_no_repo = audit.audit_zip(z_clear, build_lock=lock_clear)
+            self.assertTrue(rep_no_repo["engineering_audit_passed"], rep_no_repo["failures"])
+            self.assertFalse(rep_no_repo["commercial_release_cleared"])
+            self.assertIsNone(rep_no_repo["rights"]["repo_root_license_present"])
+
+            # With verified repo containing root LICENSE and cleared rights, commercial clearance passes!
+            rep_cleared = audit.audit_zip(z_clear, build_lock=lock_clear, repo_root=repo)
+            self.assertTrue(rep_cleared["engineering_audit_passed"], rep_cleared["failures"])
+            self.assertTrue(rep_cleared["commercial_release_cleared"], rep_cleared["release_blockers"])
+
+    def test_rejects_pck_engine_version_mismatch_and_missing_required_pck_artifacts(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            z_ver, lock_v = make_synthetic_package(root / "ver", pck_godot_version=(4, 6, 0))
+            rep_ver = audit.audit_zip(z_ver, build_lock=lock_v)
+            self.assertFalse(rep_ver["engineering_audit_passed"])
+            self.assertTrue(any("4.6.0" in f for f in rep_ver["failures"]))
+
+            for idx, omitted in enumerate(("project.binary", ".godot/uid_cache.bin", ".godot/global_script_class_cache.cfg", "cover.gdshader")):
+                z_m, lock_m = make_synthetic_package(root / f"omit_{idx}", pck_omit={omitted})
+                rep_m = audit.audit_zip(z_m, build_lock=lock_m)
+                self.assertFalse(rep_m["engineering_audit_passed"], f"Expected failure when omitting {omitted}")
+
+    def test_audit_repo_catches_unicode_filenames_and_signing_key_extensions(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "gitrepo"
+            (repo / "game").mkdir(parents=True)
+            (repo / "docs").mkdir(parents=True)
+            (repo / "LICENSE").write_text("MIT\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            # Non-ASCII tracked media file inside game/ must NOT be dropped by git ls-files quoting.
+            uni = repo / "game" / "夜.png"
+            uni.write_bytes(b"\x89PNG\r\n")
+            subprocess.run(["git", "-C", str(repo), "add", "game/夜.png"], check=True)
+            rep_uni = audit.audit_repo(repo)
+            self.assertFalse(rep_uni["ok"])
+            self.assertTrue(any("夜.png" in f for f in rep_uni["failures"]))
+            uni.unlink()
+            subprocess.run(["git", "-C", str(repo), "rm", "-q", "--cached", "game/夜.png"], check=True)
+
+            # Signing / private key extensions must be rejected anywhere in the repository.
+            for ext in (".pfx", ".p12", ".pem", ".key", ".p8", ".jks", ".keystore"):
+                key_file = repo / "docs" / f"signing{ext}"
+                key_file.write_bytes(b"dummy key material")
+                rep_key = audit.audit_repo(repo)
+                self.assertFalse(rep_key["ok"], f"Expected failure for {ext}")
+                key_file.unlink()
+
+    def test_detects_json_escaped_paths_bare_home_paths_extended_secrets_and_eo_crates(self):
+        # Dynamically construct every test string so no literal markers appear in source.
+        vectors = [
+            ("json-escaped win path", "C:" + "\\\\Users\\\\" + "Alice\\\\proj"),
+            ("bare linux home path", "dir=" + "/home/" + "alice"),
+            ("bare mac users path", "dir=" + "/Users/" + "bob"),
+            ("gho oauth token", "gh" + "o_" + "1234567890abcdef1234567890"),
+            ("ghu user token", "gh" + "u_" + "1234567890abcdef1234567890"),
+            ("ghs server token", "gh" + "s_" + "1234567890abcdef1234567890"),
+            ("ghr refresh token", "gh" + "r_" + "1234567890abcdef1234567890"),
+            ("aws asia temp key", "AS" + "IA" + "0123456789ABCDEF"),
+            ("sk-proj key", "sk" + "-proj-" + "abc_def-1234567890123456"),
+            ("sk-ant key", "sk" + "-ant-" + "api03-1234567890_abcdef123456"),
+            ("encrypted pem key", "-----BEGIN " + "ENCRYPTED PRIVATE" + " KEY-----"),
+            ("pgp private key", "-----BEGIN " + "PGP PRIVATE KEY" + " BLOCK-----"),
+            ("eo-streetscape", "crate eo" + "-streetscape"),
+            ("eo-props", "crate eo" + "-props"),
+            ("eo-look", "crate eo" + "-look"),
+            ("eo-sky", "crate eo" + "-sky"),
+            ("eo-water", "crate eo" + "-water"),
+            ("eo-sim", "crate eo" + "-sim"),
+            ("eo-agents", "crate eo" + "-agents"),
+        ]
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for idx, (label, payload) in enumerate(vectors):
+                z, lock = make_synthetic_package(
+                    root / f"vec_{idx}",
+                    extra_pck_entries={"main.gdc": payload.encode("utf-8")},
+                )
+                rep = audit.audit_zip(z, build_lock=lock)
+                self.assertFalse(rep["engineering_audit_passed"], f"Missed vector: {label}")
+
+            # Signing key file inside PCK must also fail closed.
+            z_key, lock_k = make_synthetic_package(root / "pck_key", extra_pck_entries={"cert.pfx": b"p12"})
+            self.assertFalse(audit.audit_zip(z_key, build_lock=lock_k)["engineering_audit_passed"])
+
+    def test_handles_malformed_json_types_encrypted_zip_zip_bomb_empty_lock_and_repo_cli_blockers(self):
+        # 1. Non-dict JSON in audit_notices must fail cleanly (no AttributeError/TypeError).
+        for bad_json in (b"[]", b"null", b'"hello"', b"123"):
+            rep_n = audit.audit_notices(bad_json)
+            self.assertFalse(rep_n["ok"])
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 2. Non-dict JSON in provenance.json must fail cleanly without crashing.
+            for idx, bad_prov in enumerate((b"[]", b"null", b'{"assets": [], "engine": null, "payload_sha256": 5}')):
+                z, lock = make_synthetic_package(root / f"prov_{idx}", provenance_raw=bad_prov)
+                rep = audit.audit_zip(z, build_lock=lock)
+                self.assertFalse(rep["engineering_audit_passed"])
+
+            # 3. Empty / incomplete build_lock must fail closed.
+            z_ok, _ = make_synthetic_package(root / "ok_for_lock")
+            self.assertFalse(audit.audit_zip(z_ok, build_lock={})["engineering_audit_passed"])
+            self.assertFalse(audit.audit_zip(z_ok, build_lock={"engine": {}})["engineering_audit_passed"])
+
+            # 4. ZIP bomb (highly compressed large payload exceeding budget) must fail before reading full data.
+            bomb = root / "bomb.zip"
+            with zipfile.ZipFile(bomb, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("CivicPulse.exe", b"\x00" * (2 * 1024 * 1024))
+            rep_bomb = audit.audit_zip(bomb, build_lock={"engine": {"version": "4.7.2", "binaries_sha256": {"windows_release_x86_64.exe": "0" * 64}}}, size_budget_bytes=4096)
+            self.assertFalse(rep_bomb["engineering_audit_passed"])
+            self.assertTrue(any("budget" in f.lower() for f in rep_bomb["failures"]))
+
+            # 5. Encrypted ZIP entry flag must fail cleanly without unhandled RuntimeError.
+            enc = root / "encrypted.zip"
+            raw_enc = bytearray(z_ok.read_bytes())
+            # Flip general purpose bit 0 (encrypted) in first local header (offset 6) & central dir.
+            raw_enc[6] |= 0x01
+            cd_idx = raw_enc.index(b"PK\x01\x02")
+            raw_enc[cd_idx + 8] |= 0x01
+            enc.write_bytes(bytes(raw_enc))
+            rep_enc = audit.audit_zip(enc, build_lock={"engine": {"version": "4.7.2.stable.official.ed1daf0bf", "binaries_sha256": {"windows_release_x86_64.exe": hashlib.sha256(b"FAKE-WINDOWS-RELEASE-TEMPLATE-EXE").hexdigest()}}})
+            self.assertFalse(rep_enc["engineering_audit_passed"])
+
+            # 6. Encrypted nested ZIP in audit_repo must fail cleanly without crashing.
+            repo_enc = root / "repo_enc"
+            (repo_enc / "docs").mkdir(parents=True)
+            (repo_enc / "docs" / "locked.zip").write_bytes(bytes(raw_enc))
+            rep_repo_enc = audit.audit_repo(repo_enc)
+            self.assertFalse(rep_repo_enc["ok"])
+
+            # 7. --repo-only CLI prints BLOCKER lines from repo.release_blockers.
+            repo_no_lic = root / "repo_no_lic"
+            (repo_no_lic / "docs").mkdir(parents=True)
+            (repo_no_lic / "docs" / "a.md").write_text("ok\n", encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = audit.main(["--repo", str(repo_no_lic)])
+            self.assertEqual(rc, 0)
+            self.assertIn("BLOCKER:", buf.getvalue())
+            self.assertIn("LICENSE", buf.getvalue())
 
 
 if __name__ == "__main__":
