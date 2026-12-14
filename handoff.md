@@ -4,7 +4,7 @@
 
 Zero State LLC is building a solo desktop survival game for players who enjoy route planning and replayable builds under pressure. The primary target is Windows x64. Linux x86_64 hosts development and automated qualification. Use the private engineering channel only. No public release, production deployment, paid services, legacy uploads or main merge. No fixed shipping date is assumed.
 
-The [glossary](GLOSSARY.md), [architecture](specs/architecture.md), [contracts](contracts/interfaces.md), [art direction](specs/product.md) and [20 acceptance gates](specs/acceptance.md) govern implementation. See [current engineering notes](CODEX-HANDOFF.md), [desktop comparison](docs/survival-comparison.md) and [live issues](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/2). PR #36 targets main from integration/ultimate and remains under development.
+The [glossary](GLOSSARY.md), [architecture](specs/architecture.md), [contracts](contracts/interfaces.md), [art direction](specs/product.md) and [20 acceptance gates](specs/acceptance.md) govern implementation. See [README.md](README.md) (with native RTX 5060 Ti screenshots), [current engineering notes](CODEX-HANDOFF.md), [desktop comparison](docs/survival-comparison.md) and [live issues](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/2). PR #36 merges `integration/ultimate` into `main` on explicit owner request while retaining `integration/ultimate` and keeping external release gates open.
 
 Done requires a first-time player to start training offline, break contact, dodge, upgrade, complete or lose a run and understand retry. Quick, Standard and UTC Daily must survive pause, focus loss, retry, exit, restart, receipt verification and recovery. Keyboard, mouse and controller must remain usable at both text sizes from dusk through night. Evidence for every gate includes the build identity and relevant commands, actual rendered runs, independent human decisions and native device records. Review deferral permits isolated development only.
 
@@ -45,7 +45,7 @@ See [`docs/release-candidate.md`](docs/release-candidate.md) for the complete A0
 | P1 | #24 and #33 independent human qualification | Run `>= 5` genuine independent people with `uss-builds/neon-rc-final/review-packet/{gate1-corridor,ten-card-kit}/review/` + live `CivicPulse.exe` (Gate 1, A14 `>= 85/100`, critical `>= 4/5`, 0 blockers; A20 `>= 4/5` unaided comprehension). |
 | P1 | #28 physical gamepad verification | Connect a physical controller on Windows x64 and complete menu-to-exit + unplug/reconnect check (A02 hardware). |
 | P1 | #30 unaided human pacing playtest | Measure real human Quick/Standard duration and Blackout tactical clarity before any versioned tuning (`uss-rules-002`). |
-| P2 | #34 final release promotion | Authorize PR `#36` merge to `main` and external publication once P0/P1 owner gates pass. |
+| P2 | #34 external release & signing promotion | Authorize Windows Authenticode signing and external release publication once P0/P1 owner gates pass (development PR `#36` merge to `main` does not certify external release). |
 
 *(Autonomous engineering tickets `#27` A11–A13 and `#29` A15 now have full native Windows hardware closure on `baf5303`.)*
 

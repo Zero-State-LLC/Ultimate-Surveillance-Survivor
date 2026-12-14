@@ -12,7 +12,7 @@ Evidence claims below are labeled **OBSERVED**, **INFERRED**, **PROPOSED**, or *
 |---|---|
 | Repository | `Zero-State-LLC/Ultimate-Surveillance-Survivor` |
 | Integration Branch / PR | `integration/ultimate` / [PR #36](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/36) |
-| Runtime & Packaging Source SHA | `baf530302491b6313217313dcbbf7743abe19828` (docs-only handoff commit follows with zero staged source or pack change) |
+| Runtime & Packaging Source SHA | `baf530302491b6313217313dcbbf7743abe19828` (docs-only handoff/README commits follow with zero staged source or pack change; verified green hosted CI on `ccc8e09`: `push` [`49335604274`](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49335604274), `pull_request` [`49335622234`](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49335622234)) |
 | Reconciled `main` Ancestor | `cb760bac980edf8b54080286fbbc500866e24254` (merge #35) and seed base `a5039a11fc99bf401afe0d3104e56c22d2a3c47c` |
 | Build Lock | [`contracts/build-lock.json`](../contracts/build-lock.json) — Godot `4.7.2.stable.official.ed1daf0bf` |
 | World Recipe Digest | `9bc770cf578385596d1854d03691bcd8bef29473b02f3ebe341d7660cbc8a2d5` |
@@ -88,4 +88,4 @@ Evidence claims below are labeled **OBSERVED**, **INFERRED**, **PROPOSED**, or *
 1. **Rights & License Clearance (`#31`, A16):** Commit an explicit root `LICENSE` file and authorize replacing `NOASSERTION` + private-review-only scope in `scripts/verify_encounter.py` and `scripts/private_desktop.py`, then re-run `scripts/audit_package.py --require-commercial-clearance`.
 2. **Physical Gamepad Pass (`#28`, A02):** Connect one physical XInput/SDL controller on Windows x64 and run Title -> Field training -> Quick -> Remap -> Physical unplug/reconnect -> Exit using `CivicPulse.exe` from `uss-builds/neon-rc-final/zip1/CivicPulse-Windows-x64.zip`.
 3. **Independent Human Qualification (`#24`, `#30`, `#33`, Gate 1 / A14 / A20):** Run `>= 5` genuine independent human participants with the blinded packets in `uss-builds/neon-rc-final/review-packet/{gate1-corridor,ten-card-kit}/review/` + live offline `CivicPulse.exe` (measuring unaided training comprehension, Quick/Standard pacing, and 7-dimension benchmark scores) and record anonymized consent & observations.
-4. **Release Authorization (`#34`, A17):** After Actions 1–3 pass, authorize Windows Authenticode signing, `integration/ultimate` -> `main` merge of PR `#36`, and external publication.
+4. **External Release & Signing Authorization (`#34`, A17):** After Actions 1–3 pass, authorize Windows Authenticode signing and external release publication. *(Note: Merging development PR `#36` into `main` was explicitly requested by the owner on 2026-12-14 while keeping `integration/ultimate` active and preserving all external release gates above.)*

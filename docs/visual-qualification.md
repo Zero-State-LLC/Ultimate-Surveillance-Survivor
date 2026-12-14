@@ -11,7 +11,7 @@
 | Engine | Godot `4.7.2.stable.official.ed1daf0bf` |
 | Renderer & API | Forward+ / Vulkan `1.4.357` |
 | Reference desktop | Windows x64, AMD Ryzen AI MAX+ 395 (32 logical threads), NVIDIA GeForce RTX 5060 Ti (`32.0.16.2124`) |
-| Export parity | `Windows.pck` == `Linux.pck` SHA-256 `e5dcd1e86caedbd376afa5daf2f5b4014cb28d2493b28ee68aa069cbe55cf569` |
+| Export parity (final RC `baf5303`) | `Windows.pck` == `Linux.pck` SHA-256 `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60` (re-captured after A15 mesh caching; matches earlier Lane E capture pack `e5dcd1e86caedbd376afa5daf2f5b4014cb28d2493b28ee68aa069cbe55cf569` across all deterministic digests) |
 | Release binary | `CivicPulse.exe` (`windows_release_x86_64.exe`) SHA-256 `d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562` |
 | Deterministic recipe | Seed `20261212`, recipe digest `9bc770cf578385596d1854d03691bcd8bef29473b02f3ebe341d7660cbc8a2d5` |
 | Display / VSync disclosure | `lab/encounter/project.godot` ships `window/stretch/mode="viewport"` (`1920x1080` internal canvas, `vsync_mode=1`). Captures launched with `--resolution 2560x1440` ran at `2560x1421` windowed client area scaling the `1920x1080` Forward+ viewport; native `2560x1440` internal 3D shading is NOT yet enabled in `project.godot` and is reported separately rather than conflated. |
@@ -73,7 +73,7 @@ Captured with [`tests/art/benchmark_cards.gd`](../tests/art/benchmark_cards.gd) 
 
 ## Anonymized Human Review & A20 Comprehension Materials (Private Artifact Dir)
 
-Two strictly separated offline review packets were built against the exact verified native RTX 5060 Ti build (`e5dcd1e86caedbd376afa5daf2f5b4014cb28d2493b28ee68aa069cbe55cf569`) and stored outside Git in the private artifact directory:
+Two strictly separated offline review packets were built against the exact verified native RTX 5060 Ti final RC build (`baf5303`, pack `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60`) and stored outside Git in the private artifact directory (`uss-builds/neon-rc-final/review-packet/`). Seven unedited, resized (`1600×900`) procedural captures from the same native RTX 5060 Ti pass are committed in [`docs/screenshots/`](screenshots/) for repository documentation in [`README.md`](../README.md):
 
 1. **Gate 1 Corridor Packet (`scripts/review_packet.py`):** 98 blind-named 1080p native RTX 5060 Ti files (`A01–A24`, `B01–B40`, `C01–C08`, `D01–D12`, `E01–E12`, `index.html`, blank `rubric.md`), with `operator.json` stored separately outside `review/`.
 2. **Ten-Scene-Card & A20 Comprehension Kit:** 165 blind-named files (`S01`–`S10` stills `A*` and motion `M*`, offline `index.html`, blank `consent.md`, blank 7-dimension `rubric.md`, blank unaided comprehension sheet `comprehension.md`), verified zero leak of internal filenames, hashes, paths, URLs, or operator acceptance thresholds into `review/`; operator thresholds (`>= 5` reviewers, `>= 85/100`, critical `>= 4.0/5.0`, `0` blockers, `>= 4/5` unaided comprehension) and build hashes live strictly inside `operator.json`.

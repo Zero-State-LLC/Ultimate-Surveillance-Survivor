@@ -5,10 +5,13 @@ Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbo
 ## Active development
 
 [PR #36](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/36)
-continues on integration/ultimate. The owner deferred review for development.
-Keep #24 open until genuine evidence is recorded. #26 now has playable
-[operations](docs/operations.md) inside the isolated encounter. Verify the
-current PR job and mode receipts. Local bests require verified playback. The remaining device and human gates stay open.
+merges `integration/ultimate` into `main` on explicit owner authorization while
+retaining `integration/ultimate` for ongoing work (verified green hosted CI on
+`ccc8e09`: `push` `49335604274`, `pull_request` `49335622234`).
+Keep #24 open until genuine human evidence is recorded. #26 now has playable
+[operations](docs/operations.md) inside the isolated encounter. Local bests
+require verified playback. External release, signing, license, gamepad, and
+human gates stay open.
 
 ## Current playtest (Private RC `baf5303`)
 
