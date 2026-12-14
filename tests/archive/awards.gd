@@ -64,6 +64,15 @@ func invalid(record: Dictionary) -> bool:
 	stale.identity.rulesetVersion = "obsolete"
 	if Awards.medals(stale):
 		return false
+	var bad_content := record.duplicate(true)
+	bad_content.identity.contentVersion = "obsolete"
+	if Awards.medals(bad_content):
+		return false
+	var bad_exposure := record.duplicate(true)
+	bad_exposure.peakExposure = 100
+	bad_exposure.finalExposure = 250
+	if Awards.medals(bad_exposure):
+		return false
 	var incomplete := record.duplicate(true)
 	incomplete.contracts.moderate = false
 	return Awards.after_verified({},incomplete,true).is_empty()

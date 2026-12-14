@@ -21,8 +21,25 @@ var _stop := Semaphore.new()
 var _candidate := {}
 var _pending := {}
 var _connection := Callable()
+var _route: WeakRef
+
+func _detach(route = null):
+	var target: Variant = route if route != null else (_route.get_ref() if _route else null)
+	if target != null and _connection.is_valid() and target.accepted.is_connected(_connection):
+		target.accepted.disconnect(_connection)
+	_connection = Callable()
+	_route = null
 
 func begin(route, date: String, scored := false):
+	_detach()
+	_cancel()
+	positions = PackedVector3Array()
+	court = -1
+	_entry = {}
+	_key = ""
+	_observer = null
+	_tape = null
+	_data = {}
 	eligible = scored
 	last = {}
 	message = ""
@@ -33,10 +50,12 @@ func begin(route, date: String, scored := false):
 	_observer = Receipt.new()
 	if not _observer.begin(route.state,date):
 		_observer = null
+		_data = {}
 		message = "Invalid run date"
 		return
 	_key = JSON.stringify(route.state.identity).sha256_text()
 	_tape = Tape.new()
+	_route = weakref(route)
 	_connection = _observe.bind(route)
 	route.accepted.connect(_connection)
 	var previous: Dictionary = _data.best_tapes.get(_key,{})
@@ -61,24 +80,24 @@ func _finish(route, abandoned: bool):
 	if not last or not _tape:
 		message = "Session only"
 		return
-	_data.receipts.append(last)
-	while _data.receipts.size()>50:
-		_data.receipts.pop_front()
-	if not _store.commit(_data):
+	var next := _data.duplicate(true)
+	next.receipts.append(last.duplicate(true))
+	while next.receipts.size()>50:
+		next.receipts.pop_front()
+	if not _store.commit(next):
 		message = "Receipt unsaved"
 		return
+	_data = next
 	message = "Receipt saved"
 	if last.outcome=="extracted":
-		var candidate := {"receipt":last,"ticks":last.durationTicks,"tape":_tape.encode()}
+		var candidate := {"receipt":last.duplicate(true),"ticks":last.durationTicks,"tape":_tape.encode()}
 		if _job=="load" and busy():
 			_pending = candidate
 		else:
 			_start("win",candidate)
 
 func leave(route):
-	if _connection.is_valid() and route.accepted.is_connected(_connection):
-		route.accepted.disconnect(_connection)
-	_connection = Callable()
+	_detach(route)
 	if _observer and route.clock()>0:
 		_finish(route,true)
 	_observer = null
@@ -87,6 +106,7 @@ func leave(route):
 	positions = PackedVector3Array()
 	court = -1
 	_entry = {}
+	_key = ""
 	_data = {}
 	message = ""
 
@@ -104,26 +124,31 @@ func _cancel():
 func _start(job: String, entry: Dictionary):
 	if busy() or not entry.get("receipt") is Dictionary or not entry.get("tape") is String:
 		return
-	if JSON.stringify(entry.receipt.get("identity")).sha256_text()!=_key or entry.get("ticks")!=entry.receipt.get("durationTicks"):
+	if not entry.get("ticks") is int or entry.ticks < 1:
+		return
+	if JSON.stringify(entry.receipt.get("identity")).sha256_text()!=_key or entry.ticks!=entry.receipt.get("durationTicks"):
 		return
 	_candidate = entry
 	_job = job
 	_stop = Semaphore.new()
-	var task := Playback.verify.bind(entry.receipt,entry.tape,_stop.try_wait)
+	var receipt_copy: Dictionary = entry.receipt.duplicate(true)
+	var task := Playback.verify.bind(receipt_copy,entry.tape,_stop.try_wait)
 	if job=="court":
-		task = Playback.resume_court.bind(entry.receipt,entry.tape,court,_stop.try_wait)
+		task = Playback.resume_court.bind(receipt_copy,entry.tape,court,_stop.try_wait)
 	if _worker.start(task,Thread.PRIORITY_LOW)!=OK:
+		_job = ""
+		_candidate = {}
 		message = "Replay unavailable"
 
 func rehearse():
 	if court>=0 and not busy():
 		_start("court",_entry)
 
-func _publish_best() -> bool:
-	var records: Dictionary = _data.best_tapes
-	records[_key] = _candidate
+func _publish_best(next_data: Dictionary, candidate: Dictionary) -> bool:
+	var records: Dictionary = next_data.best_tapes
+	records[_key] = candidate
 	# Keep newer dates when the number of routes or total file size reaches its cap.
-	while records.size()>64 or not _store.verify(_data):
+	while records.size()>64 or not _store.verify(next_data):
 		var victim := ""
 		var oldest := ""
 		for key in records:
@@ -137,43 +162,52 @@ func _publish_best() -> bool:
 		if not victim:
 			return false
 		records.erase(victim)
-	return _store.commit(_data)
+	return _store.commit(next_data)
 
 func poll() -> Variant:
 	if not busy() or _worker.is_alive():
 		return null
 	var result: Variant = _worker.wait_to_finish()
+	var job := _job
+	var candidate := _candidate
+	_job = ""
+	_candidate = {}
 	if not _store.current():
 		_pending = {}
 		message = "Profile changed"
 		return null
-	if _job=="court":
+	if job=="court":
 		if not result:
 			message = "Rehearsal unavailable"
 		return result
 	if not result:
 		message = "Replay rejected"
-	elif _job=="win":
-		var before: Dictionary = _data.unlocks
-		_data.unlocks = preload("res://awards.gd").after_verified(before,_candidate.receipt,eligible)
-		if _entry and _entry.ticks<=_candidate.ticks:
-			if before!=_data.unlocks and not _store.commit(_data):
-				message = "Awards unsaved"
-		elif not _publish_best():
+	elif job=="win":
+		var next := _data.duplicate(true)
+		var before: Dictionary = next.unlocks
+		next.unlocks = preload("res://awards.gd").after_verified(before,candidate.receipt,eligible)
+		if _entry and _entry.ticks<=candidate.ticks:
+			if before!=next.unlocks:
+				if _store.commit(next):
+					_data = next
+				else:
+					message = "Awards unsaved"
+		elif not _publish_best(next,candidate):
 			message = "Best unsaved"
 		else:
+			_data = next
 			positions = result.positions
 			court = result.court
-			_entry = _candidate
+			_entry = candidate
 			message = "New local best"
 	else:
 		positions = result.positions
 		court = result.court
-		_entry = _candidate
+		_entry = candidate
 	if _pending:
-		var next := _pending
+		var next_win := _pending
 		_pending = {}
-		_start("win",next)
+		_start("win",next_win)
 	return null
 
 func status(pad: bool) -> String:
@@ -187,8 +221,14 @@ func status(pad: bool) -> String:
 func save_preference(key: String, settings: Dictionary) -> bool:
 	if key not in ["settings","controls"]:
 		return false
-	var profile := _data if _data else _store.load()
+	var active := not _data.is_empty()
+	var profile := _data if active else _store.load()
 	if not profile:
 		return false
-	profile.preferences[key] = settings
-	return _store.commit(profile)
+	var next := profile.duplicate(true)
+	next.preferences[key] = settings.duplicate(true)
+	if not _store.commit(next):
+		return false
+	if active:
+		_data = next
+	return true

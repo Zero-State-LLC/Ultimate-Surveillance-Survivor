@@ -44,11 +44,12 @@ func rejection(record: Dictionary, text: String) -> bool:
 		bad[field] = []
 		if Playback.verify(bad,text):
 			return false
+	for version_key in ["replayVersion","rulesetVersion","contentVersion","profileVersion"]:
+		var stale := record.duplicate(true)
+		stale.identity[version_key] = "obsolete"
+		if Playback.verify(stale,text):
+			return false
 	var stale := record.duplicate(true)
-	stale.identity.replayVersion = "obsolete"
-	if Playback.verify(stale,text):
-		return false
-	stale = record.duplicate(true)
 	stale.identity.seed = 42
 	if Playback.verify(stale,text):
 		return false

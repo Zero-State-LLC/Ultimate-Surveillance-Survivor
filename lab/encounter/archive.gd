@@ -6,16 +6,39 @@ const FILE := "/profile"
 const BODY_LIMIT := 16 * 1024 * 1024
 const STRING_LIMIT := 4 * 1024 * 1024
 const MAX_SAFE_INTEGER := 9007199254740991
+const STAGE_STALE_SECONDS := 60
 static var _writer := Mutex.new()
+static var _stage_seq := 0
 var _verified := 0
 var status := ""
 var _revision := -1
 
 
+func _user_path() -> String:
+	return ProjectSettings.globalize_path("user://")
+
+
+func _root_path() -> String:
+	return ProjectSettings.globalize_path(ROOT)
+
+
+func _root_accessible(user_dir: DirAccess, root_path: String) -> bool:
+	return user_dir != null and not user_dir.is_link(root_path) and not FileAccess.file_exists(root_path)
+
+
 func load() -> Dictionary:
 	_verified = 0
 	_revision = -1
-	if DirAccess.open("user://").is_link(ROOT):
+	var user_dir := DirAccess.open(_user_path())
+	var root_path := _root_path()
+	if not _root_accessible(user_dir, root_path):
+		status = "invalid"
+		return {}
+	if not DirAccess.dir_exists_absolute(root_path):
+		status = "fresh"
+		_revision = 0
+		return {"preferences": {}, "unlocks": {}, "receipts": [], "best_tapes": {}}
+	if DirAccess.open(root_path) == null:
 		status = "invalid"
 		return {}
 	var generations := _generations()
@@ -37,8 +60,18 @@ func load() -> Dictionary:
 
 
 func current() -> bool:
+	if _revision < 0:
+		return false
+	var user_dir := DirAccess.open(_user_path())
+	var root_path := _root_path()
+	if not _root_accessible(user_dir, root_path):
+		return false
+	if DirAccess.dir_exists_absolute(root_path) and DirAccess.open(root_path) == null:
+		return false
 	var generations := _generations()
-	return _revision == (0 if generations.is_empty() else generations.back())
+	if _revision != (0 if generations.is_empty() else generations.back()):
+		return false
+	return _verified == 0 or not _read(_path(_verified), _verified).is_empty()
 
 
 func commit(data: Dictionary) -> bool:
@@ -55,9 +88,14 @@ func _save(data: Dictionary) -> bool:
 		status = "invalid"
 		return false
 	status = "io_error"
-	if DirAccess.open("user://").is_link(ROOT) or DirAccess.make_dir_recursive_absolute(ROOT) != OK:
+	var user_dir := DirAccess.open(_user_path())
+	var root_path := _root_path()
+	if not _root_accessible(user_dir, root_path) or DirAccess.make_dir_recursive_absolute(root_path) != OK:
 		return false
-	var stage := ROOT + "/stage-" + str(OS.get_process_id(), "-", Time.get_ticks_usec())
+	if user_dir.is_link(root_path) or DirAccess.open(root_path) == null:
+		return false
+	_stage_seq += 1
+	var stage := root_path + "/stage-" + str(OS.get_process_id(), "-", Time.get_ticks_usec(), "-", _stage_seq)
 	if DirAccess.make_dir_absolute(stage) != OK:
 		return false
 	if _publish(stage, data):
@@ -75,44 +113,82 @@ func _publish(stage: String, data: Dictionary) -> bool:
 	var file := FileAccess.open(stage + FILE, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(header + "\n" + (header + body).sha256_text() + "\n" + body)
+	var wrote := file.store_string(header + "\n" + (header + body).sha256_text() + "\n" + body)
+	file.flush()
+	var write_error := file.get_error()
 	file.close()
+	if not wrote or write_error != OK:
+		return false
 	if _read(stage, next) != data:
 		return false
 	var prior := _generations()
-	var current: int = prior.back() if not prior.is_empty() else 0
-	if current != _revision or (_verified and _read(_path(_verified), _verified).is_empty()):
+	var latest: int = prior.back() if not prior.is_empty() else 0
+	if latest != _revision or (_verified and _read(_path(_verified), _verified).is_empty()):
 		status = "stale"
 		return false
 	# Only one process can rename a nonempty directory into this generation.
 	# Never rename over a valid prior generation, even when repairing corruption.
-	if DirAccess.rename_absolute(stage, _path(next)) != OK:
-		status = "stale" if DirAccess.dir_exists_absolute(_path(next)) else "io_error"
+	var target := _path(next)
+	if DirAccess.rename_absolute(stage, target) != OK:
+		status = "stale" if DirAccess.dir_exists_absolute(target) else "io_error"
 		return false
 	var committed := _generations()
 	if committed.is_empty() or committed.back() != next:
 		status = "stale"
 		return false
-	if _read(_path(next), next) != data:
+	if _read(target, next) != data:
 		return false
-	for serial in prior:
-		if serial != _verified and not DirAccess.open(ROOT).is_link(_path(serial)):
-			DirAccess.remove_absolute(_path(serial) + FILE)
-			DirAccess.remove_absolute(_path(serial))
+	var root_dir := DirAccess.open(_root_path())
+	if root_dir != null:
+		for serial in prior:
+			if serial != _verified:
+				var old := _path(serial)
+				if not root_dir.is_link(old):
+					if not root_dir.is_link(old + FILE):
+						DirAccess.remove_absolute(old + FILE)
+					DirAccess.remove_absolute(old)
+		_cleanup_orphan_stages(root_dir)
 	_verified = next
 	_revision = next
 	status = "saved"
 	return true
 
 
+func _cleanup_orphan_stages(root_dir: DirAccess) -> void:
+	var root_path := _root_path()
+	var self_prefix := "stage-" + str(OS.get_process_id(), "-")
+	var now := int(Time.get_unix_time_from_system())
+	for name in DirAccess.get_directories_at(root_path):
+		if not name.begins_with("stage-"):
+			continue
+		var orphan := root_path + "/" + name
+		if root_dir.is_link(orphan):
+			continue
+		var profile_link := root_dir.is_link(orphan + FILE)
+		if not name.begins_with(self_prefix):
+			var touched := FileAccess.get_modified_time(orphan)
+			if not profile_link and FileAccess.file_exists(orphan + FILE):
+				touched = maxi(touched, FileAccess.get_modified_time(orphan + FILE))
+			if touched <= 0 or now <= touched or now - touched < STAGE_STALE_SECONDS:
+				continue
+		if not profile_link:
+			DirAccess.remove_absolute(orphan + FILE)
+		DirAccess.remove_absolute(orphan)
+
+
 func _read(path: String, serial: int) -> Dictionary:
-	var directory := DirAccess.open(ROOT)
-	if not directory or directory.is_link(path) or directory.is_link(path + FILE):
+	var directory := DirAccess.open(_root_path())
+	if directory == null or directory.is_link(path) or directory.is_link(path + FILE):
 		return {}
 	var file := FileAccess.open(path + FILE, FileAccess.READ)
-	if file == null or file.get_length() > BODY_LIMIT + 128:
+	if file == null:
 		return {}
-	var parts := file.get_as_text().split("\n", true, 2)
+	if file.get_length() > BODY_LIMIT + 128:
+		file.close()
+		return {}
+	var text := file.get_as_text()
+	file.close()
+	var parts := text.split("\n", true, 2)
 	if parts.size() != 3 or parts[0] != VERSION + ":" + str(serial):
 		return {}
 	if (parts[0] + parts[2]).sha256_text() != parts[1]:
@@ -120,31 +196,39 @@ func _read(path: String, serial: int) -> Dictionary:
 	var data: Variant = JSON.parse_string(parts[2])
 	if not data is Dictionary:
 		return {}
-	_restore_numbers(data)
+	if not _restore_numbers(data, 0):
+		return {}
 	if not verify(data) or JSON.stringify(data) != parts[2]:
 		return {}
 	return data
 
 
-func _restore_numbers(container: Variant) -> void:
+func _restore_numbers(container: Variant, depth: int) -> bool:
+	if depth > 16:
+		return false
 	for key in (container.keys() if container is Dictionary else range(container.size())):
 		var value: Variant = container[key]
 		if value is float:
+			if not is_finite(value) or value < -MAX_SAFE_INTEGER or value > MAX_SAFE_INTEGER or floor(value) != value:
+				return false
 			container[key] = int(value)
 		elif value is Dictionary or value is Array:
-			_restore_numbers(value)
+			if not _restore_numbers(value, depth + 1):
+				return false
+	return true
 
 
 func _path(serial: int) -> String:
-	return ROOT + "/generation-" + str(serial)
+	return _root_path() + "/generation-" + str(serial)
 
 
 func _generations() -> Array[int]:
 	var result: Array[int] = []
-	if DirAccess.dir_exists_absolute(ROOT):
-		# A parent segment in XDG_DATA_HOME can send a user:// directory
-		# listing to the process cwd. Enumerate the same physical root as I/O.
-		for name in DirAccess.get_directories_at(ProjectSettings.globalize_path(ROOT)):
+	var root_path := _root_path()
+	if DirAccess.dir_exists_absolute(root_path):
+		# A parent segment in XDG_DATA_HOME or APPDATA can send a user://
+		# listing to cwd or fail. Enumerate the same physical root as I/O.
+		for name in DirAccess.get_directories_at(root_path):
 			var suffix := name.trim_prefix("generation-")
 			if name.begins_with("generation-") and suffix.is_valid_int() and str(int(suffix)) == suffix and int(suffix) > 0:
 				result.append(int(suffix))

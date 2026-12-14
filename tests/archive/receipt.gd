@@ -10,6 +10,8 @@ func abandoned() -> bool:
 	var logbook := Receipt.new()
 	if not route.extraction("123456789","civicPulse","normal"):
 		return false
+	if Receipt.new().begin({"tick":0,"extraction":{}},DATE) or Receipt.new().begin({"tick":0,"extraction":{},"identity":"bad"},DATE):
+		return false
 	if logbook.begin(route.state,"2026-02-29") or not logbook.begin(route.state,DATE):
 		return false
 	var digest := route.kernel.digest()
@@ -68,8 +70,15 @@ func privacy() -> bool:
 	record.device = "PRIVATE"
 	record.commands = [{"secret":"PRIVATE"}]
 	record.medals = ["PRIVATE"]
+	record.localId = "PRIVATE_LOCAL_ID"
+	record.telemetry = {"host":"PRIVATE_HOST"}
 	var expected := "Standard · Abandoned · 2026-12-13 · 0:00 · Peak Hidden"
-	if Receipt.share(record) != expected:
+	var shared := Receipt.share(record)
+	if shared != expected or "PRIVATE" in shared or "18446744073709551615" in shared or record.stateDigest in shared or record.eventsDigest in shared:
+		return false
+	var spoofed_schema := record.duplicate(true)
+	spoofed_schema.schema = &"uss-receipt-001"
+	if Receipt.share(spoofed_schema) != "":
 		return false
 	for key in ["date","outcome","highestDetection","durationTicks","identity","schema"]:
 		var bad := record.duplicate(true)
