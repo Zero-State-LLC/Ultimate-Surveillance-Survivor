@@ -1,0 +1,204 @@
+# Native Windows Performance Qualification & 978 ms Outlier Archaeology (#29, Gate A15)
+
+**Gate A15 status:** **OPEN** (Phase 1 archaeology and native Windows RTX 5060 Ti instrumentation harness complete; full exclusive-window benchmarks, 30-minute native soak, and stress qualification are queued for Phase 2 with zero competing workloads).
+
+This document preserves:
+1. The forensic root-cause investigation of the historical `0590fcf` **978.173 ms** update outlier, including every failed reproduction attempt and diagnostic follow-up (`33f0672` and `750c2c8`).
+2. The native Windows RTX 5060 Ti Vulkan 1.4 Forward+ A15 instrumentation methodology (`tests/load/native_bench.py`, `tests/load/native_bench.gd`, `tests/load/native_stress.gd`, `tests/load/native_metrics.py`).
+3. The exact commands and empty results ledger prepared for the exclusive Phase 2 measurement window.
+
+Evidence claims below are labeled explicitly as **OBSERVED**, **INFERRED**, **PROPOSED**, or **NOT_COMPUTABLE**.
+
+---
+
+## 1. Historical 978.173 ms Outlier Archaeology
+
+### 1.1 Summary of all historical Linux headless sustained soaks (OBSERVED)
+
+All historical 30–35 minute sustained runs executed `tests/load/soak.gd` (or its diagnostic variant) under Linux x86_64 headless Godot `4.7.2.stable.official.ed1daf0bf` (High quality, `--max-fps 60`) on a shared WSL2 host (`6.6.87.2-microsoft-standard-WSL2+`), cycling Standard seed `20261212` / `chorus` / `assist` across `phoenixSteps`, `serviceGate`, and `transitExit`:
+
+| Build / Record | Commit | Pack SHA-256 (prefix) | Ops | Frames | Elapsed (ms) | `max_us` (ms) | Engine Errors | Peak RSS (MiB) | Notes |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| `soak-original` | `15507f8` | `9571a780de23` | 8 | 108,122 | 1,880,798 | 60.364 | 60 | 201.32 | 60 HUD polygon triangulation errors on return routes; shared host |
+| `soak-patched` | `59b2771` | `3e20c291b667` | 8 | 108,122 | 1,874,493 | 72.767 | 0 | 199.22 | Return-route HUD fix verified; concurrent balance grid on host |
+| `soak-interface` | `d0bbc1a` | `794d4b9ff1f3` | 8 | 108,122 | 1,878,749 | 30.704 | 0 | 186.45 | Clean; all U-14 digests matched |
+| `soak-relay` | `d2e95e9` | `e59277709365` | 8 | 108,122 | 1,862,831 | 29.540 | 0 | 200.14 | Clean; all U-14 digests matched |
+| **`courier-clearance`** | **`0590fcf`** | **`3aaaf0c3209c`** | **9** | **122,865** | **2,100,088** | **978.173** | **0** | **191.09** | **Outlier in run 5 (6th op), Transit Exit ticks 10009–10256; -60 MiB OS RSS drop with flat Godot static** |
+| `return-focus` | `750c2c8` | `a97f81f8dc71` | 9 | 122,865 | 2,107,539 | 50.286 | 0 | 207.22 | Phase-split diagnostic soak; 1 `>50 ms` frame (`slow 1 12495 33 2452 47745`); zero `>100 ms` hitches |
+
+### 1.2 Exact forensic trace of the `0590fcf` outlier (OBSERVED)
+
+In the private build archive `courier-clearance/soak.json` + `soak.samples.jsonl` (pack SHA-256 `3aaaf0c3209c4292c7d7af0a19c44f5fb697bb4d3abaa929906fc31eafadebc4`, written 2026-12-13 10:43:00 PST, implying `ms = 0` at ~10:08:00.7 PST):
+
+| Row (0-based) | `ms` (`+Δms`) | Run | Tick (`+Δtick`) | `Δframes` | `rss_pages` (`Δpages`, MiB) | `static` (B) | `nodes` | `objects` | `max_us` (ms) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 261 | 1,305,000 (+4,986) | 5 | 9,406 (+298) | 298 | 44,163 (+0, 172.51) | 50,398,729 | 475 | 3,073 | 15.447 |
+| 262 | 1,310,015 (+5,015) | 5 | 9,708 (+302) | 302 | 44,163 (+0, 172.51) | 50,401,581 | 475 | 3,071 | 15.452 |
+| **263** | **1,315,013 (+4,998)** | **5** | **10,008 (+300)** | **300** | **29,379 (-14,784, 114.76)** | **50,395,661** | **475** | **3,073** | **4.340** |
+| **264** | **1,320,148 (+5,135)** | **5** | **10,256 (+248)** | **248** | **28,803 (-576, 112.51)** | **50,396,157** | **475** | **3,072** | **978.173** |
+| **265** | **1,325,002 (+4,854)** | **5** | **10,491 (+235)** | **235** | **32,707 (+3,904, 127.76)** | **50,392,401** | **475** | **3,073** | **47.692** |
+| 266 | 1,330,001 (+4,999) | 5 | 10,791 (+300) | 300 | 33,283 (+576, 130.01) | 50,537,267 | 481 | 3,088 | 9.922 |
+
+Key quantitative observations from this trace:
+
+1. **Unprecedented OS RSS drop with invariant Godot heap/scene (OBSERVED):** Between rows 262 and 264, Linux `/proc/self/statm` resident pages plunged by **-15,360 pages (-60.00 MiB)** from `44,163` (`172.51 MiB`) to `28,803` (`112.51 MiB`), while `OS.get_static_memory_usage()` (`50.396 MB`), `nodes` (`475`), and `objects` (`3,072`) remained completely flat. Across all five historical 30–35 minute soaks (`2,000+` five-second samples, 42 completed Standard operations), **this is the only mid-run OS RSS drop unaccompanied by a matching Godot static-memory release**.
+2. **RSS dropped well below active baseline and then faulted back in (OBSERVED):** Although run 5 initially retained ~18 MiB of freed heap from run 4's terminal verification (`static` dropped `-18.11 MB` at row 231 tick 413 while `rss` stayed at `44,035`), the drop to `112.51 MiB` fell **~37 MiB below** the normal active steady-state RSS (`~150 MiB` observed across runs 0, 2, 3, and `return-focus`). In row 265, RSS immediately rebounded **`+3,904 pages` (`+15.25 MiB`)** and another `+576 pages` (`+2.25 MiB`) in row 266 while `static` stayed flat (`50.392 MB`), and remained around `128–131 MiB` for the rest of the 35-minute run.
+3. **Single-frame stall spanning the `1320s` sample deadline plus multi-frame trailing stall (OBSERVED):**
+   - At 60 fps (`16.667 ms/frame`), a 5,000 ms window yields 300 frames. Row 264 ran only **248 frames** (`-52` frames ≈ `866.7 ms`) and crossed the `1,320,000 ms` sample deadline **148 ms late** (`ms = 1,320,148`): 247 normal frames plus 1 stalled frame yields `247 × 16.667 + 978.173 ≈ 5,095 ms`, closely matching observed `+5,135 ms` and pinpointing the 978.173 ms stall directly onto the tick finishing at `1,320,148 ms` (tick `10,256`).
+   - In the immediately following 4.854-second window (row 265), the process STILL lost **~56 frames** (`235` vs `~291` expected, ~933 ms of lost wall time, `20.65 ms/frame` average) even though the worst single `[start..done]` update was `47.692 ms` — demonstrating sustained wall-clock stalling *outside* GDScript during the `+15.25 MiB` RSS rebound.
+4. **Identical Authority Court ticks ran cleanly in every other run of the same process (OBSERVED):** In `lab/encounter/departure.gd` and `journey.gd`, ticks `1..~11,600` (until `"moderate" in route.state.gates`) are identical across `phoenixSteps`, `serviceGate`, and `transitExit`. All 9 runs of `courier-clearance` traverse the exact same Authority Court (surface 26) ticks `9,800–10,600` with `nodes = 475`. In the other 8 runs (`0, 1, 2, 3, 4, 6, 7, 8`), `max_us` across ticks `9,800–10,600` ranged from **2.818 ms to 13.384 ms** with zero RSS shift.
+5. **Host concurrency & WSL2 swap pressure (OBSERVED):**
+   - File mtimes in `courier-clearance/` show heavy concurrent host activity during the first 7 minutes of the soak (`10:08:00–10:15:14`: `matrix.py` 356-profile test storm + `zipa`/`zipb` builds, correlating with `31.6–53.5 ms` spikes in rows 17–26). The 978.173 ms stall aligned with wall-clock `10:29:55–10:30:01 PST`.
+   - Inspection of the WSL2 kernel environment (`6.6.87.2-microsoft-standard-WSL2+`) confirms an active 8.0 GiB swap partition (`/dev/sdb`, observed at 7.6 GiB / 8.0 GiB used during investigation).
+
+### 1.3 Code-path audit for ticks 10008–10256 (OBSERVED)
+
+Inspection of every call executed inside `soak.gd`'s timed block (`[start .. Time.get_ticks_usec()]`) confirms no deterministic heavy work or blocking I/O occurs during ticks `10,008–10,256`:
+
+- **`game.journal.poll()` (`lab/encounter/journal.gd`):** The background `"load"` replay verification thread launched at run 5 start completed by tick `~413` (row 231, `-18.11 MB` static drop). At ticks `10,008–10,256`, `busy()` is `false` and `poll()` returns `null` immediately (`~5–15 µs`). `archive.commit()` disk I/O runs only at terminal completion (`tick = 14,736`) or preference save, never mid-run.
+- **`tape.advance(driver, pad)` -> `game._advance(command)` (`lab/encounter/departure.gd`, `appeal.gd`, `main.gd`):** Pure deterministic integer kernel step in Authority Court (`game/encounter.gd`, `game/moderate.gd`, `game/director.gd`) plus bounded feedback updates (`info.consume`, `impact.consume`, `cues.present`).
+- **`game._show_state()` (`lab/encounter/main.gd`, `lab/districts/city.gd`, `residency.gd`):** Player remains on surface 26 (Authority Court) with invariant `nodes = 475` across ticks `9,406–10,491`: zero chunk prefetch/eviction (`residency.gd` `Thread.wait_to_finish()` is not called), `score.gd` music synthesis already completed at process startup, `impact.present()` is capped at 256 shards, and `overlay.gd` `_draw()` runs outside the `[start..done]` timer.
+
+### 1.4 Preserved failed reproduction attempts & diagnostic follow-ups (OBSERVED)
+
+Per A15 and project evidence policy, all failed reproduction attempts are preserved verbatim alongside the outlier:
+
+1. **12 unpaced Transit Exit replays (`courier-clearance/probe.gd`, 2026-12-13 10:47–10:51 PST):**
+   Instrumented `poll_us`, `advance_us`, and `show_state_us` on every tick `9,800–10,500` and every update `>10 ms` across 2 builds × 2 presets × 3 consecutive Transit Exit runs (`max_fps = 0`, all 12 state & event digests matched):
+   - `courier-clearance.probe` (`0590fcf`, `performance`, 3 runs): max in ticks `10,009–10,256` = **6.412 ms** (run 0 tick 10058: `11 / 5,156 / 1,245 µs`); overall max sample `44.196 ms`.
+   - `courier-clearance.high` (`0590fcf`, `high`, 3 runs): max in ticks `10,009–10,256` = **2.172 ms** (run 1 tick 10235: `6 / 1,397 / 769 µs`); overall max sample `20.826 ms`.
+   - `relay-profile.probe` (`d2e95e9`, `performance`, 3 runs): max in ticks `10,009–10,256` = **3.919 ms** (run 2 tick 10248: `8 / 2,260 / 1,651 µs`); overall max sample `18.031 ms`.
+   - `relay-profile.high` (`d2e95e9`, `high`, 3 runs): max in ticks `10,009–10,256` = **10.529 ms** (run 1 tick 10106: `6 / 3,633 / 6,890 µs`); overall max sample `16.447 ms`.
+   - **Outcome:** 0/12 reproduced a `>50 ms` or `>100 ms` stall in ticks `10,009–10,256`.
+
+2. **`33f0672` diagnostic follow-up (`focusring/`):**
+   Staged phase-split diagnostic scripts `focusring/soak.gd` and identical `focusring/timing.gd` (`3,654` B, 2026-12-13 10:48:34 PST) logging `slow <run> <tick> <poll_us> <adv_us> <show_us>` whenever `done - start > 50,000 µs`. Per Issue `#29`, this diagnostic attempt was discarded because the temporary reporter could not locate the reference file; no `soak.json` was produced for `33f0672`, `focusring/slow.log` remained `0` bytes (mtime 11:23:41 PST), and it was superseded 12 seconds later when the same `soak.gd` was copied to `return-focus/` for the `750c2c8` retest.
+
+3. **`750c2c8` 35-minute diagnostic soak retest (`return-focus/soak.json`, `soak.samples.jsonl`, `timed.log`, 2026-12-13 11:23–11:59 PST):**
+   Executed the phase-split `soak.gd` against pack `a97f81f8dc711d4e61682e8fb1c33f6e9efff035d74427a7d1c60abe3056c080` (identical pack to `cb13300`). Completed 9 operations (122,865 frames, 2,107,539 ms, `clean: true`, 0 engine errors, all 9 U-14 digest pairs matched):
+   - Maximum update: **50.286 ms** (zero `>100 ms` hitches).
+   - Single `>50 ms` line logged in `timed.log`: `slow 1 12495 33 2452 47745` — Run 1 (`serviceGate`), tick `12,495`, `journal.poll = 33 µs`, `advance = 2,452 µs`, `_show_state = 47,745 µs` (`47.745 ms`), with flat `rss_pages = 39,704` and flat `nodes = 446`. Nine of the top ten intervals in this soak clustered inside run 1 (`ms = 255–440 s`, `31.8–50.3 ms`), while runs 3–8 (including runs 4 and 7 traversing the exact same Service Gate tick `12,495`) stayed `<= 15.534 ms` — consistent with transient shared-host CPU contention during run 1.
+
+### 1.5 Ranked root-cause hypotheses & honest evidence boundary
+
+| Rank | Status | Hypothesis | Supporting Evidence | Remaining Gap / Falsification Test |
+|---|---|---|---|---|
+| **1 (Primary)** | **INFERRED** | **WSL2 / Linux OS-level memory reclaim (`kswapd` / page eviction / swap-in) + host CPU preemption** on the shared host around `10:29:55–10:30:01 PST`. | `-57.75 MiB` -> `-60.00 MiB` RSS drop to `112.5 MiB` (`37 MiB` below active working set) while Godot `static`/`nodes`/`objects` stayed invariant; immediately followed by `978.173 ms` stall spanning `1320s` boundary AND `+15.25 MiB` RSS fault-in rebound with ~933 ms trailing frame loss in row 265; active 8 GiB WSL2 swap (`/dev/sdb`); 0/29 other identical Authority Court runs reproduced it. | **NOT_COMPUTABLE retroactively:** `0590fcf` did not log `majflt`, `VmSwap`, context switches, or phase split. **Test prospectively** on exclusive native Windows RTX 5060 Ti with Win32 `WorkingSet` / `PageFaultCount` + per-frame phase + GPU/CPU telemetry. |
+| **2 (Ruled out as sole cause)** | **INFERRED** | Pure glibc `malloc_trim` of ~18 MiB retained heap left from run 4 terminal verification. | Run 5 did retain ~18 MiB RSS above `static` from tick 413 to 9708. | Cannot explain RSS plunging to `112.5 MiB` (`37 MiB` *below* baseline active RSS) nor the `+15.25 MiB` RSS rebound in row 265 with flat `static`. |
+| **3 (Ruled out for ticks 10008–10256; watch on native Vulkan)** | **OBSERVED / PROPOSED** | Deterministic GDScript/engine stall (`residency.gd` chunk install, `archive.commit`, `journal` join, or `overlay.gd`). | Ruled out for `0590fcf` ticks `10,008–10,256` (`nodes=475`, `journal.busy()=false`, zero disk I/O, 12/12 unpaced replays `<= 10.529 ms`, 8/8 sibling soak runs `<= 13.384 ms`). | On native Windows Vulkan, GPU PSO compilation, `MultiMesh` upload on chunk transitions, and Windows `archive.commit()` MUST still be directly measured in Phase 2. |
+
+---
+
+## 2. Native Windows RTX 5060 Ti A15 Instrumentation Methodology
+
+### 2.1 Reference hardware & engine environment (OBSERVED)
+
+| Component | Measured Value |
+|---|---|
+| CPU | AMD Ryzen AI Max+ 395 w/ Radeon 8060S (16 cores / 32 logical threads, 3.0 GHz base) |
+| Host RAM | 68,340,748,288 bytes (63.65 GiB) |
+| OS | Microsoft Windows 11 Pro (`10.0.26300`, Build 26300) |
+| Target Discrete GPU (Device #0) | **NVIDIA GeForce RTX 5060 Ti** (16,311 MiB VRAM, driver `621.24` / WDDM `32.0.16.2124`) |
+| Integrated GPU (Device #1 — rejected by A15 gate) | AMD Radeon(TM) 8060S Graphics (driver `32.0.32029.2010`) |
+| Display | `3440x1440` @ `164/165 Hz` (RTX 5060 Ti output) |
+| Engine | Godot Engine `v4.7.2.stable.official.ed1daf0bf`, **Vulkan 1.4.357**, **Forward+** |
+| Verified Release Pack (`CivicPulse.pck`) | SHA-256 `a97f81f8dc711d4e61682e8fb1c33f6e9efff035d74427a7d1c60abe3056c080` |
+| Pinned Windows Engine (`Godot_v4.7.2-stable_win64.exe`) | SHA-256 `ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424` |
+| Pinned Release Binary (`CivicPulse.exe`) | SHA-256 `d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562` |
+
+### 2.2 Critical native rendering findings discovered during Phase 1 (OBSERVED)
+
+1. **`CivicPulse.exe` vs `Godot_v4.7.2-stable_win64.exe --main-pack CivicPulse.pck`:**
+   The release template (`CivicPulse.exe` = `windows_release_x86_64.exe`) exits with code `1` when invoked with an external `--script` path. Therefore:
+   - Scripted A15 benchmark, 30-minute soak, and GPU stress runs execute the **exact verified release `CivicPulse.pck`** via pinned `Godot_v4.7.2-stable_win64.exe` (`--rendering-driver vulkan --gpu-index 0 --disable-vsync --log-file ... --main-pack CivicPulse.pck --script ...`), ensuring the monitored Windows PID is the actual Godot engine process (not the 6 MB `_console.exe` launcher stub) with zero stdout pipe buffering deadlocks.
+   - The literal `CivicPulse.exe` release executable is verified separately via `--mode release-startup` (fresh `APPDATA`/`LOCALAPPDATA`, Vulkan 1.4.357 Forward+ Device #0 RTX 5060 Ti, `READY Civic Pulse`, zero errors).
+2. **True 1440p native framebuffer verification (`canvas_items` vs shipping `viewport` stretch):**
+   Shipping `lab/encounter/project.godot` configures `window/stretch/mode="viewport"` with `viewport_width=1920`, `viewport_height=1080`. Measured via `root.get_texture().get_image().get_size()`, a `2560x1440` window under default `viewport` stretch renders only a **`1920x1080`** internal 3D framebuffer and upscales it (VRAM ~123.6 MB, GPU ~0.98 ms). Furthermore, standard windowed `--resolution 2560x1440` on a `3440x1440` desktop is clamped by Windows title bar chrome to `2560x1421`.
+   - For genuine A15 **1440p High** qualification, `native_bench.gd` configures a borderless window at `(0, 0)` with exact size `2560x1440` AND `Window.CONTENT_SCALE_MODE_CANVAS_ITEMS` (`content_scale_size = 1920x1080`), verified at startup by `fb_size == [2560, 1440]` (VRAM ~263.6 MiB, true 1440p 3D+2D rasterization while keeping `overlay.gd` in exact 1920x1080 logical coordinates).
+   - For **1080p Performance**, borderless `1920x1080` renders exact `fb_size == [1920, 1080]`.
+   - The shipping `viewport` stretch behavior at 1440p is flagged as a product/engine observation for Neon (`--stretch viewport` is available for comparison, and `evaluate_a15_gates` fails closed if `fb_size != [2560, 1440]` under `1440p_high`).
+
+### 2.3 Harness design & fail-closed invariants
+
+- **Modules (`tests/load/`):**
+  - `tests/load/native_metrics.py`: Pure aggregation and fail-closed A15 validation (nearest-rank quantiles preserving ALL outliers, tick/frame continuity validation, `>50 ms` / `>100 ms` slow-frame detection with VRAM/static & UTC `origin_unix_ms`-aligned `<100 ms` host correlation, ALL complete 5-minute soak bucket medians & linear MiB/hour drift slope, bounded-growth soak gate, A15 gate evaluator, native stress validator, release startup log validator).
+  - `tests/load/native_bench.gd`: Zero-authority-mutation SceneTree driver executing Standard seed `20261212` / `chorus` / `assist` across `phoenixSteps`, `serviceGate`, `transitExit` with exact U-14 state & ordered-event digest verification and `game.journal` verification. Warmup emits separate `warmup_interval` samples and establishes a clean post-warmup `steady_origin_ms` clock before live `interval` sampling so zero warmup samples bleed into steady-state buckets and 30-minute soaks never stop early at 359 intervals. Per-frame telemetry (`frame, tick, elapsed_ms, wall_us, poll_us, advance_us, present_us, render_cpu_us, render_gpu_us, draws, prims, vram_bytes, static_bytes, nodes, objects`) is buffered in a `PackedInt64Array` during each run and written to CSV **between runs** (zero steady-state disk I/O).
+  - `tests/load/native_stress.gd`: Live Vulkan Forward+ GPU/CPU progressive stress: `10k -> 25k -> 50k -> 100k` static `MultiMeshInstance3D` instances distributed across all 6 recipe chunks (visible to active `Camera3D` with shadows & SSAO) + `25 -> 100 -> 250 -> 500 -> 1000` simulated `Director` entities (verifying exact pinned Director SHA-256 digests while updating live `MultiMesh` GPU instances).
+  - `tests/load/native_bench.py`: Host orchestrator verifying pack & engine SHA-256 pins, capturing static host specs, running a single low-overhead Win32 `psapi.dll` `GetProcessMemoryInfo` loop (`unix_ms`, `WorkingSetSize`, `PeakWorkingSetSize`, `PrivateUsage`, `PageFaultCount`) paired with a single persistent `nvidia-smi --loop-ms` child inside PowerShell `try/finally` cleanup blocks (zero per-sample process spawn and guaranteed cleanup on error), refusing to write `--out`, `--win-work`, or `USS_WIN_WORK_DIR` inside Git (or into non-empty directories), and exiting non-zero on any violation.
+- **A15 fail-closed budgets (`tests/load/native_metrics.py`):**
+  - **Common hardware & integrity gates:** Windows OS, `Forward+` + `vulkan` rendering driver + Vulkan `1.x` API + Vulkan `Forward+` engine log verification + `scaling_3d_scale == 1.0`, discrete RTX 5060 Ti target GPU, all 3 distinct routes (`phoenixSteps`, `serviceGate`, `transitExit`) in non-smoke runs, exact `PASS native_bench <runs>` marker and zero `FAIL native_bench` lines, all U-14 digests matched, `0` engine errors, warmup `>= 60 s`, non-smoke capture (`smoke == False`).
+  - **1440p High (`2560x1440`, High, SSAO ON, VSync OFF, uncapped):** `p95 <= 16.67 ms`, `p99 <= 22.22 ms`, `0` steady-state hitches `> 100 ms`, peak VRAM `<= 12 GiB`, peak RAM `<= 16 GiB`.
+  - **1080p Performance (`1920x1080`, Performance, SSAO OFF, VSync OFF, uncapped):** `p95 <= 8.33 ms`, `p99 <= 12.50 ms`, `0` steady-state hitches `> 100 ms`, peak VRAM `<= 12 GiB`, peak RAM `<= 16 GiB`.
+  - **30-minute sustained soak:** `>= 6` full 5-minute buckets after 60 s warmup (preserving all complete buckets, including bucket 7+ on >31 min runs), continuous 5-second intervals (zero gaps; fails closed if intervals are missing/empty), bounded growth across all buckets (`static <= 8 MiB/hr`, `vram <= 16 MiB/hr`, `host_working_set/private <= 64 MiB/hr`, `nodes <= 64`, `objects <= 256`, plus strict monotonic increase guard across `>= 4` buckets above noise floor), `0` hitches `> 100 ms`, `0` engine errors, all U-14 digests matched.
+
+### 2.4 Phase 1 functional smoke dry-run verification (OBSERVED — NOT A15 qualification)
+
+Short (`<15–30 s`, `--smoke`, `qualifies_a15: false`) functional dry-runs verified end-to-end execution on Device #0 **NVIDIA GeForce RTX 5060 Ti** (`Vulkan 1.4.357`, `Forward+`, zero engine errors, exact U-14 & Director SHA-256 digest matches, shared host):
+
+| Smoke Mode | Preset | Framebuffer | Steady Wall p50 / p95 (ms) | GPU p50 / p95 (ms) | CPU Render p50 / p95 (ms) | Peak Godot VRAM (MiB) | Digests & Errors |
+|---|---|---|---:|---:|---:|---:|---|
+| `bench --smoke` (120 1:1 frames + U-14 finish) | `1440p_high` | `2560x1440` | 3.672 / 5.616 | 2.509 / 4.202 | 0.469 / 0.791 | 263.6 | U-14 `phoenixSteps` matched, 0 errors |
+| `bench --smoke` (120 1:1 frames + U-14 finish) | `1080p_performance` | `1920x1080` | 2.869 / 5.087 | 1.017 / 1.341 | 0.366 / 0.586 | 123.2 | U-14 `phoenixSteps` matched, 0 errors |
+| `stress --smoke` (10k/100k static + 25/1k entities) | `1440p_high` | `2560x1440` | 100k: 2.090 / 2.654; 1k: 38.224 / 41.143 | 100k: 2.025 / 2.521; 1k: 0.684 / 0.697 | 100k: 0.226 / 0.363; 1k: 0.388 / 0.408 | 212.8 | Director 25 & 1000 digests matched, 0 errors |
+| `release-startup --smoke` (literal `CivicPulse.exe`, 1 cold run) | `1440p_high` | `2560x1440` | Ready: 4,689.935 ms (cold Vulkan PSO cache) | — | — | — | Recipe `9bc770cf...` matched, 0 errors |
+
+*Disclosure:* Smoke figures were collected concurrently with other Phase 1 engineering lanes and cover only 120 rendered frames / smoke subsets; they validate harness wiring only and **do not** qualify A15.
+
+---
+
+## 3. Phase 2 Exclusive-Window Execution Commands & Results Ledger
+
+Run the following commands **sequentially in an exclusive measurement window** (zero competing builds, agents, or background GPU workloads) from the repository root, pointing `PACK`, `EXE`, `GODOT`, and a fresh private `OUT` directory outside Git:
+
+```sh
+# Point to the extracted private Windows release build, pinned Windows Godot 4.7.2, and a fresh private output dir.
+PACK=/path/to/extracted/CivicPulse.pck
+EXE=/path/to/extracted/CivicPulse.exe
+GODOT=/path/to/Godot_v4.7.2-stable_win64.exe
+OUT=/path/to/private/a15-phase2
+
+# 1. Target 1: 1440p High (60s warmup + 3 complete matched-seed Standard runs, uncapped VSync OFF)
+python3 -B tests/load/native_bench.py --mode bench --preset 1440p_high \
+  --godot "$GODOT" --pack "$PACK" --out "$OUT/1440p-high-3runs" --warmup-s 60 --cycles 1 --max-fps 0 --vsync disabled
+
+# 2. Target 2: 1080p Performance (60s warmup + 3 complete matched-seed Standard runs, uncapped VSync OFF)
+python3 -B tests/load/native_bench.py --mode bench --preset 1080p_performance \
+  --godot "$GODOT" --pack "$PACK" --out "$OUT/1080p-perf-3runs" --warmup-s 60 --cycles 1 --max-fps 0 --vsync disabled
+
+# 3. 30-Minute Sustained Native Soak (1440p High, 60s warmup + 1800s sustained, uncapped VSync OFF)
+python3 -B tests/load/native_bench.py --mode soak --preset 1440p_high \
+  --godot "$GODOT" --pack "$PACK" --out "$OUT/1440p-high-soak-30m" --warmup-s 60 --observe-s 1800 --max-fps 0 --vsync disabled
+
+# 4. Separate Native GPU/CPU Progressive Stress (100k static MultiMesh + 1k simulated Director entities)
+python3 -B tests/load/native_bench.py --mode stress --preset 1440p_high \
+  --godot "$GODOT" --pack "$PACK" --out "$OUT/1440p-high-stress"
+
+# 5. Literal CivicPulse.exe Release Startup Series (10 isolated fresh-profile Vulkan Forward+ launches)
+python3 -B tests/load/native_bench.py --mode release-startup --preset 1440p_high \
+  --exe "$EXE" --out "$OUT/release-startup-10runs" --startup-runs 10
+```
+
+### 3.1 Phase 2 Native A15 Frame Budget Results (PENDING EXCLUSIVE WINDOW)
+
+| Target Preset | FB Size | Warmup (s) | Runs / Frames | Wall p50 (ms) | Wall p95 (ms) | Wall p99 (ms) | Wall p99.9 (ms) | Wall Max (ms) | GPU p95 (ms) | CPU Render p95 (ms) | Hitches >100 ms | Peak VRAM (GiB) | Peak RAM (GiB) | Digests / Errors | A15 Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| `1440p_high` (Budget: p95 <= 16.67, p99 <= 22.22) | `2560x1440` | *PENDING* | *PENDING* | — | — | — | — | — | — | — | — | — | — | — | **OPEN** |
+| `1080p_performance` (Budget: p95 <= 8.33, p99 <= 12.50) | `1920x1080` | *PENDING* | *PENDING* | — | — | — | — | — | — | — | — | — | — | — | **OPEN** |
+
+### 3.2 Phase 2 Native 30-Minute Soak Buckets (PENDING EXCLUSIVE WINDOW)
+
+| 5-Min Bucket (Post-Warmup) | Godot Static Median (MiB) | Godot VRAM Median (MiB) | Windows WorkingSet Median (MiB) | Windows PrivateBytes Median (MiB) | Nodes Median | Objects Median | Max Wall Hitch (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Bucket 1 (1–6 min) | *PENDING* | — | — | — | — | — | — |
+| Bucket 2 (6–11 min) | *PENDING* | — | — | — | — | — | — |
+| Bucket 3 (11–16 min) | *PENDING* | — | — | — | — | — | — |
+| Bucket 4 (16–21 min) | *PENDING* | — | — | — | — | — | — |
+| Bucket 5 (21–26 min) | *PENDING* | — | — | — | — | — | — |
+| Bucket 6 (26–31 min) | *PENDING* | — | — | — | — | — | — |
+
+### 3.3 Phase 2 Native Stress Capacity (PENDING EXCLUSIVE WINDOW — Synthetic Stress Only)
+
+| Stress Series | Scale | Setup / Coord p95 (ms) | Wall p50 / p95 / Max (ms) | GPU p95 (ms) | CPU Render p95 (ms) | Draws / Prims | VRAM (MiB) | Digest |
+|---|---|---:|---|---:|---:|---|---:|---|
+| Static MultiMesh (6 chunks) | `10,000 -> 100,000` | *PENDING* | — | — | — | — | — | N/A |
+| Simulated Entities (Director + MultiMesh) | `25 -> 1,000` | *PENDING* | — | — | — | — | — | Pinned SHA-256 |
