@@ -31,6 +31,8 @@ var interval_worst_us := 0
 var global_frames := 0
 var runs := 0
 var active_pad := "warmup"
+const ROW_STRIDE := 15
+var _frame_buf := PackedInt64Array()
 
 
 class Driver extends RefCounted:
@@ -155,28 +157,31 @@ func _sample_steady_interval(run_index: int):
 	next_interval_ms += INTERVAL_MS
 
 
-func _append_row(buf: PackedInt64Array, frame_idx: int, tick: int, elapsed_ms: int,
+func _store_row(row_idx: int, frame_idx: int, tick: int, elapsed_ms: int,
 		wall_us: int, poll_us: int, adv_us: int, pres_us: int,
 		cpu_us: int, gpu_us: int, draws: int, prims: int,
 		vram: int, stat: int, nodes: int, objs: int):
-	buf.append(frame_idx)
-	buf.append(tick)
-	buf.append(elapsed_ms)
-	buf.append(wall_us)
-	buf.append(poll_us)
-	buf.append(adv_us)
-	buf.append(pres_us)
-	buf.append(cpu_us)
-	buf.append(gpu_us)
-	buf.append(draws)
-	buf.append(prims)
-	buf.append(vram)
-	buf.append(stat)
-	buf.append(nodes)
-	buf.append(objs)
+	var o := row_idx * ROW_STRIDE
+	if o + ROW_STRIDE > _frame_buf.size():
+		_frame_buf.resize(maxi(_frame_buf.size() * 2, (row_idx + 4096) * ROW_STRIDE))
+	_frame_buf[o] = frame_idx
+	_frame_buf[o + 1] = tick
+	_frame_buf[o + 2] = elapsed_ms
+	_frame_buf[o + 3] = wall_us
+	_frame_buf[o + 4] = poll_us
+	_frame_buf[o + 5] = adv_us
+	_frame_buf[o + 6] = pres_us
+	_frame_buf[o + 7] = cpu_us
+	_frame_buf[o + 8] = gpu_us
+	_frame_buf[o + 9] = draws
+	_frame_buf[o + 10] = prims
+	_frame_buf[o + 11] = vram
+	_frame_buf[o + 12] = stat
+	_frame_buf[o + 13] = nodes
+	_frame_buf[o + 14] = objs
 
 
-func _write_csv(filename: String, buf: PackedInt64Array) -> int:
+func _write_csv(filename: String, count: int) -> int:
 	var start_us := Time.get_ticks_usec()
 	var path := out_dir.path_join(filename)
 	var file := FileAccess.open(path, FileAccess.WRITE)
@@ -184,15 +189,13 @@ func _write_csv(filename: String, buf: PackedInt64Array) -> int:
 		push_error("Failed to open CSV for write: " + path)
 		return -1
 	file.store_line(CSV_HEADER)
-	var stride := 15
-	var count := buf.size() / stride
 	var chunk := PackedStringArray()
 	for i in count:
-		var o := i * stride
+		var o := i * ROW_STRIDE
 		chunk.append("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d" % [
-			buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4],
-			buf[o + 5], buf[o + 6], buf[o + 7], buf[o + 8], buf[o + 9],
-			buf[o + 10], buf[o + 11], buf[o + 12], buf[o + 13], buf[o + 14]
+			_frame_buf[o], _frame_buf[o + 1], _frame_buf[o + 2], _frame_buf[o + 3], _frame_buf[o + 4],
+			_frame_buf[o + 5], _frame_buf[o + 6], _frame_buf[o + 7], _frame_buf[o + 8], _frame_buf[o + 9],
+			_frame_buf[o + 10], _frame_buf[o + 11], _frame_buf[o + 12], _frame_buf[o + 13], _frame_buf[o + 14]
 		])
 		if chunk.size() >= 512:
 			file.store_string("\n".join(chunk) + "\n")
@@ -213,7 +216,8 @@ func _start_standard_operation():
 
 func _run_warmup() -> bool:
 	active_pad = "warmup"
-	var buf := PackedInt64Array()
+	if _frame_buf.size() < 28000 * ROW_STRIDE:
+		_frame_buf.resize(28000 * ROW_STRIDE)
 	var warm_start_ms := Time.get_ticks_msec()
 	var warm_frame := 0
 	while Time.get_ticks_msec() - warm_start_ms < warmup_ms:
@@ -245,14 +249,14 @@ func _run_warmup() -> bool:
 			var objs := int(Performance.get_monitor(Performance.OBJECT_COUNT))
 			var elapsed := Time.get_ticks_msec() - origin_ms
 			interval_worst_us = maxi(interval_worst_us, wall_us)
-			_append_row(buf, warm_frame, driver.clock(), elapsed, wall_us,
+			_store_row(warm_frame, warm_frame, driver.clock(), elapsed, wall_us,
 				t1 - now_us, t2 - t1, t3 - t2, cpu_us, gpu_us,
 				draws, prims, vram, stat, nodes, objs)
 			warm_frame += 1
 			global_frames += 1
 			_sample_warmup_interval()
 	var actual_warm_ms := Time.get_ticks_msec() - warm_start_ms
-	var write_us := _write_csv("warmup.csv", buf)
+	var write_us := _write_csv("warmup.csv", warm_frame)
 	if write_us < 0:
 		return false
 	# Establish a crisp post-warmup steady-state clock so zero warmup samples bleed into live buckets.
@@ -282,7 +286,6 @@ func _play_run(run_index: int, pad: String) -> bool:
 	var tape := Departure.new()
 	var trace := HashingContext.new()
 	trace.start(HashingContext.HASH_SHA256)
-	var buf := PackedInt64Array()
 	var run_frames := 0
 	var prev_us := Time.get_ticks_usec()
 
@@ -309,7 +312,7 @@ func _play_run(run_index: int, pad: String) -> bool:
 		var objs := int(Performance.get_monitor(Performance.OBJECT_COUNT))
 		var elapsed := Time.get_ticks_msec() - origin_ms
 		interval_worst_us = maxi(interval_worst_us, wall_us)
-		_append_row(buf, global_frames, driver.clock(), elapsed, wall_us,
+		_store_row(run_frames, global_frames, driver.clock(), elapsed, wall_us,
 			t1 - now_us, t2 - t1, t3 - t2, cpu_us, gpu_us,
 			draws, prims, vram, stat, nodes, objs)
 		run_frames += 1
@@ -345,7 +348,7 @@ func _play_run(run_index: int, pad: String) -> bool:
 		push_error("Journal digest mismatch on " + pad)
 		return false
 	var csv_name := "run_%02d_%s.csv" % [run_index, pad]
-	var write_us := _write_csv(csv_name, buf)
+	var write_us := _write_csv(csv_name, run_frames)
 	if write_us < 0:
 		return false
 	print("win ", JSON.stringify({

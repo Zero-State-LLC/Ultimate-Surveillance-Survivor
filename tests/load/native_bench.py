@@ -157,6 +157,9 @@ public static class PsapiMem {
         pf = 0; ws = 0; peakWs = 0; priv = 0;
         return false;
     }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern uint SetThreadExecutionState(uint esFlags);
 }
 "@
 
@@ -206,7 +209,13 @@ $telWriter = $null
 $exitCode = 1
 $elapsedTotal = 0
 $startLocalStr = (Get-Date).ToString("yyyy/MM/dd HH:mm:ss.fff")
+$keepAwake = $false
 try {
+    # Prevent unattended Windows display/audio standby from invalidating WASAPI mid-soak.
+    try {
+        [PsapiMem]::SetThreadExecutionState([uint32]0x80000003) | Out-Null
+        $keepAwake = $true
+    } catch {}
     # Start single persistent nvidia-smi loop redirected to file (flushes immediately, zero per-sample spawns).
     try {
         $nvProc = Start-Process -FilePath "nvidia-smi" -ArgumentList `
@@ -268,6 +277,9 @@ try {
             $nvProc.WaitForExit(3000) | Out-Null
         } catch {}
         try { $nvProc.Dispose() } catch {}
+    }
+    if ($keepAwake) {
+        try { [PsapiMem]::SetThreadExecutionState([uint32]0x80000000) | Out-Null } catch {}
     }
 }
 

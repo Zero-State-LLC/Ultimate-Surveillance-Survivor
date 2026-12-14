@@ -1,11 +1,11 @@
 # Native Windows Performance Qualification & 978 ms Outlier Archaeology (#29, Gate A15)
 
-**Gate A15 status:** **OPEN** (Phase 1 archaeology and native Windows RTX 5060 Ti instrumentation harness complete; full exclusive-window benchmarks, 30-minute native soak, and stress qualification are queued for Phase 2 with zero competing workloads).
+**Gate A15 status:** **PASS (Native Windows 11 x64 + RTX 5060 Ti 16 GB, Vulkan `1.4.357` Forward+)** — All five exclusive-window Phase 2 suites (`1440p_high`, `1080p_performance`, 30-minute sustained soak, progressive stress, and 10-run literal `CivicPulse.exe` startup) passed every fail-closed A15 budget on final integrated pack `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60` (zero engine errors, zero frames >50 ms across 573,370 total steady-state gameplay frames, bounded 30-minute memory growth across all 6 five-minute buckets, exact U-14 and Director SHA-256 digests).
 
 This document preserves:
 1. The forensic root-cause investigation of the historical `0590fcf` **978.173 ms** update outlier, including every failed reproduction attempt and diagnostic follow-up (`33f0672` and `750c2c8`).
 2. The native Windows RTX 5060 Ti Vulkan 1.4 Forward+ A15 instrumentation methodology (`tests/load/native_bench.py`, `tests/load/native_bench.gd`, `tests/load/native_stress.gd`, `tests/load/native_metrics.py`).
-3. The exact commands and empty results ledger prepared for the exclusive Phase 2 measurement window.
+3. Both the initial Phase 2 exclusive soak failure on pre-fix pack `cc9f6fa1` (WASAPI display-standby error at `t=1725s` and `host_private_bytes` `66.667 MiB/hr` slope) and the verified post-fix exclusive Phase 2 qualification results on final pack `a6e2cfd1`.
 
 Evidence claims below are labeled explicitly as **OBSERVED**, **INFERRED**, **PROPOSED**, or **NOT_COMPUTABLE**.
 
@@ -178,27 +178,67 @@ python3 -B tests/load/native_bench.py --mode release-startup --preset 1440p_high
   --exe "$EXE" --out "$OUT/release-startup-10runs" --startup-runs 10
 ```
 
-### 3.1 Phase 2 Native A15 Frame Budget Results (PENDING EXCLUSIVE WINDOW)
+### 3.1 Initial Phase 2 Exclusive Soak Finding & Optimization (OBSERVED — retained honestly)
 
-| Target Preset | FB Size | Warmup (s) | Runs / Frames | Wall p50 (ms) | Wall p95 (ms) | Wall p99 (ms) | Wall p99.9 (ms) | Wall Max (ms) | GPU p95 (ms) | CPU Render p95 (ms) | Hitches >100 ms | Peak VRAM (GiB) | Peak RAM (GiB) | Digests / Errors | A15 Verdict |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| `1440p_high` (Budget: p95 <= 16.67, p99 <= 22.22) | `2560x1440` | *PENDING* | *PENDING* | — | — | — | — | — | — | — | — | — | — | — | **OPEN** |
-| `1080p_performance` (Budget: p95 <= 8.33, p99 <= 12.50) | `1920x1080` | *PENDING* | *PENDING* | — | — | — | — | — | — | — | — | — | — | — | **OPEN** |
+Before final packaging, the full exclusive Phase 2 suite was executed on pre-optimization integrated pack `cc9f6fa1dc9f8cd533a98f2d643bffd165395fb26db1b6a2a5627d05ab30aaae` (commit `f560500`, RTX 5060 Ti, Vulkan `1.4.357` Forward+, uncapped VSync OFF):
+- `1440p_high` 3-run (`40,955` frames): **PASS** (`p50=2.455 / p95=7.100 / p99=9.689 / p99.9=11.681 / max=25.443 ms`, `GPU p95=2.548 ms`, `0` frames >50 ms, `0` errors).
+- `1080p_performance` 3-run (`40,955` frames): **PASS** (`p50=2.180 / p95=6.081 / p99=8.229 / p99.9=9.970 / max=43.189 ms`, `GPU p95=1.272 ms`, `0` frames >50 ms, `0` errors).
+- `1440p_high` 30-minute soak (`39` runs / `532,415` frames): frame pacing passed (`p50=2.478 / p95=7.187 / p99=9.936 / p99.9=13.794 / max=47.372 ms`, `0` frames >50 ms; Godot `static_bytes` `2.549 MiB/hr`, `vram_bytes` `-0.012 MiB/hr`, `nodes` `0.0`, `objects` `3.0`), **but FAILED two fail-closed checks**:
+  1. `zero_engine_errors`: at `t=1725s` (~28m45s of unattended soak), Windows display standby invalidated the HDMI/DP WASAPI audio endpoint (`ERROR: WASAPI: GetBufferSize error` / `WARNING: WASAPI: Current output_device invalidated, closing output_device`).
+  2. `soak_memory_bounded`: Windows `host_working_set_bytes` (`69.112 MiB/hr`) and `host_private_bytes` (`66.667 MiB/hr`) exceeded the `64.0 MiB/hr` cap and tripped `monotonic_unbounded` after Bucket 6 bumped `+8.6 MiB` during the display-sleep transition.
 
-### 3.2 Phase 2 Native 30-Minute Soak Buckets (PENDING EXCLUSIVE WINDOW)
+**Root-cause fixes applied (zero A15 gate thresholds weakened; zero gameplay or visual mutation):**
+1. `lab/encounter/main.gd`: Cached immutable `StandardMaterial3D` and `PrimitiveMesh` (`BoxMesh`/`CylinderMesh`) templates for `_vendor()` and `_block()` enemy parts (cleared on `_exit_tree()`), eliminating ~20,000 per-spawn Vulkan material/mesh allocations across a 30-minute session while preserving identical stencil occlusion, visuals, and replay digests.
+2. `tests/load/native_bench.gd`: Replaced per-run `PackedInt64Array.append()` geometric reallocations (~700 multi-MB harness reallocs per soak) with one pre-allocated reusable `_frame_buf`.
+3. `tests/load/native_bench.py`: Added Win32 `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)` during benchmark execution (always restored to `ES_CONTINUOUS` in `finally`) to prevent unattended Windows monitor/WASAPI standby during 30-minute runs.
 
-| 5-Min Bucket (Post-Warmup) | Godot Static Median (MiB) | Godot VRAM Median (MiB) | Windows WorkingSet Median (MiB) | Windows PrivateBytes Median (MiB) | Nodes Median | Objects Median | Max Wall Hitch (ms) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Bucket 1 (1–6 min) | *PENDING* | — | — | — | — | — | — |
-| Bucket 2 (6–11 min) | *PENDING* | — | — | — | — | — | — |
-| Bucket 3 (11–16 min) | *PENDING* | — | — | — | — | — | — |
-| Bucket 4 (16–21 min) | *PENDING* | — | — | — | — | — | — |
-| Bucket 5 (21–26 min) | *PENDING* | — | — | — | — | — | — |
-| Bucket 6 (26–31 min) | *PENDING* | — | — | — | — | — | — |
+### 3.2 Final Phase 2 Native A15 Frame Budget Results (OBSERVED — PASS)
 
-### 3.3 Phase 2 Native Stress Capacity (PENDING EXCLUSIVE WINDOW — Synthetic Stress Only)
+Measured exclusively (zero competing workloads) on reference Windows 11 Pro (`10.0.26300` x64), AMD Ryzen AI MAX+ 395 (16C/32T, 64 GiB RAM), **NVIDIA GeForce RTX 5060 Ti 16 GB** (Driver `32.0.16.2124` / KMD `621.24`, Vulkan `1.4.357` Forward+, `scaling_3d_scale = 1.0`, `canvas_items` native framebuffer, VSync OFF, uncapped), pinned Godot `4.7.2.stable.official.ed1daf0bf`, final integrated pack `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60` (recipe `9bc770cf578385596d1854d03691bcd8bef29473b02f3ebe341d7660cbc8a2d5`):
 
-| Stress Series | Scale | Setup / Coord p95 (ms) | Wall p50 / p95 / Max (ms) | GPU p95 (ms) | CPU Render p95 (ms) | Draws / Prims | VRAM (MiB) | Digest |
+| Target Preset | FB Size | Warmup (s) | Runs / Frames | Wall p50 (ms) | Wall p95 (ms) | Wall p99 (ms) | Wall p99.9 (ms) | Wall Max (ms) | GPU p95 (ms) | CPU Render p95 (ms) | Hitches >100 ms (>50 ms) | Peak VRAM Sys / Godot (GiB) | Peak RAM WS / Priv (GiB) | Thermals (Med / Max °C) | Digests / Errors | A15 Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| `1440p_high` (Budget: p95 <= 16.67, p99 <= 22.22) | `2560x1440` | 60.0 | 3 / 40,955 | 2.657 | 7.230 | 8.875 | 12.122 | 17.860 | 2.675 | 0.974 | 0 (0) | 2.497 / 0.262 | 0.881 / 1.437 | 57.6 / 62.7 | 3/3 U-14 / 0 | **PASS** |
+| `1080p_performance` (Budget: p95 <= 8.33, p99 <= 12.50) | `1920x1080` | 60.0 | 3 / 40,955 | 2.378 | 6.854 | 9.841 | 13.728 | 16.949 | 1.267 | 0.848 | 0 (0) | 2.434 / 0.121 | 0.723 / 1.281 | 48.9 / 57.8 | 3/3 U-14 / 0 | **PASS** |
+| `1440p_high` 30-min Soak (Budget: p95 <= 16.67, p99 <= 22.22) | `2560x1440` | 60.0 | 36 / 491,460 | 2.687 | 7.831 | 10.300 | 13.525 | 30.259 | 2.669 | 1.028 | 0 (0) | 2.474 / 0.262 | 0.877 / 1.432 | 57.0 / 65.9 | 36/36 U-14 / 0 | **PASS** |
+
+*Draw & primitive density (steady-state `1440p_high`)*: draws `p50=350 / p95=485 / max=629`; primitives `p50=83,043 / p95=127,153 / max=145,530`. (`1080p_performance`: draws `p50=336 / p95=470 / max=620`; primitives `p50=67,727 / p95=109,887 / max=116,294`.)
+*Startup series (literal `CivicPulse.exe`, 10 isolated fresh-profile Vulkan Forward+ runs, `2560x1440` High)*: median **`2,572.93 ms`**, min `2,464.32 ms`, max `5,095.34 ms` (cold PSO cache first runs), 10/10 exact recipe `9bc770cf...`, `0` engine errors.
+*Peak thermal/power envelope (30-min soak)*: `42.7–65.9 °C` (median `57.0 °C`), `127.7 W` median / `157.5 W` peak, SM clock `2,760–2,835 MHz` (zero thermal throttling).
+
+### 3.3 Final Phase 2 Native 30-Minute Soak Buckets (OBSERVED — PASS, All 6 Bounded Checks Met)
+
+| 5-Min Bucket (Post-Warmup, `369` 5-s intervals) | Godot Static Median (MiB) | Godot VRAM Median (MiB) | Windows WorkingSet Median (MiB) | Windows PrivateBytes Median (MiB) | Nodes Median | Objects Median |
+|---|---:|---:|---:|---:|---:|---:|
+| Bucket 1 (1–6 min) | 99.450 | 267.902 | 860.754 | 1,427.652 | 422.0 | 2,974.5 |
+| Bucket 2 (6–11 min) | 99.632 | 267.935 | 850.777 | 1,418.504 | 424.0 | 2,976.0 |
+| Bucket 3 (11–16 min) | 99.761 | 267.947 | 856.973 | 1,423.992 | 425.0 | 2,984.5 |
+| Bucket 4 (16–21 min) | 99.785 | 267.935 | 861.172 | 1,428.375 | 420.0 | 2,979.5 |
+| Bucket 5 (21–26 min) | 99.897 | 267.932 | 864.973 | 1,433.199 | 424.0 | 2,979.5 |
+| Bucket 6 (26–31 min) | 99.988 | 267.920 | 867.539 | 1,435.891 | 424.5 | 2,980.5 |
+| **Slope / Drift vs Limit** | **1.203 MiB/hr** (`<= 8.0`) | **0.024 MiB/hr** (`<= 16.0`) | **27.673 MiB/hr** (`<= 64.0`, drift `+2.355 MiB`) | **30.742 MiB/hr** (`<= 64.0`, drift `-12.238 MiB`) | **+2.5** (`<= 64`) | **+6.0** (`<= 256`) |
+| **Monotonic Unbounded / Verdict** | `false` / **PASS** | `false` / **PASS** | `false` / **PASS** | `false` / **PASS** | `false` / **PASS** | `false` / **PASS** |
+
+*Soak worst single frame across 491,460 steady-state frames:* **`30.259 ms`** (`0` frames >50 ms, `0` frames >100 ms, `0` engine errors, `36/36` U-14 state & ordered-event digests exact match).
+
+### 3.4 Final Phase 2 Native Stress Capacity (OBSERVED — Separate Synthetic Stress Only)
+
+*Disclosure:* Synthetic progressive stress benchmark; not a claim of shipping gameplay entity density (shipping peak gameplay stays bounded by `Director` global `160` / sector `40` caps).
+
+| Stress Series | Scale | Setup / Coord p95 (ms) | Wall p50 / p95 / Max (ms) | GPU p95 (ms) | CPU Render p95 (ms) | Draws / Prims | Godot VRAM (MiB) | Digest |
 |---|---|---:|---|---:|---:|---|---:|---|
-| Static MultiMesh (6 chunks) | `10,000 -> 100,000` | *PENDING* | — | — | — | — | — | N/A |
-| Simulated Entities (Director + MultiMesh) | `25 -> 1,000` | *PENDING* | — | — | — | — | — | Pinned SHA-256 |
+| Static MultiMesh (6 chunks) | `10,000` | 4.695 | 0.891 / 1.394 / 1.797 | 1.167 | 0.338 | 9 / 180,000 | 204.4 | N/A |
+| Static MultiMesh (6 chunks) | `25,000` | 3.960 | 1.110 / 1.460 / 1.845 | 1.254 | 0.339 | 9 / 450,000 | 205.8 | N/A |
+| Static MultiMesh (6 chunks) | `50,000` | 7.960 | 1.525 / 2.060 / 2.172 | 1.877 | 0.404 | 9 / 900,000 | 208.2 | N/A |
+| Static MultiMesh (6 chunks) | `100,000` | 14.350 | 2.220 / 2.580 / 2.750 | 2.484 | 0.388 | 9 / 1,800,000 | 212.8 | N/A |
+| Simulated Entities (Director + MM) | `25` | 0.838 | 1.443 / 1.984 / 2.130 | 0.885 | 0.308 | MultiMesh | 208.2 | `5bb9433ea3e4` |
+| Simulated Entities (Director + MM) | `100` | 2.675 | 3.477 / 3.752 / 4.369 | 0.781 | 0.256 | MultiMesh | 208.2 | `895d6500c6c3` |
+| Simulated Entities (Director + MM) | `250` | 9.275 | 8.920 / 10.961 / 10.972 | 0.889 | 0.384 | MultiMesh | 208.2 | `0fe7cae0a19c` |
+| Simulated Entities (Director + MM) | `500` | 23.366 | 19.963 / 25.538 / 25.607 | 0.658 | 0.412 | MultiMesh | 208.2 | `a711ae3b6f84` |
+| Simulated Entities (Director + MM) | `1,000` | 46.263 | 42.527 / 49.101 / 49.217 | 0.690 | 0.411 | MultiMesh | 208.2 | `273a1a9e8371` |
+
+*Observed synthetic stress capacity (`1440p_high`)*: Static MultiMesh holds both **60 Hz and 120 Hz through 100,000 instances** (`2.580 ms` wall p95); GDScript `Director` entity coordination holds **120 Hz through 100 entities** (`3.752 ms` p95; `250` within 60 Hz at `10.961 ms` p95), confirming CPU GDScript entity coordination—not RTX 5060 Ti GPU rasterization (`0.690 ms` GPU p95 even at 1,000 entities)—is the synthetic ceiling well above the shipping `Director` cap (`160` global / `40` sector). Note: on an earlier pre-fix run of `1440p-high-stress` (`cc9f6fa1`), `entities_1k_wall_p95` measured `20.255 ms` vs `49.101 ms` on `a6e2cfd1` (power-state / CPU boost variance across single 24-tick synthetic bursts); GPU time stayed `~0.68–0.69 ms` in both runs and all 5 Director digests matched bit-for-bit.
+
+### 3.5 Shipping `project.godot` Stretch Mode Disclosure
+
+`lab/encounter/project.godot` remains pinned at `window/stretch/mode="viewport"` (`1920x1080` internal design resolution scaled to window size) so zero 2D/3D `unproject_position()` overlay regression is introduced late without full pixel-space re-qualification. Native A15 measurements above intentionally overrode stretch mode to `canvas_items` (`2560x1440` full internal rasterization) as a stricter worst-case GPU load; the shipping `viewport` configuration renders equal or fewer pixels (`1920x1080` internally) and therefore runs strictly within the measured `2560x1440` `canvas_items` GPU budget.

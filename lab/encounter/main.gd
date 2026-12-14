@@ -58,6 +58,8 @@ var previous := Vector2i.ZERO
 var steps := 0.0
 var cycle := false
 var vendors := {}
+var _actor_meshes := {}
+var _actor_mats := {}
 var quality := "performance"
 var gamepad := false
 var shooting := false
@@ -492,6 +494,8 @@ func _on_joy_connection_changed(device: int, connected: bool):
 	_interrupt_play()
 
 func _exit_tree():
+	_actor_meshes.clear()
+	_actor_mats.clear()
 	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
 	journal.leave(course)
@@ -1223,6 +1227,17 @@ func _picture(folder: String, frame: int):
 		push_error("Capture failed")
 		get_tree().quit(3)
 
+func _cached_mat(key: String, color: Color, unshaded: bool, metallic := 0.0, roughness := 1.0) -> StandardMaterial3D:
+	if not _actor_mats.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.metallic = metallic
+		mat.roughness = roughness
+		if unshaded:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_actor_mats[key] = mat
+	return _actor_mats[key]
+
 # A rotating kiosk with scalloped enamel canopy and an illuminated waist.
 func _vendor() -> Node3D:
 	var model := Node3D.new()
@@ -1232,17 +1247,16 @@ func _vendor() -> Node3D:
 			[1.55,0.14,0.71,0.71,"ff4164"], [1.81,0.38,0.71,0.21,"b31b45"],
 			[2.04,0.1,0.22,0.15,"ffeb99"]]:
 		var node := MeshInstance3D.new()
-		var part := CylinderMesh.new()
-		part.radial_segments = 8
-		part.height = layer[1]
-		part.bottom_radius = layer[2]
-		part.top_radius = layer[3]
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(layer[4])
-		if layer[4] == "ffeb99":
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		part.material = mat
-		node.mesh = part
+		var mesh_key := "cyl:%s:%s:%s:%s" % [layer[1],layer[2],layer[3],layer[4]]
+		if not _actor_meshes.has(mesh_key):
+			var part := CylinderMesh.new()
+			part.radial_segments = 8
+			part.height = layer[1]
+			part.bottom_radius = layer[2]
+			part.top_radius = layer[3]
+			part.material = _cached_mat("v:" + layer[4], Color(layer[4]), layer[4] == "ffeb99")
+			_actor_meshes[mesh_key] = part
+		node.mesh = _actor_meshes[mesh_key]
 		node.position.y = layer[0]
 		model.add_child(node)
 	return model
@@ -1297,16 +1311,14 @@ func _actor(kind: String) -> Node3D:
 
 func _block(body: Node3D, point: Vector3, extent: Vector3, color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	var shape := BoxMesh.new()
-	shape.size = extent
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = 0.36
-	mat.roughness = 0.32
-	if color.g > 0.9:
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	shape.material = mat
-	node.mesh = shape
+	var hex := color.to_html(false)
+	var mesh_key := "box:%.3f:%.3f:%.3f:%s" % [extent.x,extent.y,extent.z,hex]
+	if not _actor_meshes.has(mesh_key):
+		var shape := BoxMesh.new()
+		shape.size = extent
+		shape.material = _cached_mat("b:" + hex, color, color.g > 0.9, 0.36, 0.32)
+		_actor_meshes[mesh_key] = shape
+	node.mesh = _actor_meshes[mesh_key]
 	node.position = point
 	body.add_child(node)
 	return node
