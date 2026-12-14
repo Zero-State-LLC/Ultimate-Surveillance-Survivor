@@ -29,6 +29,10 @@ var _health: int
 const INCOME := {"hidden":1,"observed":2,"tracked":3,"hunted":4,"lockdown":5}
 const DENSITY_CAPS := {"hidden":160,"observed":200,"tracked":260,"hunted":360,"lockdown":480}
 const DENSITY_INCOME_MULT := {"hidden":100,"observed":125,"tracked":150,"hunted":200,"lockdown":250}
+const DENSITY_PACK_SIZE := {"hidden":1,"observed":2,"tracked":4,"hunted":6,"lockdown":8}
+const DENSITY_READY_CD := {"hidden":120,"observed":80,"tracked":50,"hunted":35,"lockdown":24}
+const DENSITY_GLOBAL_CD := {"hidden":90,"observed":60,"tracked":36,"hunted":24,"lockdown":16}
+const PACK_OFFSETS := [[-320,0],[320,0],[0,-320],[0,320],[-320,-320],[320,-320],[-320,320],[320,320],[-640,0],[640,0],[0,-640],[0,640]]
 var _rng: Stream
 var _income: int
 var _state: Dictionary
@@ -235,7 +239,8 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 		if tick % 60 == 0:
 			var mult: int = DENSITY_INCOME_MULT.get(contact.detection, 100) if density_mode else 100
 			var gain: int = budget.carry + INCOME[contact.detection]*_income*mult/100
-			budget.tokens = mini(120,budget.tokens + gain/100)
+			var token_cap := 240 if density_mode else 120
+			budget.tokens = mini(token_cap,budget.tokens + gain/100)
 			budget.carry = gain % 100
 	var pending: Dictionary = _state.pending
 	if pending and tick >= pending.dueTick:
@@ -253,11 +258,19 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 			else:
 				budget.tokens -= pending.cost
 				budget.next = _draw()
-			budget.ready = tick + 120
+				if density_mode and contact.detection != "hidden":
+					_accept(s.enemies.back(),p,tick,tick)
+			var ready_cd: int = DENSITY_READY_CD.get(contact.detection, 120) if density_mode else 120
+			budget.ready = tick + ready_cd
 			if _state.has("reserveWave"):
 				_state.nextArrival = tick + 90
 				_state.ready = maxi(_state.ready,tick+30)
 			_emit(events,tick,"reinforcement",pending,s.enemies.back().id)
+			# uss-rules-002 density packs: spawn Exposure-scaled squadmates on validated local offsets.
+			if density_mode and not pending.has("wave") and not pending.has("summoned") and pad:
+				var extra: int = DENSITY_PACK_SIZE.get(contact.detection, 1) - 1
+				if extra > 0:
+					_spawn_density_pack(pending, pad, p, s, extra, tick, events)
 		else:
 			_emit(events,tick,"arrivalCancelled",pending)
 	if _state.has("wave") and _state.wave.id == "":
@@ -285,7 +298,8 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 	var cost: int = PROFILES[budget.next].cost
 	if tick < budget.ready or cost > budget.tokens:
 		return
-	_state.ready = tick + 90
+	var global_cd: int = DENSITY_GLOBAL_CD.get(contact.detection, 90) if density_mode else 90
+	_state.ready = tick + global_cd
 	for slot in pad.arrivals:
 		if not _eligible(slot,p,s):
 			continue
@@ -293,6 +307,29 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 		_state.pending.merge({"kind":budget.next,"dueTick":tick+slot.warningTicks,"cost":cost},true)
 		_emit(events,tick,"arrivalWarning",_state.pending)
 		break
+
+
+func _spawn_density_pack(origin: Dictionary, pad: Dictionary, p: Dictionary, s: Dictionary,
+		extra: int, tick: int, events: Array):
+	var spawned := 0
+	for off in PACK_OFFSETS:
+		if spawned >= extra:
+			break
+		var cand := origin.duplicate()
+		cand.x = int(origin.x) + int(off[0])
+		cand.z = int(origin.z) + int(off[1])
+		if cand.x < int(pad.x0) + U or cand.x > int(pad.x1) - U or cand.z < int(pad.z0) + U or cand.z > int(pad.z1) - U:
+			continue
+		if not visible(origin, cand, _solids):
+			continue
+		if not _eligible(cand, p, s):
+			continue
+		var kind := _draw()
+		_post(s, cand, kind, tick)
+		_accept(s.enemies.back(), p, tick, tick)
+		cand.kind = kind
+		_emit(events, tick, "reinforcement", cand, s.enemies.back().id)
+		spawned += 1
 
 
 func _accept(e: Dictionary, point: Dictionary, tick: int, observed: int):

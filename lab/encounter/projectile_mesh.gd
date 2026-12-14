@@ -9,9 +9,9 @@ const BUF_FLOATS := MAX_PROJECTILES * STRIDE
 const INV_Q := 1.0 / 256.0
 
 const PLAYER_TINT := Color("79ffda")
-const SYNC_TINT := Color("ffda75")
-const HOSTILE_TINT := Color("ff496c")
-const PATTERN_TINT := Color("ff8c3a")
+const SYNC_TINT := Color("ffe066")
+const HOSTILE_TINT := Color("ff2e63")
+const PATTERN_TINT := Color("ff5c33")
 
 var disabled := false
 var _mm: MultiMesh
@@ -27,7 +27,7 @@ var _pattern_lin := PATTERN_TINT.srgb_to_linear()
 
 func _ready():
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.14, 0.14, 0.52)
+	mesh.size = Vector3(0.24, 0.22, 0.68)
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.vertex_color_use_as_albedo = true
 	_mat.vertex_color_is_srgb = false
@@ -163,7 +163,7 @@ func present(state: Dictionary, high_contrast := false):
 		buf[off + 2] = s * p_sz
 		buf[off + 3] = float(pshot.x) * INV_Q
 		buf[off + 5] = p_sx
-		buf[off + 7] = (float(pshot.y) + 280.0) * INV_Q
+		buf[off + 7] = (float(pshot.y) + 300.0) * INV_Q
 		buf[off + 8] = -s * p_sx
 		buf[off + 10] = c * p_sz
 		buf[off + 11] = float(pshot.z) * INV_Q

@@ -28,6 +28,27 @@
       "hunted": 200,
       "lockdown": 250
     },
+    "pack_size_by_detection": {
+      "hidden": 1,
+      "observed": 2,
+      "tracked": 4,
+      "hunted": 6,
+      "lockdown": 8
+    },
+    "spawn_ready_ticks_by_detection": {
+      "hidden": 120,
+      "observed": 80,
+      "tracked": 50,
+      "hunted": 35,
+      "lockdown": 24
+    },
+    "spawn_global_ticks_by_detection": {
+      "hidden": 90,
+      "observed": 60,
+      "tracked": 36,
+      "hunted": 24,
+      "lockdown": 16
+    },
     "patterns": {
       "min_exposure": 400,
       "ring": {

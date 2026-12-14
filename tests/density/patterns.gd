@@ -28,6 +28,8 @@ func _run():
 		"density enemy caps ramp with Detection State")
 	check(Density.income_multiplier("hunted") == 200 and Density.income_multiplier("lockdown") == 250,
 		"density income ramps with Detection State")
+	check(Director.DENSITY_PACK_SIZE.hidden == 1 and Director.DENSITY_PACK_SIZE.tracked == 4 and Director.DENSITY_PACK_SIZE.lockdown == 8,
+		"density pack size stays quiet at hidden and ramps to 4..8 squads under tracked/lockdown")
 
 	# Verify lockdown spiral (10 shots) distributes directions across all 4 quadrants (no integer-div bunching).
 	var sp_live := {
