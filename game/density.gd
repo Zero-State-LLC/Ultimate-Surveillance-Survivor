@@ -209,11 +209,17 @@ static func step_patterns(tick: int, player: Dictionary, contact: Dictionary, li
 	var remaining := []
 	for pshot in live.patternProjectiles:
 		var src: Dictionary = live_by_id.get(pshot.sourceId, {})
-		if tick < int(pshot.hitTick):
+		var hit_tick: int = int(pshot.hitTick)
+		if tick < hit_tick:
 			if src.is_empty() or tick < int(src.get("disruptedUntil", 0)):
 				_emit(events, tick, 5, "interrupted", pshot.sourceId, PLAYER, pshot)
 				continue
 			remaining.append(pshot)
+			continue
+		# Exact launch tick honors last-tick kill/disruption before the volley launches;
+		# already-launched projectiles (tick > hitTick) continue flying cleanly.
+		if tick == hit_tick and (src.is_empty() or tick < int(src.get("disruptedUntil", 0))):
+			_emit(events, tick, 5, "interrupted", pshot.sourceId, PLAYER, pshot)
 			continue
 		var a := {"x": int(pshot.x), "z": int(pshot.z), "surface": pshot.surface}
 		var b := {"x": int(pshot.x) + int(pshot.vx), "z": int(pshot.z) + int(pshot.vz), "surface": pshot.surface}

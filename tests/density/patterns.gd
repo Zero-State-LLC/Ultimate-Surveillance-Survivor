@@ -153,6 +153,33 @@ func _run():
 	check(live_int.patternProjectiles.is_empty() and ev_int.any(func(e): return e.eventType == "interrupted"),
 		"disrupting source during windup interrupts pending pattern volley")
 
+	# Case E: Source killed or disrupted on exact launch tick (tick == hitTick) -> interrupted, zero damage.
+	var live_exact_kill := live_hit.duplicate(true)
+	live_exact_kill.enemies.clear()
+	var ev_exact_kill := []
+	Density.step_patterns(20, player, {"exposure": 500, "detection": "tracked"}, live_exact_kill, [], 100, ev_exact_kill)
+	check(live_exact_kill.hp == 100 and live_exact_kill.patternProjectiles.is_empty()
+		and ev_exact_kill.any(func(e): return e.eventType == "interrupted"),
+		"killing source on exact hitTick interrupts volley before launch")
+
+	var live_exact_disrupt := live_hit.duplicate(true)
+	live_exact_disrupt.enemies[0].disruptedUntil = 25
+	var ev_exact_disrupt := []
+	Density.step_patterns(20, player, {"exposure": 500, "detection": "tracked"}, live_exact_disrupt, [], 100, ev_exact_disrupt)
+	check(live_exact_disrupt.hp == 100 and live_exact_disrupt.patternProjectiles.is_empty()
+		and ev_exact_disrupt.any(func(e): return e.eventType == "interrupted"),
+		"disrupting source on exact hitTick interrupts volley before launch")
+
+	# Case F: Already-launched projectile (tick > hitTick) survives subsequent source death.
+	var live_post_launch := live_hit.duplicate(true)
+	live_post_launch.enemies.clear()
+	live_post_launch.patternProjectiles[0].x = 600
+	var ev_post := []
+	Density.step_patterns(21, player, {"exposure": 500, "detection": "tracked"}, live_post_launch, [], 100, ev_post)
+	check(live_post_launch.patternProjectiles.size() == 1 and live_post_launch.patternProjectiles[0].x == 480
+		and not ev_post.any(func(e): return e.eventType == "interrupted"),
+		"already-launched projectile survives source death after hitTick")
+
 	# 5. ProjectileMesh projects player + hostile + pattern projectiles into pre-allocated MultiMesh.
 	var pmesh := ProjectileMesh.new()
 	root.add_child(pmesh)

@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+// Preserve Runner.ENEMY_PIXEL (1) stencil write so the courier reveal outline renders through MultiMesh hordes.
+stencil_mode write, compare_always, 1;
 
 // DENSITY-2: Vertex Animation Texture (VAT) shader driven exclusively by INSTANCE_CUSTOM.
 // INSTANCE_CUSTOM:
