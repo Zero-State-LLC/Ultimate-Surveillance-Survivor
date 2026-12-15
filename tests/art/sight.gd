@@ -37,6 +37,12 @@ func check():
 						and paint.stencil_reference==1):
 					marked+=1
 		ok = ok and marked>0
+		# Preserve courier reveal stencil mask across all MultiMesh VAT enemy archetypes too.
+		var vat_marked := 0
+		for mat in game.horde.vat.materials:
+			if mat is ShaderMaterial and mat.shader and "stencil_mode write, compare_always, 1;" in mat.shader.code:
+				vat_marked += 1
+		ok = ok and vat_marked == game.horde.vat.materials.size() and vat_marked > 0
 		for part in actor.find_children("*","MeshInstance3D",true,false):
 			if part.mesh is TorusMesh:
 				continue

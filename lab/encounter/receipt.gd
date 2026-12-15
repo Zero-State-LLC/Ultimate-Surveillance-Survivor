@@ -21,6 +21,11 @@ func begin(state: Dictionary, date: String) -> bool:
 	_record = {"schema":SCHEMA, "identity":id.duplicate(true), "date":date,
 		"highestDetection":"hidden", "peakExposure":0, "damageCauses":{},
 		"counters":{"shots":0,"dodges":0,"syncSpent":0,"defeated":0,"damageTaken":0,"damageDealt":0}}
+	if id.get("rulesetVersion", "") == "uss-rules-002":
+		_record["density"] = {
+			"peakEnemies": 0, "peakProjectiles": 0, "patternVolleys": 0, "patternsEvaded": 0,
+			"evolutions": {"evolutionBeam": 0, "evolutionEcho": 0, "decoyField": 0, "subgraphDisable": 0},
+		}
 	_sample(state)
 	return true
 
@@ -45,6 +50,15 @@ func observe(state: Dictionary, events: Array) -> bool:
 			"syncSpent": counters.syncSpent += 1
 			"defeated": counters.defeated += 1
 			"dodgeStarted": counters.dodges += 1
+			"patternVolley":
+				if _record.has("density"):
+					_record.density.patternVolleys += 1
+			"evaded":
+				if _record.has("density") and event.payload.has("pattern"):
+					_record.density.patternsEvaded += 1
+			"evolutionBeam", "evolutionEcho", "decoyField", "subgraphDisable":
+				if _record.has("density"):
+					_record.density.evolutions[event.eventType] += 1
 			"damage":
 				if event.secondaryId == state.player.id:
 					var causes: Dictionary = _record.damageCauses
@@ -76,6 +90,11 @@ func _sample(state: Dictionary):
 	var build: Dictionary = state.build
 	_record["upgrades"] = {"branch":build.branch, "specialization":build.specialization,
 		"perks":build.perks.duplicate(), "milestones":build.milestones}
+	if _record.has("density"):
+		var pulse: Dictionary = state.get("pulse", {})
+		_record.density.peakEnemies = maxi(_record.density.peakEnemies, pulse.get("enemies", []).size())
+		var pcount: int = pulse.get("projectiles", []).size() + pulse.get("patternProjectiles", []).size()
+		_record.density.peakProjectiles = maxi(_record.density.peakProjectiles, pcount)
 
 
 func finish(state_digest: String, abandoned := false) -> Dictionary:

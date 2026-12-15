@@ -36,8 +36,8 @@ def stage(game):
         # Keep the scene and its stable script UIDs. Only the study replaces the view.
         del sources["lab/relay/" + name]
         extra.append(ROOT / "lab/encounter" / name)
-    extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid"))
-    for script in ("options", "home", "history", "awards", "ghost_review", "bindings", "lessons", "journal", "archive", "receipt", "tape", "playback", "ghost", "calendar", "large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening"):
+    extra.extend(ROOT / "lab/encounter" / name for name in ("street_detail.gd", "street_detail.gd.uid", "signals.gd", "signals.gd.uid", "vat.gdshader", "vat.gdshader.uid"))
+    for script in ("options", "home", "history", "awards", "ghost_review", "bindings", "lessons", "journal", "archive", "receipt", "tape", "playback", "ghost", "calendar", "large", "impact", "spatial", "daemon_view", "tour", "appeal", "moderate_view", "plaza", "journey", "district_review", "review_metrics", "transit", "score", "departure", "quay", "rain", "crossings", "detour", "evening", "vat", "horde_mesh", "projectile_mesh", "spectacle"):
         extra.extend(ROOT / "lab/encounter" / (script + ext) for ext in (".gd", ".gd.uid"))
     for path in extra:
         if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
@@ -74,6 +74,10 @@ def procedural_assets(sources):
         "cues": "local sounds",
         "spatial": "positional cues",
         "score": "Last Transfer",
+        "vat": "procedural VAT silhouette meshes and animation textures",
+        "horde_mesh": "spatial-chunked MultiMesh horde projection",
+        "projectile_mesh": "MultiMesh projectile batch projection",
+        "spectacle": "neon combat sparks and district glints",
     }
     records = []
     for path, digest in sorted(sources.items()):
@@ -166,6 +170,11 @@ def exercise_encounter(build, pack, linux_pack):
             ("leaders", "tests/art/leaders.gd", "PASS leader routing "),
             ("projection-scale", "tests/art/projection_scale.gd", "PASS projection scale 1080p 1440p 720p"),
             ("benchmark-cards", "tests/art/benchmark_cards.gd", "PASS benchmark cards 10 "),
+            ("density-infra", "tests/density/infra.gd", "PASS density infra"),
+            ("density-vat", "tests/density/vat.gd", "PASS density vat"),
+            ("density-patterns", "tests/density/patterns.gd", "PASS density patterns"),
+            ("density-evolutions", "tests/density/evolutions.gd", "PASS density evolutions"),
+            ("density-qualification", "tests/density/qualification.gd", "PASS density qualification"),
             ("jobs", "tests/extraction/jobs.gd", "PASS late jobs"),
             ("sidestep", "tests/extraction/sidestep.gd", "PASS sidestep "),
             ("return", "tests/extraction/return.gd", "PASS return "),

@@ -9,7 +9,10 @@ const Roles := preload("res://roles.gd")
 const Choices := preload("res://choices.gd")
 const Contracts := preload("res://contracts.gd")
 const Extraction := preload("res://extraction.gd")
+const Density := preload("res://density.gd")
 var _exit: Extraction
+var _density := false
+var _density_scale := 100
 const Tribunal := preload("res://tribunal.gd")
 var _court: Tribunal
 var _boss: Tribunal
@@ -38,7 +41,19 @@ class NetworkPractice extends Movement:
 		_state.player.cooldownTicks = mini(_state.player.cooldownTicks,maxi(0,ticks))
 
 	func reset(identity: Variant, recipe: Variant) -> Dictionary:
-		var result := super.reset(identity, recipe)
+		var is_density: bool = typeof(identity) == TYPE_DICTIONARY and identity.get("rulesetVersion") == "uss-rules-002"
+		var base_id: Variant = identity
+		if is_density:
+			var w := World.validate(recipe)
+			if not w.ok:
+				return {"ok":false, "error":"InvalidWorld"}
+			if not Density.is_valid_identity(identity, w):
+				return {"ok":false, "error":"InvalidIdentity"}
+			base_id = Movement.identity_for(w, identity.loadout, identity.difficulty)
+		var result := super.reset(base_id, recipe)
+		if result.ok and is_density:
+			_state.identity = identity.duplicate()
+			result.snapshot = snapshot()
 		if result.ok and restricted:
 			layout = recipe.duplicate(true)
 		elif result.ok:
@@ -56,8 +71,8 @@ var _pulse := Pulse.new()
 var _state := {}
 
 
-static func identity_for(world: Dictionary) -> Dictionary:
-	return Movement.identity_for(world)
+static func identity_for(world: Dictionary, loadout := "civicPulse", difficulty := "normal", density := false) -> Dictionary:
+	return Density.identity_for(world, loadout, difficulty) if density else Movement.identity_for(world, loadout, difficulty)
 
 
 func snapshot() -> Dictionary:
@@ -71,7 +86,7 @@ func digest() -> String:
 func reset(identity: Variant, recipe: Variant, network := false, patrol := false, upgrades := false, objectives := false, daemon := false, court := false, exits := false) -> Dictionary:
 	if typeof(identity) != TYPE_DICTIONARY or (not exits and identity.get("mode") != "standard") \
 			or (exits and not court) or (court and not daemon) or (daemon and not objectives) or (objectives and not upgrades) or (upgrades and not patrol) or (patrol and not network) \
-			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse")):
+			or (not patrol and (identity.get("difficulty") != "normal" or identity.get("loadout") != "civicPulse" or identity.get("rulesetVersion") == "uss-rules-002")):
 		return {"ok":false, "error":"InvalidIdentity"}
 	var candidate: Movement = NetworkPractice.new() if network else Movement.new()
 	if objectives:
@@ -99,10 +114,16 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 	_pulse.reset(arena)
 	_director = Director.new() if patrol else null
 	_roles = Roles.new() if patrol else null
+	_density = identity.get("rulesetVersion", "") == "uss-rules-002"
+	_density_scale = {"assist":75, "normal":100, "hard":125}.get(identity.difficulty, 100)
 	if patrol:
 		_arsenal.configure(identity.loadout)
 		var live := _arsenal.live()
 		live.nextId = 125
+		if _density:
+			live.patternProjectiles = []
+			live.nextPatternTick = 120
+			_director.density_mode = true
 		_director.reset(arena,identity.difficulty,live,objectives)
 		_roles.reset(arena,identity.difficulty)
 	_state = admission.snapshot
@@ -169,13 +190,20 @@ func step(command: Variant, decision := "") -> Dictionary:
 	var action: bool = _nodes != null and command.interact and _nodes.in_range(_state.player)
 	if _director:
 		_director.coordinate(_state.tick,_state.player,_state.contact,_arsenal.live())
+	var pre_enemies: Array = _arsenal.live().enemies.duplicate() if (_density and _arsenal) else []
 	var combat := _pulse.resolve(_state.tick, _state.player, command, events, action)
+	if _density and _arsenal and not combat.dead:
+		Density.apply_hit_evolutions(_state.tick, _state.player, _state.contact, _state.get("nodes", {}), _state.get("build", {}), _arsenal, events, pre_enemies)
 	var fog := 0
 	if _roles:
 		var live := _arsenal.live()
 		_roles.step(_state.tick,_state.player,live,events)
+		if _density and live.hp > 0:
+			Density.step_patterns(_state.tick, _state.player, _state.contact, live, _roles._solids, _density_scale, events)
 		if _boss:
 			_boss.resolve(_state.tick,_state.player,live,command,_roles,_director,events)
+		if _density and live.hp <= 0 and live.has("patternProjectiles"):
+			live.patternProjectiles.clear()
 		combat.dead = live.hp == 0
 		combat.hurt = live.lastDamage.get("tick",0) == _state.tick
 		fog = live.fogPulse
@@ -248,6 +276,8 @@ func step(command: Variant, decision := "") -> Dictionary:
 			_director.settle(_state.tick,_state.player,_state.contact,_arsenal.live(),events)
 		_state.director = _director.snapshot()
 		_arsenal.sense(_state.player,_state.contact,events)
+		if _density and _state.terminal == "":
+			Density.queue_prime_evolutions(_state.tick, _state.player, _state.contact, _state.get("build", {}), _arsenal.live(), events)
 	_pulse.settle(combat.focusGrant, _state.terminal != "", events)
 	_state.pulse = _pulse.snapshot()
 	if _boss and _state.contracts.core=="done":

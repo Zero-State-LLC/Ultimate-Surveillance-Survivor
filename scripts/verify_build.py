@@ -100,7 +100,7 @@ def unpack_oracle(archive, project):
             extract(source, item, path)
 
 
-STUDY_FILES = frozenset(name + ext for name in ("contact", "pulse", "encounter", "nodes", "alerts",
+STUDY_FILES = frozenset(name + ext for name in ("contact", "pulse", "encounter", "nodes", "alerts", "density",
                                                     "arsenal", "director", "roles", "choices", "contracts", "daemon", "tribunal", "moderate", "extraction")
                         for ext in (".gd", ".gd.uid"))
 
