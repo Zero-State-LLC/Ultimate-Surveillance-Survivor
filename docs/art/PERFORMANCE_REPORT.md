@@ -8,10 +8,10 @@ From [corridor-receipt.json](evidence/corridor-receipt.json), produced by `scrip
 
 | Preset | p50 | p95 | p99 | Worst | Budget p95 / p99 |
 | --- | --- | --- | --- | --- | --- |
-| High, 2560 x 1440 | 4.34 | 5.27 | 5.71 | 25.9 | 16.67 / 22.22 |
-| Performance, 1920 x 1080 | 1.55 | 3.61 | 4.73 | 24.2 | 8.33 / 12.50 |
+| High, 2560 x 1440 | 4.25 | 4.87 | 5.26 | 30.2 | 16.67 / 22.22 |
+| Performance, 1920 x 1080 | 1.45 | 3.23 | 4.74 | 24.8 | 8.33 / 12.50 |
 
-Both presets are inside the A15 budgets in this run. No hitch reached 100 ms.
+Both presets are inside the A15 budgets in this run. No hitch reached 100 ms. This run generates the cast from code at load. Timing is unchanged from the model-file version within run-to-run noise. Load time was not measured separately.
 
 ## Before and after, same session
 

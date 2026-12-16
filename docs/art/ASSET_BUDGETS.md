@@ -1,6 +1,6 @@
 # Asset budgets
 
-Enforced by [validate_cast.py](../../tools/asset-validation/validate_cast.py), which runs in CI. Frame budgets come from acceptance gate A15.
+Enforced by [assets.gd](../../tests/corridor/assets.gd), an engine test that builds the cast and measures it. The [corridor verifier](../../scripts/verify_corridor.py) runs it on source and on the packaged build. Frame budgets come from acceptance gate A15.
 
 | Item | Budget | Current |
 | --- | --- | --- |
@@ -8,10 +8,10 @@ Enforced by [validate_cast.py](../../tools/asset-validation/validate_cast.py), w
 | Opponent triangles, each | 1,800 | 456 to 1,508 |
 | Boss triangles | 2,500 | 1,192 |
 | Courier bones | 24 | 17 |
-| Each GLB file | 1,000,000 bytes | 431,460 and 449,256 |
-| Materials per GLB | `matte`, `glow` only | met |
+| Model and media files | none. The cast is generated from code at load | none |
+| Surfaces per mesh | `matte`, `glow` only | met |
+| Planted foot slip in the run | 2 cm | 1.1 cm |
 | Textures | none | none |
-| Node transforms | unscaled | met |
 | Feet on ground | lowest point within 6 cm of zero | met |
 
 | Frame budget | High, 2560 x 1440 | Performance, 1920 x 1080 |

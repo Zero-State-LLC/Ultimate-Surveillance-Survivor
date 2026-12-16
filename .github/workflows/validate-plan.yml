@@ -39,8 +39,6 @@ jobs:
           python -B tests/corridor/test_capture.py -v
           python -B docs/research/wf04/check.py
           python -B tests/movement/verify.py
-      - name: Check cast assets against budgets and the recorded build
-        run: python -B tools/asset-validation/validate_cast.py
       - name: Check public repository and live GitHub dependencies on the integration branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/integration/ultimate'
         env:

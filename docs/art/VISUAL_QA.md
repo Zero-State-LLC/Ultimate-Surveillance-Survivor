@@ -18,7 +18,7 @@ State of the corridor lab after the art direction pass. Everything here was chec
 | Check | Result |
 | --- | --- |
 | `scripts/verify_corridor.py --capture`: presenters, controls, warnings and three replays on source and packaged build, both capture presets | Pass |
-| `tools/asset-validation/validate_cast.py` | Pass |
+| `tests/corridor/assets.gd`: budgets, part names, clips, planted-foot slip | Pass |
 | `tools/visual-regression/check_bands.py` on High and Performance captures | Pass. The pre-change capture fails it, as intended |
 | `python -m unittest discover -s tests`, `scripts/validate_plan.py` | Pass |
 | Replay digest, events and outcome unchanged | Pass. Presentation does not touch the kernel |

@@ -4,7 +4,7 @@ The simulation runs at 60 ticks per second and alone decides position, facing an
 
 ## Courier
 
-Clips are baked at 60 frames per second by [courier.py](../../art/blender/courier.py) and blended by an `AnimationTree` in [cast.gd](../../lab/corridor/cast.gd) that is advanced manually by elapsed ticks.
+Clips are keyed at 60 frames per second when the lab loads, by the pose functions in [courier.gd](../../lab/corridor/courier.gd), and blended by an `AnimationTree` in [cast.gd](../../lab/corridor/cast.gd) that is advanced manually by elapsed ticks.
 
 | Clip | Length | Loop | Trigger |
 | --- | --- | --- | --- |

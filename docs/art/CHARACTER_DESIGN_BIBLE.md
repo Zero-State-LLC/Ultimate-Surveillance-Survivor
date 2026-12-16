@@ -1,13 +1,13 @@
 # Character design bible
 
-All cast geometry is authored as Blender Python in [art/blender](../../art/blender) and exported to two GLBs. Colour is per vertex. There are no textures. Each model has a matte surface and one emissive "glow" surface.
+All cast geometry is authored as code in [hostiles.gd](../../lab/corridor/hostiles.gd) and [courier.gd](../../lab/corridor/courier.gd), on the builder in [parts.gd](../../lab/corridor/parts.gd), and generated when the lab loads. There are no model files. Colour is per vertex. There are no textures. Each model has a matte surface and one emissive "glow" surface.
 
 ## Rules
 
 1. Civic navy-grey, charcoal and brass bodies. One accent colour per character, on the glow surface only.
 2. Readable as a silhouette from the gameplay camera, which looks down at about 58 degrees from 30 m.
 3. Each opponent is a city fixture turned watcher. The joke must be visible in the shape.
-4. At least two independently moving parts per opponent, named `<kind>__<part>` in the export.
+4. At least two independently moving parts per opponent, as named child nodes of the body.
 5. Height encodes threat: fodder under 1.9 m, specialists up to 2.5 m, elite and boss taller and wider.
 
 ## Cast
@@ -23,7 +23,7 @@ All cast geometry is authored as Blender Python in [art/blender](../../art/blend
 | Improper Search Daemon | Elite | Tall column, brass collar, orbiting probe ring | ring, crown | 2.29 m | 712 |
 | Algorithmic Moderate | Boss | Octagonal podium, four pylons, balance scales | pylons, scales | 2.47 m | 1,192 |
 
-Counts are from [the cast manifest](../../art/exports/cast-manifest.json).
+Counts are printed by [the asset test](../../tests/corridor/assets.gd).
 
 ## Material response
 

@@ -1,9 +1,9 @@
 extends RefCounted
-## Cast assets. Geometry, rig and clips are built by art/blender/build_cast.py; this file only
-## instances them and owns the two shared materials. Colour is per-vertex (linear). The "glow"
-## surface is the only emissive one, and each instance can scale it (flare) or flash white (hit).
-const HOSTILES := preload("res://hostiles.glb")
-const COURIER := preload("res://courier.glb")
+## Cast assets. Geometry, skeleton and clips are generated at load by hostiles.gd and courier.gd;
+## this file instances them and owns the two shared materials. Colour is per vertex (linear). The
+## "glow" surface is the only emissive one, and each instance can scale it (flare) or flash (hit).
+const Hostiles := preload("res://hostiles.gd")
+const Courier := preload("res://courier.gd")
 const SHADER := """
 shader_type spatial;
 uniform float glow = 0.0;
@@ -22,7 +22,7 @@ void fragment(){
 }
 """
 
-var _library: Node3D
+var _library := {}
 var _sets := {}
 
 func _materials(role: String) -> Dictionary:
@@ -54,40 +54,34 @@ func dress(node: Node, role: String) -> Array[MeshInstance3D]:
 		if part == null or part.mesh == null:
 			continue
 		for i in part.mesh.get_surface_count():
-			var source := part.mesh.surface_get_material(i)
-			var slot := "glow" if source and source.resource_name == "glow" else "matte"
+			var slot := "glow" if part.mesh.surface_get_name(i) == "glow" else "matte"
 			part.set_surface_override_material(i, pair[slot])
 		found.append(part)
 	return found
 
-## A rigid prop or opponent. The returned root is the body mesh; animated parts are children
-## named after the text following "__" in the source asset.
+## A rigid prop or opponent. The returned root is the body mesh; animated parts are its named
+## descendants. Meshes are built once per kind and shared between instances.
 func attach(parent: Node, kind: String, offset := Vector3.ZERO) -> MeshInstance3D:
-	if _library == null:
-		_library = HOSTILES.instantiate()
-	var source := _library.find_child(kind, true, false) as MeshInstance3D
+	if not _library.has(kind):
+		_library[kind] = Hostiles.build(kind)
+	var source: MeshInstance3D = _library[kind]
 	if source == null:
 		push_error("Unknown cast kind " + kind)
 		return null
 	var part := source.duplicate() as MeshInstance3D
-	part.name = kind
 	part.transform = Transform3D(Basis.IDENTITY, offset)
 	parent.add_child(part, true)
-	for child in part.find_children("*", "Node3D", true, false):
-		var label := String(child.name)
-		if "__" in label:
-			child.name = label.get_slice("__", 1)
 	dress(part, "hostile")
 	return part
 
 func courier(parent: Node) -> Node3D:
-	var figure := COURIER.instantiate() as Node3D
-	figure.name = "Figure"
+	var figure := Courier.build()
 	parent.add_child(figure)
 	dress(figure, "courier")
 	return figure
 
 func free_library() -> void:
-	if _library:
-		_library.free()
-		_library = null
+	for source in _library.values():
+		if source:
+			source.free()
+	_library.clear()

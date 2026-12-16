@@ -6,19 +6,17 @@ Records for assets added in the art direction pass, in the form required by the 
 
 | Field | Value |
 | --- | --- |
-| Kind | glTF 2.0 binary models |
-| Files | `lab/corridor/courier.glb`, `lab/corridor/hostiles.glb` |
-| SHA-256 | In [cast-manifest.json](../../art/exports/cast-manifest.json), checked by CI |
+| Kind | Source code. Meshes, skeleton and clips are generated when the lab loads |
+| Files | `lab/corridor/parts.gd`, `lab/corridor/hostiles.gd`, `lab/corridor/courier.gd` |
+| SHA-256 | Stamped per run in the corridor receipt, with every other project file |
 | Creator | Zero State, authored as code in this repository with Claude |
 | Upstream | None. Original work |
 | Licence | Same terms as this repository |
-| Recipe | `blender --background --factory-startup --python art/blender/build_cast.py -- --out <dir>` with Blender 5.3.0 |
-| Source digests | The four recipe files, in the manifest under `recipes` |
-| Derived outputs | Godot import cache, built from the committed `.import` settings |
-| Modifications | None after export |
+| Recipe | None beyond the engine. No model, texture or media file exists for the cast |
+| Derived outputs | None stored |
 | Scope | Corridor lab |
 
-Build facts, including clip lengths and the measured foot slip, are in [cast-report.json](../../art/exports/cast-report.json).
+The cast was first authored as Blender Python and exported to two glTF binaries. The repository audit forbids model files under `lab/`, so the recipes were ported line for line to GDScript and the binaries and Blender scripts were removed. They remain in history at commit `1bec6a8`. Triangle counts are identical before and after the port.
 
 ## uss-ref-concepts-001 (quarantined)
 
