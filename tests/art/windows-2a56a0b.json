@@ -1,0 +1,181 @@
+{
+  "run": 49040920429,
+  "job": 150846918553,
+  "preset": "high",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "renderer": "Forward+ Vulkan llvmpipe",
+  "samplesPerWindow": 12,
+  "records": [
+    {
+      "id": "1600",
+      "scene": "Residential Wedge",
+      "wall_us": {
+        "p50": 505236,
+        "p95": 517018,
+        "p99": 517018,
+        "p99_9": 517018,
+        "max": 517018
+      },
+      "last_frame": {
+        "stream_idle": true,
+        "active_jobs": 0,
+        "tick": 55,
+        "frame": 454,
+        "delta_us": 517018,
+        "draw_calls": 363,
+        "objects": 768,
+        "primitives": 128101,
+        "video_bytes": 156789232,
+        "static_bytes": 0,
+        "rss_bytes": 1356091392
+      }
+    },
+    {
+      "id": "1601",
+      "scene": "Transit Cut",
+      "wall_us": {
+        "p50": 494742,
+        "p95": 509881,
+        "p99": 509881,
+        "p99_9": 509881,
+        "max": 509881
+      },
+      "last_frame": {
+        "stream_idle": true,
+        "active_jobs": 0,
+        "tick": 935,
+        "frame": 478,
+        "delta_us": 509881,
+        "draw_calls": 353,
+        "objects": 722,
+        "primitives": 100110,
+        "video_bytes": 156715152,
+        "static_bytes": 0,
+        "rss_bytes": 1356595200
+      }
+    },
+    {
+      "id": "1602",
+      "scene": "Service Seam",
+      "wall_us": {
+        "p50": 504788,
+        "p95": 521104,
+        "p99": 521104,
+        "p99_9": 521104,
+        "max": 521104
+      },
+      "last_frame": {
+        "stream_idle": true,
+        "active_jobs": 0,
+        "tick": 1795,
+        "frame": 502,
+        "delta_us": 513193,
+        "draw_calls": 362,
+        "objects": 718,
+        "primitives": 75848,
+        "video_bytes": 156697296,
+        "static_bytes": 0,
+        "rss_bytes": 1356623872
+      }
+    },
+    {
+      "id": "1603",
+      "scene": "Civic Plaza",
+      "wall_us": {
+        "p50": 479523,
+        "p95": 492939,
+        "p99": 492939,
+        "p99_9": 492939,
+        "max": 492939
+      },
+      "last_frame": {
+        "stream_idle": true,
+        "active_jobs": 0,
+        "tick": 3015,
+        "frame": 526,
+        "delta_us": 477586,
+        "draw_calls": 421,
+        "objects": 871,
+        "primitives": 51369,
+        "video_bytes": 156832800,
+        "static_bytes": 0,
+        "rss_bytes": 1356709888
+      }
+    },
+    {
+      "id": "1604",
+      "scene": "Grid Junction",
+      "wall_us": {
+        "p50": 565423,
+        "p95": 574315,
+        "p99": 574315,
+        "p99_9": 574315,
+        "max": 574315
+      },
+      "last_frame": {
+        "stream_idle": true,
+        "active_jobs": 0,
+        "tick": 7739,
+        "frame": 550,
+        "delta_us": 561806,
+        "draw_calls": 536,
+        "objects": 1068,
+        "primitives": 110087,
+        "video_bytes": 156887552,
+        "static_bytes": 0,
+        "rss_bytes": 1356713984
+      }
+    },
+    {
+      "id": "1605",
+      "scene": "Authority Court",
+      "wall_us": {
+        "p50": 502024,
+        "p95": 517413,
+        "p99": 517413,
+        "p99_9": 517413,
+        "max": 517413
+      },
+      "last_frame": {
+        "stream_idle": true,
+        "active_jobs": 0,
+        "tick": 9357,
+        "frame": 574,
+        "delta_us": 498965,
+        "draw_calls": 480,
+        "objects": 976,
+        "primitives": 54126,
+        "video_bytes": 156880944,
+        "static_bytes": 0,
+        "rss_bytes": 1356824576
+      }
+    },
+    {
+      "id": "1606",
+      "scene": "Phoenix Steps",
+      "wall_us": {
+        "p50": 504546,
+        "p95": 519693,
+        "p99": 519693,
+        "p99_9": 519693,
+        "max": 519693
+      },
+      "last_frame": {
+        "stream_idle": true,
+        "active_jobs": 0,
+        "tick": 11655,
+        "frame": 598,
+        "delta_us": 504546,
+        "draw_calls": 411,
+        "objects": 861,
+        "primitives": 92028,
+        "video_bytes": 156799472,
+        "static_bytes": 0,
+        "rss_bytes": 1356828672
+      }
+    }
+  ]
+}

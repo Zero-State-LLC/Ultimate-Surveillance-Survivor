@@ -1,42 +1,207 @@
 # Ultimate Surveillance Survivor
 
-**Specification baseline:** 0.1.0 | **Status:** implementation candidate, no runtime or benchmark certified | **Source:** [Public development repository](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor)
+[![Validate Ultimate](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/workflows/validate-plan.yml/badge.svg?branch=main)](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/workflows/validate-plan.yml)
+![Engine: Godot 4.7.2 Forward+](https://img.shields.io/badge/Godot-4.7.2%20Forward%2B-478cbf?logo=godotengine&logoColor=white)
+![Target: Windows x64](https://img.shields.io/badge/Target-Windows%20x64%20(Offline)-0078d4)
+![Status: Private Engineering RC](https://img.shields.io/badge/Status-Private%20Engineering%20RC-f59e0b)
 
-Ultimate is a standalone evolution of Surveillance Survivor: Signal & Noise. Retain the deterministic daily-run identity and surveillance-as-threat thesis; rebuild presentation in real-time 3D and deepen every gameplay system. The goal is an exceptional, legible, replayable survival-action game, not a city simulator with incidental combat.
+**An offline, controller-friendly, top-down 3D survival-action game where a living urban surveillance network shapes your movement, build, and extraction.**
 
-The repository became public on 12 December 2026. Keep historical source checkouts, comparison packs, unapproved art and private logs outside this repository. Playtesting and release approval remain separate.
+Built by **Zero State LLC** as a standalone real-time 3D evolution of *Surveillance Survivor: Signal & Noise*, *Ultimate Surveillance Survivor* preserves a strict deterministic 60 Hz daily-run kernel while rebuilding presentation, multi-district traversal, tactical disruption, boss encounters, and multi-exit extraction in Godot 4.7.2 Vulkan Forward+.
 
-## Start here
+<p align="center">
+  <img src="docs/screenshots/hero-grid-junction-daemon.jpg" alt="Ultimate Surveillance Survivor — Grid Junction night encounter against the Grid Daemon with surveillance camera fields, relay markers, and readable HUD" width="100%" />
+  <br />
+  <sub><em>Native RTX 5060 Ti Vulkan Forward+ capture of Civic Pulse in Grid Junction at night — Grid Daemon Phase 2 pulse ring, cyan dashed safe center, live Camera &amp; Relay telemetry, and Countermeasure build tray.</em></sub>
+</p>
 
-1. Read [AGENTS.md](AGENTS.md), [constitution](specs/constitution.md), [intent](specs/intent.md), [product spec](specs/product.md) and [GLOSSARY.md](GLOSSARY.md).
-2. Read [mechanics](specs/mechanics.md), [architecture](specs/architecture.md), [interfaces](contracts/interfaces.md), [acceptance](specs/acceptance.md) and [source audit](docs/source-audit.md).
-3. Work the [Wayfinder map](wayfinder/MAP.md). Research tickets close only with evidence. The user has delegated design decisions; no fabricated human reviews.
-4. Use the canonical [task graph](plan.json), individual [implementation tickets](.scratch/ultimate/issues/), and [agent runbook](docs/agents/runbook.md). The local ticket tree is the bootstrap tracker; once published, GitHub Issues is the operational tracker and `plan.json` remains the initial dependency manifest.
-5. Validate the baseline with `python3 scripts/validate_plan.py`. Its initial work list is historical. Use the [live issue graph](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/2) to select work.
+> **Honest Release Status:** All autonomous engineering, determinism, persistence, native RTX 5060 Ti performance, packaging, and Windows rollback gates are **PASS** on the current private engineering build (`baf5303` / pack `a6e2cfd1…`). External release remains **pending** owner rights/license clearance (`#31`), Windows Authenticode signing (`#31`), physical gamepad hardware verification (`#28`), and genuine independent human qualification (`#24` Gate 1, `#30`, `#33`). See [`docs/release-candidate.md`](docs/release-candidate.md).
 
-## Continue development
+---
 
-Use the [Linux and Windows resume guide](docs/agents/resume.md) and [Codex instructions](CODEX-HANDOFF.md). From a clean checkout on `integration/ultimate`, run `python3 scripts/resume.py --directory .` to verify live dependencies and launch Codex. Add `--check-only` for a read-only check. Publication is complete. Leave the [original bootstrap](docs/bootstrap.md) archived.
+## Table of Contents
 
-## Developer builds
+- [Core Gameplay](#core-gameplay)
+- [Screenshots](#screenshots)
+- [Architecture](#architecture)
+- [Verification & Performance Status](#verification--performance-status)
+- [Quick Start & Developer Commands](#quick-start--developer-commands)
+- [Controls & Accessibility](#controls--accessibility)
+- [Documentation Map](#documentation-map)
+- [Governance, Provenance & License](#governance-provenance--license)
 
-**[Play Civic Relay](docs/civic-relay.md)** to try the current movement model on five connected districts. This opt-in engineering course has a separate profile, original sound cues and no historical game dependency. Hold the district expansion gate for human review.
+---
 
-| Component | What works | What still needs evidence |
+## Core Gameplay
+
+- **Surveillance as Tactical Terrain:** Navigate a fictionalized seven-district San Francisco (*Civic Seam*) from golden dusk into neon night. Every Camera field projects exact geometric coverage: step inside to build local **Confidence** and global **Exposure**, break contact behind cover, **suppress** nodes quietly (`Hold E`), or destroy them at the cost of a permanent **Tamper Spike** (`+150` Exposure, `+50` minimum floor).
+- **Four Loadouts & Countermeasure Workshop:** Master four distinct playstyles — **Civic Pulse**, **Chorus**, **Afterimage**, and unlockable **Arc Loom** — then shape every run at frozen-time checkpoints with branching countermeasures (**Signal Jammer**, **Ricochet Pulse**, **Ghost Step**), specializations, and perks.
+- **District Contracts, Bosses & Multi-Exit Extraction:** Complete three core objectives plus optional timed side jobs across connected districts, defeat the **Grid Daemon** and **Algorithmic Moderate**, and choose your extraction route (**Phoenix Steps**, **Service Gate**, or **Transit Exit**) while holding the zone against announced arrivals.
+- **Offline Modes & Verified Replays:** Play **Field training**, compact **Quick** runs, full seven-district **Standard** runs, or locked-difficulty **UTC Daily** runs. Every local personal best is cryptographically verified by full-tick deterministic replay and powers a non-colliding violet ghost plus pause-safe **Authority Court** rehearsal. No forced logins, telemetry, ads, or online dependencies.
+
+---
+
+## Screenshots
+
+All screenshots below are unedited, 100% procedural in-engine renders captured natively on Windows 11 x64 (`NVIDIA GeForce RTX 5060 Ti 16 GB`, Vulkan `1.4.357` Forward+) from the locked build (`baf5303`, pack `a6e2cfd1…`).
+
+| Dusk Surveillance Contact (Residential Wedge) | Transit Cut Crossing & Moving Tram |
+| :---: | :---: |
+| ![Residential Wedge surveillance contact](docs/screenshots/01-residential-surveillance.jpg)<br /><sub>Active `CAM 72` gold detection field, cover occlusion behind street furniture, and live Exposure / Confidence gauges.</sub> | ![Transit Cut elevated crossing](docs/screenshots/02-transit-crossing.jpg)<br /><sub>Elevated waterfront transit deck with crossing arm, passing streetcar, dashed `CAM 74` boundary, and `RAMP` guide.</sub> |
+
+| Service Seam Twilight & Wet Streets | Countermeasure Workshop (Frozen-Time Choice) |
+| :---: | :---: |
+| ![Service Seam twilight wet street](docs/screenshots/03-service-seam-twilight.jpg)<br /><sub>Dusk-to-night progression with specular wet-street reflections, hazard lanes, and `Relay 85` disruption objective.</sub> | ![Countermeasure Workshop checkpoint choice](docs/screenshots/04-countermeasure-workshop.jpg)<br /><sub>Safe checkpoint build decision (`Signal Jammer`, `Ricochet Pulse`, `Ghost Step`) with full keyboard, mouse, and controller navigation.</sub> |
+
+| Authority Court — Algorithmic Moderate Boss | Phoenix Steps — Waterfront Extraction Hold |
+| :---: | :---: |
+| ![Authority Court boss arena](docs/screenshots/05-authority-court-boss.jpg)<br /><sub>Phase 3 `Vulnerable +50%` window, circular disk telegraph, and unobstructed separation between enemy, boss, and `RELAY 88` plates.</sub> | ![Phoenix Steps waterfront extraction](docs/screenshots/06-phoenix-steps-extraction.jpg)<br /><sub>Octagonal waterfront extraction pad under crimson Witch line-telegraph pressure (`Hold 2.3 s longer`; leaving resets the clock).</sub> |
+
+---
+
+## Architecture
+
+One authoritative deterministic simulation kernel (`60 Hz`, fixed-point coordinates, `SplitMix64` / `xoshiro256**` RNG) owns all gameplay state. Device inputs map strictly to canonical tick commands; 3D presentation, HUD projection, spatial audio, and local persistence consume read-only snapshots and ordered events.
+
+```mermaid
+flowchart LR
+    Input["Keyboard / Mouse / Controller"] --> Cmd["Canonical Tick Commands (60 Hz)"]
+    Cmd --> Kernel["Authoritative Deterministic Kernel (uss-rules-001)"]
+    Kernel -->|"Read-only state & ordered events"| Pres["3D Forward+ Presentation, HUD & Audio"]
+    Kernel -->|"Signed receipts & input tapes"| Arch["Crash-Safe Local Archive & Replay Verifier"]
+    Arch -->|"Verified ghost & Court rehearsal"| Pres
+```
+
+### Repository Layout
+
+| Path | Purpose |
+| --- | --- |
+| [`lab/encounter/`](lab/encounter/) | Playable *Civic Pulse* vertical slice (`main.gd`, `home.gd`, `overlay.gd`, `archive.gd`, `journal.gd`, `lessons.gd`, `options.gd`, procedural shaders & scenes) |
+| [`lab/relay/`](lab/relay/) | Isolated five-district *Civic Relay* movement & streaming engineering study (held behind Gate 1 `#24`) |
+| [`contracts/`](contracts/) | Locked build pins ([`build-lock.json`](contracts/build-lock.json)), gameplay parameters ([`gameplay-v3.json`](contracts/gameplay-v3.json)), canonical wire vectors ([`candidate-001.md`](contracts/candidate-001.md)), and public seams ([`interfaces.md`](contracts/interfaces.md)) |
+| [`specs/`](specs/) | Product, mechanics, tuning, architecture, constitution, intent, and 20-gate acceptance specifications ([`acceptance.md`](specs/acceptance.md)) |
+| [`scripts/`](scripts/) | Deterministic build, encounter verification (`verify_encounter.py`), reproducible Windows packaging (`private_desktop.py`), provenance audit (`audit_package.py`), and live tracker check (`resume.py`) |
+| [`tests/`](tests/) | Automated GDScript & Python suites covering archive crash recovery, art/overlay occlusion, balance routes, bindings, accessibility, lessons, load/soak, movement, and packaging |
+| [`docs/`](docs/) | Release candidate manifest, native performance/profile/provenance/visual/balance audits, developer guides, and [`docs/screenshots/`](docs/screenshots/) |
+| [`wayfinder/`](wayfinder/) | Decision map ([`MAP.md`](wayfinder/MAP.md)) and completed Wayfinder research tickets (`WF-01`–`WF-07`) |
+
+---
+
+## Verification & Performance Status
+
+| Domain | Verified Status (Observed on `baf5303` / `ccc8e09`) | Reference |
 | --- | --- | --- |
-| [Historical reference and title](docs/u01-oracle-and-shell.md) | Reproduce 117 historical records and run the isolated Ultimate title | New rules and end-to-end gameplay |
-| [Residential Wedge](docs/u02-run.md) | Play one legacy seed on a 3D street using the private reference pack | Human review, physical controls and sustained timing |
-| [Seeded city compiler](docs/u03-recipe.md) | Compile and validate seven connected districts in three modes | Full gameplay integration |
-| [Movement](docs/u04-movement.md) | Sweep, slide and dodge across ramps, tested on 100 seeds per mode | Physical controller and combat integration |
-| [District views](docs/u15-districts.md) | Stream seven isolated studies and follow a courier through five | Independent visual scoring, sustained loads and expansion decision |
-| [Platform assessment](docs/u23-platforms.md) | Windows and Linux headless launch, unsigned macOS cross-export | Native graphical and mobile qualification |
+| **Determinism & Functional Matrix** | **PASS** — `396/396` checks across source, Windows PCK & Linux PCK (`verify_encounter.py`); bit-identical `Windows.pck == Linux.pck` (`a6e2cfd1…`); `0` ObjectDB leaks on standalone exit | [`docs/release-candidate.md`](docs/release-candidate.md) |
+| **Balance & Extraction Routes** | **PASS (Automated)** — `144/144` Quiet & Blackout route checks across all 24 builds; `7,200`-attempt grid separated cleanly from `48`-route check *(human pacing `#30` open)* | [`docs/balance-analysis.md`](docs/balance-analysis.md) |
+| **Profile Integrity & Crash Recovery** | **PASS** — All 6 native Windows NTFS `TerminateProcess` write boundaries + 2× restarts + exact-PID `CivicPulse.exe` kill verified | [`docs/profile-integrity-audit.md`](docs/profile-integrity-audit.md) |
+| **Native Performance (A15)** | **PASS** — Exclusive Windows 11 + RTX 5060 Ti Vulkan `1.4.357` Forward+: **1440p High** `p95=7.23 / p99=8.88 / max=17.86 ms`; **1080p Perf** `p95=6.85 / p99=9.84 / max=16.95 ms`; **30-min soak** (491,460 frames) `p95=7.83 / max=30.26 ms`, `0` hitches `>50 ms`, `0` errors, all 6 memory checks bounded; `CivicPulse.exe` median startup `2,572.93 ms` | [`docs/native-performance.md`](docs/native-performance.md) |
+| **Packaging, Provenance & Rollback** | **PASS (Engineering) / PENDING (Rights & Signing)** — Dual byte-identical Windows ZIPs (`109.8 MB`, `b29d7c28…`), 141 PCK entries + 102 Godot notices cleared, offline space+Unicode launch & downgrade/return rollback PASS; root `LICENSE`, `NOASSERTION` clearance & Authenticode signing pending owner action | [`docs/provenance-audit.md`](docs/provenance-audit.md) |
+| **Controls, Accessibility & Human Gates** | **PENDING (Hardware & Human)** — Keyboard/mouse/synthetic gamepad, 200% text, high contrast, reduced motion, captions, and Windows UIA audit complete; physical controller (`#28`) and `>= 5` genuine independent human reviews (`#24`, `#33`, `#30`) remain open | [`docs/journey-accessibility-audit.md`](docs/journey-accessibility-audit.md), [`docs/visual-qualification.md`](docs/visual-qualification.md) |
 
-The title, comparison and relay are separate executables. The gameplay overhaul is in progress.
+---
 
-## Scope in one sentence
+## Quick Start & Developer Commands
 
-A complete offline desktop-first, controller-friendly top-down 3D run through a fictionalized seven-district San Francisco, featuring a living surveillance network, escalating enforcement, branching builds and objectives, multiple viable extraction paths, seeded daily and standard runs, and a measurable quality/performance floor. Mobile is a separate feasibility and admission track.
+### Prerequisites
 
-## Status and evidence
+- **Git** and **Python 3.10+**
+- **Pinned Godot `4.7.2-stable`** Linux x86_64 editor ZIP + export templates TPZ matching the SHA-512 pins in [`contracts/build-lock.json`](contracts/build-lock.json) (stored in a local cache directory `$ENGINE` outside the repo)
+- Optional: authenticated **GitHub CLI (`gh`)** for live operational issue-graph verification (`scripts/resume.py`)
 
-All new gameplay values are design baselines, not balance or performance observations. The historical game pack stays outside the repository. Do not describe the product as production-ready until all release gates are evidenced. Keep SS-godot 2.0, SS-runtime and SS-specs untouched; Ultimate gets its own version and storage namespace.
+### 1. Run Specification & Python Test Suites
+
+```bash
+python3 -B scripts/validate_plan.py
+python3 -B scripts/check_candidate_001.py
+python3 -B -m unittest discover -s tests -v
+python3 -B -m unittest discover -s tests/load -v
+python3 -B tests/balance/check.py -v
+python3 -B tests/balance/test_routes.py -v
+python3 -B tests/movement/verify.py
+```
+
+### 2. Build, Verify & Play *Civic Pulse*
+
+Set `$ENGINE` to the folder containing the two pinned Godot 4.7.2 archives and `$RECORD` to a fresh directory **outside** the repository checkout:
+
+```bash
+# Export source, Windows PCK, and Linux PCK and run all 396 deterministic checks
+python3 -B scripts/verify_encounter.py --engine "$ENGINE" --out "$RECORD"
+
+# Launch the playable title screen (Field training, Quick, Standard, Daily, History, Settings)
+"$RECORD/Linux/CivicPulse.x86_64"
+
+# Optional direct entry flags for developer testing
+"$RECORD/Linux/CivicPulse.x86_64" -- --tutorial      # Guided Field training
+"$RECORD/Linux/CivicPulse.x86_64" -- --operations    # Operations & seed picker
+"$RECORD/Linux/CivicPulse.x86_64" -- --operations --seed 20261212
+"$RECORD/Linux/CivicPulse.x86_64" -- --workshop      # Countermeasure Workshop study
+"$RECORD/Linux/CivicPulse.x86_64" -- --contracts     # District Contracts study
+```
+
+### 3. Build & Audit Reproducible Private Windows x64 ZIP
+
+```bash
+cp -n "$RECORD/Windows/CivicPulse.pck" "$RECORD/Windows.pck"
+cp -n "$RECORD/Linux/CivicPulse.pck" "$RECORD/Linux.pck"
+
+python3 -B scripts/private_desktop.py \
+  --record "$RECORD" \
+  --godot "$RECORD/engine/Godot_v4.7.2-stable_linux.x86_64" \
+  --template "$TEMPLATE_DIR/windows_release_x86_64.exe" \
+  --out "$OUT_ZIP_DIR"
+
+python3 -B scripts/audit_package.py \
+  --zip "$OUT_ZIP_DIR/CivicPulse-Windows-x64.zip" \
+  --repo .
+```
+
+### 4. Verify Live Issue Graph (Read-Only)
+
+```bash
+python3 -B scripts/resume.py --check-only
+```
+
+---
+
+## Controls & Accessibility
+
+All gameplay bindings can be remapped in-game (`P` / `R3` -> `K` / `Back`) with automatic conflict swapping and safe default restoration; menu recovery bindings stay fixed. Full guide in [`docs/operations.md`](docs/operations.md).
+
+| Action | Keyboard / Mouse | Controller |
+| --- | --- | --- |
+| Move | `W A S D` / Arrow keys | Left Stick / D-Pad |
+| Dodge | `Space` / Right Mouse Button | `A` |
+| Suppress Camera (`Hold 1 s`) / Interact | `E` | `RB` |
+| Cycle Target / Fire at Node (`E + Cycle`) | `Tab` / Left Mouse Button | `X` |
+| Accept / Decline Side Job | `Y` / `J` | `L3` / `B` |
+| Cycle Extraction Route | `V` | `LB` |
+| Confirm / Cancel | `Enter` / `Esc` | `A` / `B` |
+| Pause / Resume | `Esc` | `Start` |
+| Setup / Loadout & Mode Picker | `P` | `R3` |
+| Controls Remapping | `K` (from setup) | `Back` (from setup) |
+| Retry Same Run / Seed | `R` | `Y` |
+| Authority Court Rehearsal | `J` (from Pause / Result) | `L3` (from Pause / Result) |
+| Toggle Mute | `M` | `Back` (while paused) |
+
+**Accessibility Features:** 100% and 200% text scaling, High Contrast mode (opaque dark plates + thick outlines), Reduced Motion & Flashes, directional event captions, separate Master / Music / SFX volume sliders + quick Mute (`M`), and optional gamepad rumble (off by default). Every gameplay cue and deterministic simulation digest stays identical across all accessibility settings. *Note: Native Windows UIA / AccessKit screen-reader tree navigation is currently unsupported and explicitly documented in [`docs/journey-accessibility-audit.md`](docs/journey-accessibility-audit.md).*
+
+---
+
+## Documentation Map
+
+| Area | Key Documents |
+| --- | --- |
+| **Start & Handoff** | [`AGENTS.md`](AGENTS.md), [`GLOSSARY.md`](GLOSSARY.md), [`context.md`](context.md), [`handoff.md`](handoff.md), [`CODEX-HANDOFF.md`](CODEX-HANDOFF.md), [`docs/agents/runbook.md`](docs/agents/runbook.md), [`docs/agents/resume.md`](docs/agents/resume.md) |
+| **Specifications & Contracts** | [`specs/constitution.md`](specs/constitution.md), [`specs/intent.md`](specs/intent.md), [`specs/product.md`](specs/product.md), [`specs/mechanics.md`](specs/mechanics.md), [`specs/tuning-and-encounters.md`](specs/tuning-and-encounters.md), [`specs/architecture.md`](specs/architecture.md), [`specs/acceptance.md`](specs/acceptance.md), [`contracts/interfaces.md`](contracts/interfaces.md), [`contracts/build-lock.json`](contracts/build-lock.json), [`contracts/candidate-001.md`](contracts/candidate-001.md) |
+| **Release Candidate & Audits** | [`docs/release-candidate.md`](docs/release-candidate.md), [`docs/native-performance.md`](docs/native-performance.md), [`docs/profile-integrity-audit.md`](docs/profile-integrity-audit.md), [`docs/provenance-audit.md`](docs/provenance-audit.md), [`docs/journey-accessibility-audit.md`](docs/journey-accessibility-audit.md), [`docs/visual-qualification.md`](docs/visual-qualification.md), [`docs/balance-analysis.md`](docs/balance-analysis.md) |
+| **Playable Guides & Studies** | [`docs/operations.md`](docs/operations.md), [`docs/residential-trace.md`](docs/residential-trace.md), [`docs/workshop.md`](docs/workshop.md), [`docs/district-contracts.md`](docs/district-contracts.md), [`docs/grid-daemon.md`](docs/grid-daemon.md), [`docs/authority-court.md`](docs/authority-court.md), [`docs/extraction.md`](docs/extraction.md), [`docs/squad-practice.md`](docs/squad-practice.md), [`docs/cue-review.md`](docs/cue-review.md), [`docs/civic-relay.md`](docs/civic-relay.md) |
+| **Governance & Planning** | [`wayfinder/MAP.md`](wayfinder/MAP.md), [`plan.json`](plan.json), [`docs/source-audit.md`](docs/source-audit.md), [`docs/asset-policy.md`](docs/asset-policy.md), [`docs/benchmark-protocol.md`](docs/benchmark-protocol.md), [`docs/u23-platforms.md`](docs/u23-platforms.md), [Live Issue Graph (#2)](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/2) |
+
+---
+
+## Governance, Provenance & License
+
+- **Engine & Third-Party Notices:** Built on Godot Engine (`4.7.2-stable`, MIT) with all 102 bundled third-party components audited and free of GPL/LGPL/ODbL/unknown licenses (bundled inside every desktop package as `Godot-notices.json`; see [`docs/provenance-audit.md`](docs/provenance-audit.md)).
+- **Project License Status:** An explicit repository root `LICENSE` file and commercial distribution clearance for Zero State LLC's original procedural scripts remain tracked under [Issue #31](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/31). Until cleared, packaged Windows builds remain **private engineering review artifacts only**.
+- **Repository Hygiene:** Keep legacy `SS-godot`, `SS-runtime`, and `SS-specs` checkouts, historical comparison packs, raw machine logs, signing credentials, and private ZIP binaries strictly outside GitHub. Do not claim production readiness until all release gates in [`specs/acceptance.md`](specs/acceptance.md) are evidenced.

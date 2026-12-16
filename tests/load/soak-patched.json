@@ -1,0 +1,132 @@
+{
+  "clean": true,
+  "engine_errors": 0,
+  "polygon_errors": 0,
+  "runs": [
+    {
+      "digest": "4653bc29bf7a3fb7fd3735d868faec84ecd90026b1335e49ecf58239aeeb634c",
+      "events": "6ce81f6227c3317acfc4a0617e3e0c3c2318996dad24273afbe094fa38536746",
+      "frames": 12171,
+      "ms": 211739,
+      "pad": "phoenixSteps",
+      "ticks": 12164
+    },
+    {
+      "digest": "441e0a2e3b6e20bc41a8974ec35ec2efce6c382707b08039398bb000be48fa83",
+      "events": "a08f1b13086bcaaf47b7d516b9108af75c22544f8a8a5cc709aa0d76fc27492c",
+      "frames": 26212,
+      "ms": 460539,
+      "pad": "serviceGate",
+      "ticks": 14034
+    },
+    {
+      "digest": "7f80d74f22f7052e95b67f180d705ed4df4e5a57ce13a83073f7fd3b42e79d81",
+      "events": "a55dad4d48bfd81538885c77605e068a2c2a2555399271f93215a4ee0c2ef588",
+      "frames": 40955,
+      "ms": 715921,
+      "pad": "transitExit",
+      "ticks": 14736
+    },
+    {
+      "digest": "4653bc29bf7a3fb7fd3735d868faec84ecd90026b1335e49ecf58239aeeb634c",
+      "events": "6ce81f6227c3317acfc4a0617e3e0c3c2318996dad24273afbe094fa38536746",
+      "frames": 53126,
+      "ms": 926154,
+      "pad": "phoenixSteps",
+      "ticks": 12164
+    },
+    {
+      "digest": "441e0a2e3b6e20bc41a8974ec35ec2efce6c382707b08039398bb000be48fa83",
+      "events": "a08f1b13086bcaaf47b7d516b9108af75c22544f8a8a5cc709aa0d76fc27492c",
+      "frames": 67167,
+      "ms": 1168869,
+      "pad": "serviceGate",
+      "ticks": 14034
+    },
+    {
+      "digest": "7f80d74f22f7052e95b67f180d705ed4df4e5a57ce13a83073f7fd3b42e79d81",
+      "events": "a55dad4d48bfd81538885c77605e068a2c2a2555399271f93215a4ee0c2ef588",
+      "frames": 81910,
+      "ms": 1422330,
+      "pad": "transitExit",
+      "ticks": 14736
+    },
+    {
+      "digest": "4653bc29bf7a3fb7fd3735d868faec84ecd90026b1335e49ecf58239aeeb634c",
+      "events": "6ce81f6227c3317acfc4a0617e3e0c3c2318996dad24273afbe094fa38536746",
+      "frames": 94081,
+      "ms": 1632497,
+      "pad": "phoenixSteps",
+      "ticks": 12164
+    },
+    {
+      "digest": "441e0a2e3b6e20bc41a8974ec35ec2efce6c382707b08039398bb000be48fa83",
+      "events": "a08f1b13086bcaaf47b7d516b9108af75c22544f8a8a5cc709aa0d76fc27492c",
+      "frames": 108122,
+      "ms": 1874493,
+      "pad": "serviceGate",
+      "ticks": 14034
+    }
+  ],
+  "elapsed_ms": 1874493,
+  "warmup_ms": 60000,
+  "samples": 363,
+  "interval_ms": 5000,
+  "frames": 108122,
+  "max_us": 72767,
+  "rss": {
+    "start": 149753856,
+    "peak": 208896000,
+    "end": 183406592,
+    "median_5min": [
+      168714240.0,
+      154284032.0,
+      171655168.0,
+      179466240.0,
+      180027392.0,
+      155570176.0
+    ]
+  },
+  "static": {
+    "start": 47257541,
+    "peak": 72644146,
+    "end": 71578050,
+    "median_5min": [
+      49215021.0,
+      49948461.0,
+      49993723.5,
+      49994659.0,
+      50019757.0,
+      50080195.5
+    ]
+  },
+  "nodes": {
+    "start": 412,
+    "peak": 487,
+    "end": 444,
+    "median_5min": [
+      415.0,
+      431.5,
+      422.5,
+      415.0,
+      416.0,
+      427.0
+    ]
+  },
+  "objects": {
+    "start": 2904.0,
+    "peak": 3122.0,
+    "end": 3120.0,
+    "median_5min": [
+      2922.5,
+      2985.0,
+      2957.0,
+      2938.0,
+      2942.5,
+      2975.5
+    ]
+  },
+  "pack_sha256": "3e20c291b667bae012747f00d4be6d70e5d96220cd4654c5f87ca67b10911005",
+  "runtime": "Linux headless, High, 60 fps cap",
+  "engine": "Godot Engine v4.7.2.stable.official.ed1daf0bf"
+}

@@ -78,6 +78,26 @@ class ResumeQueue(unittest.TestCase):
         self.issues["U-24"]["state"] = "open"
         self.assertEqual(self.read()["ready"], [])
 
+    def test_admitted_extension_epic_and_fail_closed_unlisted_sub_issue(self):
+        sub_path = self.path("USS-SPEC", "sub_issues")
+        self.relationships[sub_path].append(dict(
+            number=39, id=7011339406,
+            title="[USS-DENSITY] High-density combat upgrade with MultiMeshInstance3D and VAT",
+        ))
+        self.assertEqual(self.read()["children"], 32)
+        self.relationships[sub_path].append(dict(number=99, id=999999, title="[UNLISTED] Rogue sub-issue"))
+        with self.assertRaisesRegex(ValueError, "sub_issues changed on USS-SPEC"):
+            self.read()
+
+    def test_decode_pages_handles_concatenated_gh_paginate_arrays(self):
+        decode = launcher["decode_pages"]
+        self.assertEqual(decode('[{"number": 1}]\n[{"number": 2}, {"number": 3}]'),
+                         [{"number": 1}, {"number": 2}, {"number": 3}])
+        self.assertEqual(decode("[]"), [])
+        for bad in ("", "   ", '{"not": "a list"}', "[1] trailing"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                decode(bad)
+
 
 if __name__ == "__main__":
     unittest.main()

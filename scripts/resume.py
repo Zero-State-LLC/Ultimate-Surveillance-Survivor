@@ -12,6 +12,10 @@ REPO = "Zero-State-LLC/Ultimate-Surveillance-Survivor"
 BASE = "a5039a11fc99bf401afe0d3104e56c22d2a3c47c"
 TREE = "3b0ac662061bf3731dd3de2980b01392cee11619"
 BRANCH = "integration/ultimate"
+# Explicitly admitted post-seed extension epics under #2 (USS-SPEC), pinned by (number, id, title).
+ADMITTED_SPEC_EXTENSIONS = frozenset({
+    (39, 7011339406, "[USS-DENSITY] High-density combat upgrade with MultiMeshInstance3D and VAT"),
+})
 URL = "https://github.com/" + REPO
 ENV = dict(os.environ, GH_HOST="github.com", GH_PROMPT_DISABLED="1", PYTHONUTF8="1", GIT_TERMINAL_PROMPT="0")
 # Use the CLI's authenticated GitHub account for this invocation only.
@@ -27,6 +31,23 @@ def call(*args, cwd=None):
 def api(path):
     result = call("gh", "api", "--hostname", "github.com", "repos/" + REPO + ("/" + path if path else ""))
     return json.loads(result)
+
+
+def decode_pages(raw):
+    """Parse one or more concatenated JSON arrays emitted by `gh api --paginate`."""
+    decoder, items, idx, total = json.JSONDecoder(), [], 0, len(raw)
+    while idx < total and raw[idx].isspace():
+        idx += 1
+    if idx >= total:
+        raise ValueError("Empty paginated GitHub response")
+    while idx < total:
+        page, idx = decoder.raw_decode(raw, idx)
+        if not isinstance(page, list):
+            raise ValueError("Expected JSON array page from GitHub API")
+        items.extend(page)
+        while idx < total and raw[idx].isspace():
+            idx += 1
+    return items
 
 
 def verify_repository(meta):
@@ -65,6 +86,9 @@ def check_graph(plan, issues, read):
         raise ValueError(f"Check live tracker. Missing {sorted(set(titles)-set(rows))}")
     def compare(key, suffix, ids):
         got = read(f"issues/{rows[key]['number']}/{suffix}")
+        if key == "USS-SPEC" and suffix == "sub_issues":
+            got = [r for r in got
+                   if (r.get("number"), r.get("id"), r.get("title")) not in ADMITTED_SPEC_EXTENSIONS]
         wanted = {(rows[i]["number"], rows[i]["id"]) for i in ids}
         actual = {(r["number"], r["id"]) for r in got}
         if len(got) != len(ids) or actual != wanted:
@@ -102,9 +126,9 @@ def main():
     plan = json.loads(call("gh", "api", "--hostname", "github.com", "-H",
                            "Accept: application/vnd.github.raw+json",
                            "repos/" + REPO + "/contents/plan.json?ref=" + BASE))
-    pages = json.loads(call("gh", "api", "--hostname", "github.com", "--paginate", "--slurp",
-                            "repos/" + REPO + "/issues?state=all&per_page=100"))
-    report = check_graph(plan, [x for page in pages for x in page], api)
+    issues = decode_pages(call("gh", "api", "--hostname", "github.com", "--paginate",
+                               "repos/" + REPO + "/issues?state=all&per_page=100"))
+    report = check_graph(plan, issues, api)
     print(REPO, "public", "34 seed issues", report, flush=True)
     integration = api("git/ref/heads/" + BRANCH)
     if integration.get("ref") != "refs/heads/" + BRANCH or integration["object"]["type"] != "commit":

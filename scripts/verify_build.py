@@ -100,7 +100,13 @@ def unpack_oracle(archive, project):
             extract(source, item, path)
 
 
-def admitted_game_files():
+STUDY_FILES = frozenset(name + ext for name in ("contact", "pulse", "encounter", "nodes", "alerts", "density",
+                                                    "arsenal", "director", "roles", "choices", "contracts", "daemon", "tribunal", "moderate", "extraction")
+                        for ext in (".gd", ".gd.uid"))
+
+
+def admitted_game_files(*, study=False):
+    """Validate the full tree. The title and legacy Relay omit study modules."""
     def require_local(path):
         meta = path.lstat()
         if (stat.S_ISLNK(meta.st_mode)
@@ -119,7 +125,8 @@ def admitted_game_files():
         if path.name not in pending or not path.is_file():
             raise ValueError(f"Unapproved game file: {path.name}")
         pending.remove(path.name)
-        approved.append(path)
+        if study or path.name not in STUDY_FILES:
+            approved.append(path)
     if pending:
         raise ValueError(f"Missing game files: {sorted(pending)}")
     return approved
@@ -174,7 +181,7 @@ class Build:
                                                encoding="utf-8", newline="\n")
         return inventory
 
-    def run(self, name, *command, timeout=2100, engine_log=None, historical_forced=False):
+    def run(self, name, *command, timeout=2100, engine_log=None, historical_forced=False, expected_exit=0):
         print(name, flush=True)
         profile = self.out / "profiles" / name
         env = isolated_environment(profile)
@@ -194,8 +201,8 @@ class Build:
                 if ENGINE["version"] not in engine_text:
                     raise ValueError(f"Expected engine version missing in {engine_log}")
                 outputs.append(engine_text)
-            if child.returncode:
-                raise ValueError(f"Failed {name} (exit {child.returncode}). Inspect {log}")
+            if child.returncode != expected_exit:
+                raise ValueError(f"Failed {name} (exit {child.returncode}, expected {expected_exit}). Inspect {log}")
             row["outcome"] = "passed"
             for output in outputs:
                 issues = [line.strip() for line in output.splitlines()
