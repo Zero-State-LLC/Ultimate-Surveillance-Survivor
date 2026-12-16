@@ -1,0 +1,12 @@
+new-high-1             300 wall p50 4.22 p95 4.45 p99 4.57 max 8.4 | gpu p50 4.20 p95 4.43 | cpu p95 0.68 | draws 201 vram 376MB
+new-high-2             300 wall p50 4.29 p95 4.61 p99 4.94 max 12.5 | gpu p50 4.26 p95 4.55 | cpu p95 0.75 | draws 201 vram 376MB
+new-high-3             300 wall p50 4.31 p95 4.73 p99 5.78 max 8.1 | gpu p50 4.25 p95 4.58 | cpu p95 0.84 | draws 201 vram 376MB
+new-performance-1      300 wall p50 5.47 p95 9.34 p99 10.06 max 13.4 | gpu p50 1.15 p95 1.40 | cpu p95 1.59 | draws 201 vram 155MB
+new-performance-2      300 wall p50 1.53 p95 3.13 p99 3.92 max 6.7 | gpu p50 1.14 p95 1.38 | cpu p95 0.57 | draws 201 vram 155MB
+new-performance-3      300 wall p50 1.62 p95 3.29 p99 4.42 max 6.8 | gpu p50 1.14 p95 1.38 | cpu p95 0.64 | draws 201 vram 155MB
+oldsrc-high-1          300 wall p50 2.09 p95 3.22 p99 3.66 max 6.7 | gpu p50 1.97 p95 2.29 | cpu p95 0.65 | draws 183 vram 325MB
+oldsrc-high-2          300 wall p50 2.08 p95 3.19 p99 4.20 max 6.4 | gpu p50 1.90 p95 2.29 | cpu p95 0.63 | draws 183 vram 325MB
+oldsrc-high-3          300 wall p50 2.05 p95 2.55 p99 3.08 max 6.0 | gpu p50 1.90 p95 2.28 | cpu p95 0.50 | draws 183 vram 325MB
+oldsrc-performance-1   300 wall p50 1.25 p95 2.89 p99 5.01 max 5.9 | gpu p50 0.74 p95 0.97 | cpu p95 0.48 | draws 183 vram 123MB
+oldsrc-performance-2   300 wall p50 1.26 p95 2.81 p99 3.40 max 5.6 | gpu p50 0.74 p95 0.97 | cpu p95 0.48 | draws 183 vram 123MB
+oldsrc-performance-3   300 wall p50 4.18 p95 8.04 p99 8.79 max 11.9 | gpu p50 0.74 p95 0.89 | cpu p95 1.32 | draws 183 vram 123MB

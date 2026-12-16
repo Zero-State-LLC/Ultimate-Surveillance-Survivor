@@ -9,10 +9,12 @@ from verify_build import (Build, ENGINE, ORACLE, ROOT, digest, inspect_interpret
                           portable_engine, verify)
 
 TAPE = "8449c81e8795f60525c7701eee48e59d29a169ec1d0962dbe5bd99b40b97068f"
-SCRIPTS = ("adapter", "main", "street", "models", "cast", "overlay")
+SCRIPTS = ("adapter", "main", "street", "models", "cast", "motion", "overlay")
+# Cast geometry is rebuilt by art/blender/build_cast.py. The import settings travel with it.
+ASSETS = ("courier.glb", "hostiles.glb")
 PROJECT = {"project.godot", "export_presets.cfg", "main.tscn"} | {
     name + suffix for name in SCRIPTS for suffix in (".gd", ".gd.uid")
-}
+} | {name + suffix for name in ASSETS for suffix in ("", ".import")}
 TESTS = ROOT / "tests/corridor"
 
 

@@ -1,0 +1,276 @@
+{
+  "blender": "5.3.0",
+  "courier": {
+    "bones": 17,
+    "clips": {
+      "complete": {
+        "frames": 60,
+        "loop": false,
+        "seconds": 1.0
+      },
+      "defeat": {
+        "frames": 66,
+        "loop": false,
+        "seconds": 1.1
+      },
+      "dodge": {
+        "frames": 12,
+        "loop": false,
+        "seconds": 0.2
+      },
+      "fire": {
+        "frames": 15,
+        "loop": false,
+        "seconds": 0.25
+      },
+      "hurt": {
+        "frames": 18,
+        "loop": false,
+        "seconds": 0.3
+      },
+      "idle": {
+        "frames": 180,
+        "loop": true,
+        "seconds": 3.0
+      },
+      "run": {
+        "frames": 30,
+        "loop": true,
+        "seconds": 0.5
+      }
+    },
+    "locomotion": {
+      "cycle_s": 0.5,
+      "max_planted_slip_m": 0.0,
+      "run_speed_mps": 4.5,
+      "stance_fraction": 0.36,
+      "stride_m": 2.25
+    },
+    "mesh": {
+      "CourierBody": {
+        "glow_faces": 6,
+        "triangles": 992,
+        "vertices": 1836
+      }
+    }
+  },
+  "files": {
+    "courier.glb": 431460,
+    "hostiles.glb": 449256
+  },
+  "hostiles": {
+    "Camera": {
+      "Camera": {
+        "glow_faces": 22,
+        "triangles": 164,
+        "vertices": 312
+      }
+    },
+    "Mast": {
+      "Mast": {
+        "glow_faces": 6,
+        "triangles": 208,
+        "vertices": 384
+      }
+    },
+    "algorithmicModerate": {
+      "algorithmicModerate": {
+        "glow_faces": 42,
+        "triangles": 392,
+        "vertices": 732
+      },
+      "algorithmicModerate__pylons": {
+        "glow_faces": 36,
+        "triangles": 624,
+        "vertices": 1104
+      },
+      "algorithmicModerate__scales": {
+        "glow_faces": 20,
+        "triangles": 176,
+        "vertices": 312
+      }
+    },
+    "autonomousInformant": {
+      "autonomousInformant": {
+        "glow_faces": 18,
+        "triangles": 184,
+        "vertices": 342
+      },
+      "autonomousInformant__antenna": {
+        "glow_faces": 6,
+        "triangles": 24,
+        "vertices": 48
+      },
+      "autonomousInformant__leg_L": {
+        "glow_faces": 0,
+        "triangles": 48,
+        "vertices": 84
+      },
+      "autonomousInformant__leg_R": {
+        "glow_faces": 0,
+        "triangles": 48,
+        "vertices": 84
+      },
+      "autonomousInformant__shin_L": {
+        "glow_faces": 0,
+        "triangles": 76,
+        "vertices": 138
+      },
+      "autonomousInformant__shin_R": {
+        "glow_faces": 0,
+        "triangles": 76,
+        "vertices": 138
+      }
+    },
+    "cableCarCorrelator": {
+      "cableCarCorrelator": {
+        "glow_faces": 16,
+        "triangles": 344,
+        "vertices": 672
+      },
+      "cableCarCorrelator__bell": {
+        "glow_faces": 0,
+        "triangles": 36,
+        "vertices": 66
+      },
+      "cableCarCorrelator__leg_L": {
+        "glow_faces": 0,
+        "triangles": 48,
+        "vertices": 84
+      },
+      "cableCarCorrelator__leg_R": {
+        "glow_faces": 0,
+        "triangles": 48,
+        "vertices": 84
+      },
+      "cableCarCorrelator__shin_L": {
+        "glow_faces": 0,
+        "triangles": 76,
+        "vertices": 138
+      },
+      "cableCarCorrelator__shin_R": {
+        "glow_faces": 0,
+        "triangles": 76,
+        "vertices": 138
+      }
+    },
+    "fogAnalyticsCloud": {
+      "fogAnalyticsCloud": {
+        "glow_faces": 18,
+        "triangles": 208,
+        "vertices": 366
+      },
+      "fogAnalyticsCloud__pod_0": {
+        "glow_faces": 0,
+        "triangles": 68,
+        "vertices": 120
+      },
+      "fogAnalyticsCloud__pod_1": {
+        "glow_faces": 0,
+        "triangles": 68,
+        "vertices": 120
+      },
+      "fogAnalyticsCloud__pod_2": {
+        "glow_faces": 0,
+        "triangles": 68,
+        "vertices": 120
+      },
+      "fogAnalyticsCloud__pod_3": {
+        "glow_faces": 0,
+        "triangles": 68,
+        "vertices": 120
+      },
+      "fogAnalyticsCloud__pod_4": {
+        "glow_faces": 0,
+        "triangles": 68,
+        "vertices": 120
+      },
+      "fogAnalyticsCloud__pod_5": {
+        "glow_faces": 0,
+        "triangles": 68,
+        "vertices": 120
+      },
+      "fogAnalyticsCloud__ring": {
+        "glow_faces": 0,
+        "triangles": 100,
+        "vertices": 200
+      }
+    },
+    "improperSearchDaemon": {
+      "improperSearchDaemon": {
+        "glow_faces": 18,
+        "triangles": 272,
+        "vertices": 504
+      },
+      "improperSearchDaemon__crown": {
+        "glow_faces": 10,
+        "triangles": 104,
+        "vertices": 180
+      },
+      "improperSearchDaemon__ring": {
+        "glow_faces": 36,
+        "triangles": 336,
+        "vertices": 672
+      }
+    },
+    "sutroSignalWitch": {
+      "sutroSignalWitch": {
+        "glow_faces": 0,
+        "triangles": 172,
+        "vertices": 324
+      },
+      "sutroSignalWitch__dish": {
+        "glow_faces": 6,
+        "triangles": 60,
+        "vertices": 114
+      },
+      "sutroSignalWitch__head": {
+        "glow_faces": 6,
+        "triangles": 96,
+        "vertices": 168
+      },
+      "sutroSignalWitch__mast": {
+        "glow_faces": 18,
+        "triangles": 1180,
+        "vertices": 2360
+      }
+    },
+    "victorianVendor": {
+      "victorianVendor": {
+        "glow_faces": 24,
+        "triangles": 196,
+        "vertices": 390
+      },
+      "victorianVendor__awning": {
+        "glow_faces": 0,
+        "triangles": 144,
+        "vertices": 288
+      },
+      "victorianVendor__drawer": {
+        "glow_faces": 6,
+        "triangles": 36,
+        "vertices": 72
+      },
+      "victorianVendor__leg_L": {
+        "glow_faces": 0,
+        "triangles": 48,
+        "vertices": 84
+      },
+      "victorianVendor__leg_R": {
+        "glow_faces": 0,
+        "triangles": 48,
+        "vertices": 84
+      },
+      "victorianVendor__shin_L": {
+        "glow_faces": 0,
+        "triangles": 76,
+        "vertices": 138
+      },
+      "victorianVendor__shin_R": {
+        "glow_faces": 0,
+        "triangles": 76,
+        "vertices": 138
+      }
+    }
+  }
+}

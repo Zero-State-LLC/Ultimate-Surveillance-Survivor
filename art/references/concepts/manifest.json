@@ -1,0 +1,2900 @@
+{
+  "batch": "cast-concepts.json",
+  "comfyui": "0.47.4",
+  "pytorch": "2.12.1+cu130",
+  "models": {
+    "unet": "z_image_turbo_bf16.safetensors",
+    "text_encoder": "qwen_3_4b.safetensors",
+    "vae": "ae.safetensors"
+  },
+  "sampler": {
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "res_multistep",
+    "scheduler": "simple",
+    "denoise": 1.0
+  },
+  "shift": 3.0,
+  "images": [
+    {
+      "id": "courier",
+      "seed": 1101,
+      "file": "courier-1101.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "aa85e478902ba7a17e53d85bd27120972c857edbe205e3337b6e90e1c8d52880",
+      "prompt": "A hooded urban courier, faceless dark hood opening, weathered charcoal-olive long coat, ochre hood lining and shoulder patch, satchel strap and belt pouches, one knee pad, laced boots, gloves, functional not fantasy. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 53.5,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A hooded urban courier, faceless dark hood opening, weathered charcoal-olive long coat, ochre hood lining and shoulder patch, satchel strap and belt pouches, one knee pad, laced boots, gloves, functional not fantasy. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1101,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "courier-1101"
+          }
+        }
+      }
+    },
+    {
+      "id": "courier",
+      "seed": 1102,
+      "file": "courier-1102.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8ac7f6a5df93365f6678840ad57352293137f114d14dcf7983e1f34c451cbff4",
+      "prompt": "A hooded urban courier, faceless dark hood opening, weathered charcoal-olive long coat, ochre hood lining and shoulder patch, satchel strap and belt pouches, one knee pad, laced boots, gloves, functional not fantasy. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 17.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A hooded urban courier, faceless dark hood opening, weathered charcoal-olive long coat, ochre hood lining and shoulder patch, satchel strap and belt pouches, one knee pad, laced boots, gloves, functional not fantasy. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1102,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "courier-1102"
+          }
+        }
+      }
+    },
+    {
+      "id": "courier",
+      "seed": 1103,
+      "file": "courier-1103.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "312c941066cc42beced82dddba11c5581fdea46d1137850314434d44d2dd1984",
+      "prompt": "A hooded urban courier, faceless dark hood opening, weathered charcoal-olive long coat, ochre hood lining and shoulder patch, satchel strap and belt pouches, one knee pad, laced boots, gloves, functional not fantasy. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 17.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A hooded urban courier, faceless dark hood opening, weathered charcoal-olive long coat, ochre hood lining and shoulder patch, satchel strap and belt pouches, one knee pad, laced boots, gloves, functional not fantasy. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1103,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "courier-1103"
+          }
+        }
+      }
+    },
+    {
+      "id": "autonomousInformant",
+      "seed": 1201,
+      "file": "autonomousInformant-1201.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "60909f263a2bb98fef43d844bfc256855937a5bc5d6d3a88e5327b710b061d9a",
+      "prompt": "A fast pursuit machine called the Autonomous Informant: narrow forward-leaning body on two quick digitigrade legs, a single red lens under a clipboard-like visor, a whip antenna, municipal enforcement paint. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 21.9,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A fast pursuit machine called the Autonomous Informant: narrow forward-leaning body on two quick digitigrade legs, a single red lens under a clipboard-like visor, a whip antenna, municipal enforcement paint. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1201,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "autonomousInformant-1201"
+          }
+        }
+      }
+    },
+    {
+      "id": "autonomousInformant",
+      "seed": 1202,
+      "file": "autonomousInformant-1202.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8079543d9816156371b553eb9015925791053c3fa194558a3aa9e74cf41bbe40",
+      "prompt": "A fast pursuit machine called the Autonomous Informant: narrow forward-leaning body on two quick digitigrade legs, a single red lens under a clipboard-like visor, a whip antenna, municipal enforcement paint. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 14.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A fast pursuit machine called the Autonomous Informant: narrow forward-leaning body on two quick digitigrade legs, a single red lens under a clipboard-like visor, a whip antenna, municipal enforcement paint. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1202,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "autonomousInformant-1202"
+          }
+        }
+      }
+    },
+    {
+      "id": "autonomousInformant",
+      "seed": 1203,
+      "file": "autonomousInformant-1203.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ed05981937e1b89295eeb543ded17126ecddff609162aaa8e9998a9dc9546b45",
+      "prompt": "A fast pursuit machine called the Autonomous Informant: narrow forward-leaning body on two quick digitigrade legs, a single red lens under a clipboard-like visor, a whip antenna, municipal enforcement paint. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 14.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A fast pursuit machine called the Autonomous Informant: narrow forward-leaning body on two quick digitigrade legs, a single red lens under a clipboard-like visor, a whip antenna, municipal enforcement paint. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1203,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "autonomousInformant-1203"
+          }
+        }
+      }
+    },
+    {
+      "id": "fogAnalyticsCloud",
+      "seed": 1301,
+      "file": "fogAnalyticsCloud-1301.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9c70d28e3514f13adf5017a7aeee128498916c16ee0b77eda0d8410a39b6443c",
+      "prompt": "A hovering surveillance machine called the Fog Analytics Cloud: a suspended cluster of pale weather-sensor pods around a dark core with a round pulse aperture underneath, trailing vapour nozzles. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 18.1,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A hovering surveillance machine called the Fog Analytics Cloud: a suspended cluster of pale weather-sensor pods around a dark core with a round pulse aperture underneath, trailing vapour nozzles. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1301,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "fogAnalyticsCloud-1301"
+          }
+        }
+      }
+    },
+    {
+      "id": "fogAnalyticsCloud",
+      "seed": 1302,
+      "file": "fogAnalyticsCloud-1302.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "88b6e8292ff8f39d27b44063e02da094f9e412f346ac13c7a52002ebbeae69a9",
+      "prompt": "A hovering surveillance machine called the Fog Analytics Cloud: a suspended cluster of pale weather-sensor pods around a dark core with a round pulse aperture underneath, trailing vapour nozzles. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 14.1,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A hovering surveillance machine called the Fog Analytics Cloud: a suspended cluster of pale weather-sensor pods around a dark core with a round pulse aperture underneath, trailing vapour nozzles. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1302,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "fogAnalyticsCloud-1302"
+          }
+        }
+      }
+    },
+    {
+      "id": "fogAnalyticsCloud",
+      "seed": 1303,
+      "file": "fogAnalyticsCloud-1303.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a1109a48df482b280f7051f29320e03bd4365382f3737c370de3a4513135756a",
+      "prompt": "A hovering surveillance machine called the Fog Analytics Cloud: a suspended cluster of pale weather-sensor pods around a dark core with a round pulse aperture underneath, trailing vapour nozzles. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 14.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A hovering surveillance machine called the Fog Analytics Cloud: a suspended cluster of pale weather-sensor pods around a dark core with a round pulse aperture underneath, trailing vapour nozzles. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1303,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "fogAnalyticsCloud-1303"
+          }
+        }
+      }
+    },
+    {
+      "id": "cableCarCorrelator",
+      "seed": 1401,
+      "file": "cableCarCorrelator-1401.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0d86ae1371ad58239fa118da77fefd54e3a074114673b664461522de8f9aed69",
+      "prompt": "A charging machine called the Cable-Car Correlator: a long maroon and brass cable-car body on two heavy black mechanical legs, amber headlamp, brass bell, cow-catcher ram at the front. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 18.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A charging machine called the Cable-Car Correlator: a long maroon and brass cable-car body on two heavy black mechanical legs, amber headlamp, brass bell, cow-catcher ram at the front. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1401,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "cableCarCorrelator-1401"
+          }
+        }
+      }
+    },
+    {
+      "id": "cableCarCorrelator",
+      "seed": 1402,
+      "file": "cableCarCorrelator-1402.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "23f5a3f20ed048b937e98293e980dc482d6c57fb2dec3de3940673b382dc2559",
+      "prompt": "A charging machine called the Cable-Car Correlator: a long maroon and brass cable-car body on two heavy black mechanical legs, amber headlamp, brass bell, cow-catcher ram at the front. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 15.6,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A charging machine called the Cable-Car Correlator: a long maroon and brass cable-car body on two heavy black mechanical legs, amber headlamp, brass bell, cow-catcher ram at the front. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1402,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "cableCarCorrelator-1402"
+          }
+        }
+      }
+    },
+    {
+      "id": "cableCarCorrelator",
+      "seed": 1403,
+      "file": "cableCarCorrelator-1403.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "211f627eecb78ca514fd2438a60d3bdc554714aab0e3e4491dfc8eb0d1a2b022",
+      "prompt": "A charging machine called the Cable-Car Correlator: a long maroon and brass cable-car body on two heavy black mechanical legs, amber headlamp, brass bell, cow-catcher ram at the front. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 18.4,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A charging machine called the Cable-Car Correlator: a long maroon and brass cable-car body on two heavy black mechanical legs, amber headlamp, brass bell, cow-catcher ram at the front. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1403,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "cableCarCorrelator-1403"
+          }
+        }
+      }
+    },
+    {
+      "id": "sutroSignalWitch",
+      "seed": 1501,
+      "file": "sutroSignalWitch-1501.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4ba67e4c210049c1a430fe55d2ef505132e3a333da1669580115ea281ced089a",
+      "prompt": "A tall ranged machine called the Sutro Signal Witch: a hooded robot in a tattered charcoal poncho, a three-pronged red and white lattice broadcast mast on its back, a small dish with an amber point. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 20.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A tall ranged machine called the Sutro Signal Witch: a hooded robot in a tattered charcoal poncho, a three-pronged red and white lattice broadcast mast on its back, a small dish with an amber point. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1501,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "sutroSignalWitch-1501"
+          }
+        }
+      }
+    },
+    {
+      "id": "sutroSignalWitch",
+      "seed": 1502,
+      "file": "sutroSignalWitch-1502.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "cf92c3e0db81135eedfe83436d72560d246f047812c18d567d64905987d051af",
+      "prompt": "A tall ranged machine called the Sutro Signal Witch: a hooded robot in a tattered charcoal poncho, a three-pronged red and white lattice broadcast mast on its back, a small dish with an amber point. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 15.3,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A tall ranged machine called the Sutro Signal Witch: a hooded robot in a tattered charcoal poncho, a three-pronged red and white lattice broadcast mast on its back, a small dish with an amber point. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1502,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "sutroSignalWitch-1502"
+          }
+        }
+      }
+    },
+    {
+      "id": "sutroSignalWitch",
+      "seed": 1503,
+      "file": "sutroSignalWitch-1503.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f133797b5cbbd7dd99b8f511c0a0370fd1612369cbb9e2d5f8fba394b6bfd9ef",
+      "prompt": "A tall ranged machine called the Sutro Signal Witch: a hooded robot in a tattered charcoal poncho, a three-pronged red and white lattice broadcast mast on its back, a small dish with an amber point. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 19.3,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A tall ranged machine called the Sutro Signal Witch: a hooded robot in a tattered charcoal poncho, a three-pronged red and white lattice broadcast mast on its back, a small dish with an amber point. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1503,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "sutroSignalWitch-1503"
+          }
+        }
+      }
+    },
+    {
+      "id": "victorianVendor",
+      "seed": 1601,
+      "file": "victorianVendor-1601.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3b42609c2c3047f09129eaf4b6e6e7100a65e3f4adee538a6520e5f8314c5281",
+      "prompt": "A broad slow machine called the Victorian Vendor: a walking street kiosk with a striped awning, a loaded heavy torso full of receipt-printer mine dispensers, short thick legs, bay-window teal trim. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 21.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A broad slow machine called the Victorian Vendor: a walking street kiosk with a striped awning, a loaded heavy torso full of receipt-printer mine dispensers, short thick legs, bay-window teal trim. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1601,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "victorianVendor-1601"
+          }
+        }
+      }
+    },
+    {
+      "id": "victorianVendor",
+      "seed": 1602,
+      "file": "victorianVendor-1602.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "19668949928546fca8c839213047b0570c23e50985a78a388d0923472b3bb8d1",
+      "prompt": "A broad slow machine called the Victorian Vendor: a walking street kiosk with a striped awning, a loaded heavy torso full of receipt-printer mine dispensers, short thick legs, bay-window teal trim. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 14.3,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A broad slow machine called the Victorian Vendor: a walking street kiosk with a striped awning, a loaded heavy torso full of receipt-printer mine dispensers, short thick legs, bay-window teal trim. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1602,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "victorianVendor-1602"
+          }
+        }
+      }
+    },
+    {
+      "id": "victorianVendor",
+      "seed": 1603,
+      "file": "victorianVendor-1603.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "369632f8cab64cb3689ce6bb4a083d6b645d97c6beef2c1eeeedf9b0129e44a6",
+      "prompt": "A broad slow machine called the Victorian Vendor: a walking street kiosk with a striped awning, a loaded heavy torso full of receipt-printer mine dispensers, short thick legs, bay-window teal trim. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 16.1,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A broad slow machine called the Victorian Vendor: a walking street kiosk with a striped awning, a loaded heavy torso full of receipt-printer mine dispensers, short thick legs, bay-window teal trim. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1603,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "victorianVendor-1603"
+          }
+        }
+      }
+    },
+    {
+      "id": "improperSearchDaemon",
+      "seed": 1701,
+      "file": "improperSearchDaemon-1701.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d4fe1e6b9e1ee3850644fa4bdcdd279cd82971b6aa585edd933350b73a48be93",
+      "prompt": "An elite machine called the Improper Search Daemon: a heavy columnar body ringed by six query apertures like filing-cabinet drawers with lenses, a warrant-stamp crown, magenta warning lamp. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 20.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "An elite machine called the Improper Search Daemon: a heavy columnar body ringed by six query apertures like filing-cabinet drawers with lenses, a warrant-stamp crown, magenta warning lamp. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1701,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "improperSearchDaemon-1701"
+          }
+        }
+      }
+    },
+    {
+      "id": "improperSearchDaemon",
+      "seed": 1702,
+      "file": "improperSearchDaemon-1702.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8fdfb8eb9ae115d54d8fc4afa1873488b8b72566d924d53704f6cdebd74c6c90",
+      "prompt": "An elite machine called the Improper Search Daemon: a heavy columnar body ringed by six query apertures like filing-cabinet drawers with lenses, a warrant-stamp crown, magenta warning lamp. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 17.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "An elite machine called the Improper Search Daemon: a heavy columnar body ringed by six query apertures like filing-cabinet drawers with lenses, a warrant-stamp crown, magenta warning lamp. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1702,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "improperSearchDaemon-1702"
+          }
+        }
+      }
+    },
+    {
+      "id": "improperSearchDaemon",
+      "seed": 1703,
+      "file": "improperSearchDaemon-1703.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d8da955bee2a7928c878895224598a1dfc048685f6d3318858abb79113cf3a7c",
+      "prompt": "An elite machine called the Improper Search Daemon: a heavy columnar body ringed by six query apertures like filing-cabinet drawers with lenses, a warrant-stamp crown, magenta warning lamp. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 15.1,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "An elite machine called the Improper Search Daemon: a heavy columnar body ringed by six query apertures like filing-cabinet drawers with lenses, a warrant-stamp crown, magenta warning lamp. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1703,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "improperSearchDaemon-1703"
+          }
+        }
+      }
+    },
+    {
+      "id": "algorithmicModerate",
+      "seed": 1801,
+      "file": "algorithmicModerate-1801.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5e82610e3c89f7be3d4bb509d8ca022dfc0f4a6cdf66419e28210b3c3ac5c111",
+      "prompt": "A boss machine called the Algorithmic Moderate: a massive Art Deco civic podium body with a geometric insignia, six tall policy pylons around it, a balanced-scales motif, gold trim on dark stone. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 23.2,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A boss machine called the Algorithmic Moderate: a massive Art Deco civic podium body with a geometric insignia, six tall policy pylons around it, a balanced-scales motif, gold trim on dark stone. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1801,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "algorithmicModerate-1801"
+          }
+        }
+      }
+    },
+    {
+      "id": "algorithmicModerate",
+      "seed": 1802,
+      "file": "algorithmicModerate-1802.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "1957b7335d20dd73a699e049b907d1f57bc8f0d0803c6679cc2d5409d93f0e0b",
+      "prompt": "A boss machine called the Algorithmic Moderate: a massive Art Deco civic podium body with a geometric insignia, six tall policy pylons around it, a balanced-scales motif, gold trim on dark stone. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 16.3,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A boss machine called the Algorithmic Moderate: a massive Art Deco civic podium body with a geometric insignia, six tall policy pylons around it, a balanced-scales motif, gold trim on dark stone. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1802,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "algorithmicModerate-1802"
+          }
+        }
+      }
+    },
+    {
+      "id": "algorithmicModerate",
+      "seed": 1803,
+      "file": "algorithmicModerate-1803.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2a08deeea27a0ba5e87e152970cff2fd789537a0bc2c70d38612bc1be5e52de5",
+      "prompt": "A boss machine called the Algorithmic Moderate: a massive Art Deco civic podium body with a geometric insignia, six tall policy pylons around it, a balanced-scales motif, gold trim on dark stone. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+      "seconds": 16.5,
+      "graph": {
+        "1": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "z_image_turbo_bf16.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "2": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          }
+        },
+        "3": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "4": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "1",
+              0
+            ],
+            "shift": 3.0
+          }
+        },
+        "5": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "2",
+              0
+            ],
+            "text": "A boss machine called the Algorithmic Moderate: a massive Art Deco civic podium body with a geometric insignia, six tall policy pylons around it, a balanced-scales motif, gold trim on dark stone. Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background."
+          }
+        },
+        "6": {
+          "class_type": "ConditioningZeroOut",
+          "inputs": {
+            "conditioning": [
+              "5",
+              0
+            ]
+          }
+        },
+        "7": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "width": 1024,
+            "height": 1024,
+            "batch_size": 1
+          }
+        },
+        "8": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "4",
+              0
+            ],
+            "positive": [
+              "5",
+              0
+            ],
+            "negative": [
+              "6",
+              0
+            ],
+            "latent_image": [
+              "7",
+              0
+            ],
+            "seed": 1803,
+            "steps": 8,
+            "cfg": 1.0,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "9": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "8",
+              0
+            ],
+            "vae": [
+              "3",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "9",
+              0
+            ],
+            "filename_prefix": "algorithmicModerate-1803"
+          }
+        }
+      }
+    }
+  ]
+}
