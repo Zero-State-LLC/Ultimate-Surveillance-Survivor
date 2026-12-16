@@ -17,7 +17,7 @@ Listed under "Known limitations" in [visual QA](VISUAL_QA.md). The largest are: 
 ## Decisions waiting for the owner
 
 1. Whether the corrected overcast grade is the intended mood, judged at the controls.
-2. Whether the locally generated concept sheet may stay in the public repository. [Provenance](ASSET_PROVENANCE.md).
+2. Whether to review the generating models' terms so the quarantined concept images can be admitted. [Provenance](ASSET_PROVENANCE.md).
 3. Whether to refresh the committed U-02 evidence in `docs/evidence/u02`, which still shows the earlier look and a 15-file manifest. It was left untouched as a historical receipt.
 
 ## How to reproduce

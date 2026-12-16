@@ -140,6 +140,7 @@ func _pose(s: Dictionary, ticks: int) -> void:
 	var fate: String = "" if s.outcome == "running" else ("complete" if s.outcome == "success" else "defeat")
 	if fate != _fate:
 		_fate = fate
+		_after = 0.0
 		_param("ending/blend_amount", 1.0 if fate == "complete" else 0.0)
 		_param("fate_seek/seek_request", 0.0 if not snap else 2.0)
 	_param("fate/blend_amount", 0.0 if fate == "" else 1.0)
@@ -154,8 +155,21 @@ func _pose(s: Dictionary, ticks: int) -> void:
 		_tree.advance(dt)
 	_last = {"pos": here, "hp": s.hp, "next_shot": s.next_shot, "dashing": dashing}
 
+## The kernel stops stepping at a terminal outcome, so no more ticks arrive. Play the defeat or
+## completion clip out on presentation time. Nothing here reaches the simulation.
+const ENDING := 1.2
+var _after := 0.0
+
+func _finish() -> void:
+	if _fate == "" or _tree == null or _after >= ENDING:
+		return
+	var dt := minf(get_process_delta_time(), ENDING - _after)
+	_after += dt
+	_tree.advance(dt)
+
 func present(s: Dictionary, _camera: Camera3D, _status: String) -> void:
 	if _tick == s.tick and _seed == s.seed and is_same(_frame, s):
+		_finish()
 		return
 	if s.tick < _tick or _seed != s.seed:
 		for actor in _actors.values():

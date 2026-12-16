@@ -20,17 +20,8 @@ Records for assets added in the art direction pass, in the form required by the 
 
 Build facts, including clip lengths and the measured foot slip, are in [cast-report.json](../../art/exports/cast-report.json).
 
-## uss-ref-concepts-001
+## uss-ref-concepts-001 (quarantined)
 
-| Field | Value |
-| --- | --- |
-| Kind | Reference images. Not shipped, not traced, not used as textures |
-| Files | [sheet.jpg](../../art/references/concepts/sheet.jpg), a contact sheet of 24 images. The full-size images are not committed |
-| Creator | Generated locally with ComfyUI 0.47.4 |
-| Models | `z_image_turbo_bf16.safetensors`, `qwen_3_4b.safetensors`, `ae.safetensors`, as already installed on the workstation. Their licence terms were not reviewed in this pass |
-| Recipe | [comfy_generate.py](../../tools/asset-production/comfy_generate.py) with [cast-concepts.json](../../art/comfy-workflows/cast-concepts.json) |
-| Record | [manifest.json](../../art/references/concepts/manifest.json): prompts, seeds, sampler settings and a SHA-256 per image |
-| Inputs | Text prompts written for this project. No image input |
-| Paid services | None |
+Reference images generated locally with ComfyUI 0.47.4 from text prompts, used to guide proportion and motif. They are **not in this repository**. The licence terms of the generating models (`z_image_turbo_bf16.safetensors`, `qwen_3_4b.safetensors`, `ae.safetensors`) have not been reviewed, so under the [asset policy](../asset-policy.md) the images stay quarantined on the workstation until the terms, permitted distribution and an approval are recorded.
 
-Decision needed from the owner: whether the concept sheet may stay in a public repository given the unreviewed model terms. It can be removed without affecting the game.
+What is kept here is text only: the [generation script](../../tools/asset-production/comfy_generate.py), the [prompt batch](../../art/comfy-workflows/cast-concepts.json) and the [manifest](../../art/references/concepts/manifest.json) of prompts, seeds, sampler settings and a SHA-256 per image. No image input and no paid service was used. No generated pixel or geometry is in the game.

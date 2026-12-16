@@ -31,4 +31,4 @@ One shader serves the cast ([models.gd](../../lab/corridor/models.gd)). Vertex c
 
 ## References
 
-Concept images were generated locally with ComfyUI. See [provenance](ASSET_PROVENANCE.md) and the [contact sheet](../../art/references/concepts/sheet.jpg). They guided proportion and motif. No generated geometry or texture is in the game.
+Concept images were generated locally with ComfyUI. They are quarantined outside the repository; see [provenance](ASSET_PROVENANCE.md). They guided proportion and motif. No generated geometry or texture is in the game.

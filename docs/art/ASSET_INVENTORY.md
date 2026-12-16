@@ -12,6 +12,6 @@ Presentation assets used by the corridor lab after this pass.
 | Street, buildings, lamps, water | Procedural geometry and shaders | n/a | [street.gd](../../lab/corridor/street.gd) | Re-lit and re-graded. Geometry unchanged |
 | Cues, rings, vision fields | Procedural decals | n/a | [cast.gd](../../lab/corridor/cast.gd) | Vision field fill made fainter |
 | HUD | Procedural UI | n/a | `lab/corridor/overlay.gd` | Unchanged |
-| Concept sheet | Reference only, not shipped | ComfyUI | [sheet.jpg](../../art/references/concepts/sheet.jpg) | New |
+| Concept images | Reference only, quarantined outside the repository | ComfyUI | none | See [provenance](ASSET_PROVENANCE.md) |
 
 Not touched: `lab/districts`, `lab/relay`, `game` (title shell), audio.
