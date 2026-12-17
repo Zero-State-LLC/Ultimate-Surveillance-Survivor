@@ -9,7 +9,8 @@ from verify_build import (Build, ENGINE, ORACLE, ROOT, digest, inspect_interpret
                           portable_engine, verify)
 
 TAPE = "8449c81e8795f60525c7701eee48e59d29a169ec1d0962dbe5bd99b40b97068f"
-SCRIPTS = ("adapter", "main", "street", "models", "cast", "overlay")
+SCRIPTS = ("adapter", "main", "street", "models", "parts", "hostiles", "courier", "cast", "motion",
+           "overlay")
 PROJECT = {"project.godot", "export_presets.cfg", "main.tscn"} | {
     name + suffix for name in SCRIPTS for suffix in (".gd", ".gd.uid")
 }
@@ -61,6 +62,7 @@ def main():
     for kind, args in (("source", project), ("pack", ("--main-pack", pack))):
         for case, marker, params in (
             ("street_test", "PASS street", ()),
+            ("assets", "PASS cast assets", ()),
             ("cast", "PASS U-02 cast", (oracle,)),
             ("warnings", "PASS warnings and retained events", (oracle,)),
             ("controls", "PASS controls", ("--oracle", oracle)),

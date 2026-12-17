@@ -1,0 +1,16 @@
+{
+  "purpose": "Silhouette and material exploration for the corridor cast. Reference only; nothing here ships.",
+  "width": 1024,
+  "height": 1024,
+  "style": "Character concept sheet, three-quarter view from above plus a small black silhouette thumbnail in the corner, low-poly faceted hard-surface forms, matte desaturated civic navy-grey and charcoal materials with aged brass, small amber and signal-red lamps only, overcast foggy dusk, plain dark grey studio background, no text, no logos, no people in the background.",
+  "items": [
+    {"id": "courier", "seeds": [1101, 1102, 1103], "prompt": "A hooded urban courier, faceless dark hood opening, weathered charcoal-olive long coat, ochre hood lining and shoulder patch, satchel strap and belt pouches, one knee pad, laced boots, gloves, functional not fantasy."},
+    {"id": "autonomousInformant", "seeds": [1201, 1202, 1203], "prompt": "A fast pursuit machine called the Autonomous Informant: narrow forward-leaning body on two quick digitigrade legs, a single red lens under a clipboard-like visor, a whip antenna, municipal enforcement paint."},
+    {"id": "fogAnalyticsCloud", "seeds": [1301, 1302, 1303], "prompt": "A hovering surveillance machine called the Fog Analytics Cloud: a suspended cluster of pale weather-sensor pods around a dark core with a round pulse aperture underneath, trailing vapour nozzles."},
+    {"id": "cableCarCorrelator", "seeds": [1401, 1402, 1403], "prompt": "A charging machine called the Cable-Car Correlator: a long maroon and brass cable-car body on two heavy black mechanical legs, amber headlamp, brass bell, cow-catcher ram at the front."},
+    {"id": "sutroSignalWitch", "seeds": [1501, 1502, 1503], "prompt": "A tall ranged machine called the Sutro Signal Witch: a hooded robot in a tattered charcoal poncho, a three-pronged red and white lattice broadcast mast on its back, a small dish with an amber point."},
+    {"id": "victorianVendor", "seeds": [1601, 1602, 1603], "prompt": "A broad slow machine called the Victorian Vendor: a walking street kiosk with a striped awning, a loaded heavy torso full of receipt-printer mine dispensers, short thick legs, bay-window teal trim."},
+    {"id": "improperSearchDaemon", "seeds": [1701, 1702, 1703], "prompt": "An elite machine called the Improper Search Daemon: a heavy columnar body ringed by six query apertures like filing-cabinet drawers with lenses, a warrant-stamp crown, magenta warning lamp."},
+    {"id": "algorithmicModerate", "seeds": [1801, 1802, 1803], "prompt": "A boss machine called the Algorithmic Moderate: a massive Art Deco civic podium body with a geometric insignia, six tall policy pylons around it, a balanced-scales motif, gold trim on dark stone."}
+  ]
+}

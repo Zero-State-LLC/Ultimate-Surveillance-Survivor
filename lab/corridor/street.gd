@@ -1,7 +1,11 @@
 extends Node3D
 ## One non-authoritative scene. The kernel supplies every blocking footprint, including gates.
 const M := preload("res://adapter.gd").METRES
-const PAINT := ["a45e4a", "347477", "ba7d52", "647493", "aa7055", "667b65", "aa6053"]
+## Civic Seam palette (docs/art/ART_DIRECTION.md). Albedo stays in the lower-middle range so
+## that light, not paint, decides what is bright. Saturated colour is reserved for information.
+const PAINT := ["8a5f55", "4f7f7b", "b9ab98", "5c6a78", "9a7c66", "6c7870", "a67769"]
+const LAMP := Color("ffb866")
+const WINDOW := Color("ffc47a")
 const GLASS := ["264353","345363","416075","1d3e52","7d9ca1"]
 var cover := Node3D.new()
 var previous: Array = []
@@ -49,52 +53,118 @@ func segment_hits(box: Rect2, a: Vector2, b: Vector2) -> bool:
 	return absf(mid.x) <= h.x+absf(d.x)*0.5 and absf(mid.y) <= h.y+absf(d.y)*0.5 and absf(mid.cross(d)) <= h.x*absf(d.y)+h.y*absf(d.x)
 
 func light_scene(camera: Camera3D) -> void:
+	# Overcast late afternoon. Flat neutral sky light carries the frame, a soft key gives form
+	# and one shadow direction, and practicals (lamps, shop fronts, windows) are small accents.
+	var low := OS.get_cmdline_user_args().has("--performance")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("abc7d6")
+	env.background_color = Color("5c676b")
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.84
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("b5d1f5")
-	env.ambient_light_energy = 0.65
-	env.ssao_enabled = not OS.get_cmdline_user_args().has("--performance")
+	env.ambient_light_color = Color("a3a9ab")
+	env.ambient_light_energy = 0.78
+	env.ssao_enabled = not low
 	env.ssao_radius = 1.0
 	env.ssao_intensity = 2.5
 	env.fog_enabled = true
-	env.fog_density = 0.0016
-	env.fog_light_color = Color("adc5da")
-	env.fog_light_energy = 0.68
+	env.fog_density = 0.008
+	env.fog_light_color = Color("8d999b")
+	env.fog_light_energy = 0.8
+	env.fog_sun_scatter = 0.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.3
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	camera.environment = env
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("ffdbab")
-	sun.light_energy = 1.58
+	sun.name = "Key"
+	sun.light_color = Color("c9cfd4")
+	sun.light_energy = 0.5
+	# Penumbra filtering costs about 2 ms at 1440p, so the Performance preset keeps plain shadows.
+	sun.light_angular_distance = 0.0 if low else 5.0
+	sun.shadow_blur = 1.5 if low else 2.5
 	sun.rotation_degrees = Vector3(-46, -42, 0)
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.025
+	sun.shadow_opacity = 0.5
 	sun.directional_shadow_max_distance = 72
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 
-func block(x:float, y:float, z:float, w:float, h:float, d:float, rgb:String, tilt:=0.0) -> void:
+## One warm pool. Only practicals that exist as geometry may call this.
+func pool(parent: Node3D, at: Vector3, energy: float, reach: float, cone := 0.0, tint := LAMP) -> void:
+	var lamp: Light3D
+	if cone > 0.0:
+		var spot := SpotLight3D.new()
+		spot.spot_range = reach
+		spot.spot_angle = cone
+		spot.spot_angle_attenuation = 0.7
+		spot.spot_attenuation = 1.3
+		spot.rotation_degrees.x = -90
+		lamp = spot
+	else:
+		var omni := OmniLight3D.new()
+		omni.omni_range = reach
+		omni.omni_attenuation = 1.4
+		lamp = omni
+	lamp.light_color = tint
+	lamp.light_energy = energy
+	lamp.light_specular = 0.6 if cone > 0.0 else 0.12
+	lamp.shadow_enabled = false
+	lamp.position = at
+	parent.add_child(lamp)
+
+## Paint goes through one grade so the hundreds of literal swatches stay one family:
+## lower value, less chroma, slight cool shift. glow > 0 marks an emissive practical and
+## bypasses the grade.
+static func grade(c: Color) -> Color:
+	var v := pow(c.v, 1.25) * 0.82
+	return Color.from_hsv(c.h, c.s * 0.6, v) * Color(0.99, 1.0, 1.01)
+
+func block(x:float, y:float, z:float, w:float, h:float, d:float, rgb:String, tilt:=0.0, glow:=0.0) -> void:
 	var t := Transform3D(Basis(Vector3.UP,tilt) * Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z))
-	batch.append([origin*t,Color(rgb).srgb_to_linear()])
+	var paint := Color(rgb) if glow > 0.0 else grade(Color(rgb))
+	batch.append([origin*t,paint.srgb_to_linear(),glow])
+
+var _paint: ShaderMaterial
+
+func paint_material() -> ShaderMaterial:
+	if _paint == null:
+		var shader := Shader.new()
+		shader.code = """
+shader_type spatial;
+varying float glow;
+void vertex(){
+	glow=INSTANCE_CUSTOM.x;
+}
+void fragment(){
+	ALBEDO=COLOR.rgb*(1.0-min(glow,1.0)*0.6);
+	ROUGHNESS=0.78;
+	EMISSION=COLOR.rgb*glow*0.5;
+}
+"""
+		_paint = ShaderMaterial.new()
+		_paint.shader = shader
+	return _paint
 
 func flush(parent:Node3D, label:String, mesh:Mesh=null) -> MultiMeshInstance3D:
 	var multi := MultiMesh.new()
 	multi.mesh = mesh if mesh else BoxMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
+	multi.use_custom_data = true
 	multi.instance_count = batch.size()
 	for i in batch.size():
 		multi.set_instance_transform(i,batch[i][0])
 		multi.set_instance_color(i,batch[i][1])
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.81
+		multi.set_instance_custom_data(i,Color(batch[i][2],0,0,0))
 	var node := MultiMeshInstance3D.new()
 	node.name = label
 	node.multimesh = multi
-	node.material_override = mat
+	node.material_override = paint_material()
 	parent.add_child(node)
 	batch.clear()
 	return node
@@ -113,7 +183,8 @@ func rebuild(solids:Array, gates:Array) -> void:
 		mesh.size = Vector3(a.size.x,0.76,a.size.y)
 		wall.mesh = mesh
 		var material := StandardMaterial3D.new()
-		material.albedo_color = Color("b94431" if gate else "65747a")
+		material.albedo_color = grade(Color("b94431" if gate else "65747a"))
+		material.roughness = 0.8
 		wall.material_override = material
 		wall.position = Vector3(center.x,0.38,center.y)
 		wall.name = ("Gate" if gate else "Wall") + str(i)
@@ -146,7 +217,8 @@ func rebuild(solids:Array, gates:Array) -> void:
 				for k in int(w/0.92):
 					var offset := (k+0.5)*w/int(w/0.92)-w*0.5
 					block(offset,3.21,d/2,0.74,1.39,0.062,"e7cda8")
-					block(offset,3.22,d/2+0.036,0.63,1.27,0.03,"324b5f")
+					var on := (k*3+i)%3 == 0
+					block(offset,3.22,d/2+0.036,0.63,1.27,0.03,"eeb878" if on else "324b5f",0.0,0.8 if on else 0.0)
 					block(offset,3.36,d/2+0.06,0.64,0.065,0.025,"d1bda3")
 				for k in int(d/1.05):
 					var offset := (k+0.5)*d/int(d/1.05)-d*0.5
@@ -156,11 +228,15 @@ func rebuild(solids:Array, gates:Array) -> void:
 			for k in maxi(1,int(w/0.9)):
 				var panes := maxi(1,int(w/0.9))
 				var px := (k+0.5)*w/panes-w/2
-				block(px,1.48,d*0.5,w/panes*0.82,0.94,0.028,"1b3949")
+				var lit := (i*7+k*3)%4 == 0
+				block(px,1.48,d*0.5,w/panes*0.82,0.94,0.028,"f2b06a" if lit else "1b3949",0.0,1.0 if lit else 0.0)
+				if lit and (i+k)%2 == 0:
+					pool(wall,Vector3(px,1.12,d*0.5+1.1),0.6,4.0,0.0,WINDOW)
 				block(px,1.94,d*0.5,w/panes*0.86,0.055,0.09,"d6c6a8")
 			for k in maxi(1,int(d)):
 				var pz := (k+0.5)*d/maxi(1,int(d))-d/2
-				block(w*0.5,1.55,pz,0.025,1.28,d/maxi(1,int(d))*0.85,"284652")
+				var warm := (i*5+k*3)%5 == 0
+				block(w*0.5,1.55,pz,0.025,1.28,d/maxi(1,int(d))*0.85,"f2b06a" if warm else "284652",0.0,0.9 if warm else 0.0)
 				block(w*0.5,1.88,pz,0.04,0.06,d/maxi(1,int(d))*0.85,"a2ccc9")
 			block(0,ht,0,w,0.14,d,"e5d8bd")
 			block(0,ht+0.08,0,w-0.19,0.05,d-0.19,"495861")
@@ -178,7 +254,7 @@ func build_quay() -> void:
 	block(20,-0.36,-16,64,0.7,36,"746e63")
 	for j in 21:
 		for i in 41:
-			var stone: String = ["b2a896","b6ab99","b1a794","b6b0a2","b0a995"][(i*47+j*j*29+i*j*11)%5]
+			var stone: String = ["898f93","8e9396","868c91","92969a","888e92"][(i*47+j*j*29+i*j*11)%5]
 			block(i*1.2-2.4,-0.025,-j*1.5+0.6,1.178,0.05,1.482,stone)
 	road(Vector3(21.6,0,-6.3),0.0,48.0,7.2,true)
 	road(Vector3(8.1,0,-17.85),PI/2.0,16.2,6.8,false)
@@ -206,7 +282,7 @@ func build_quay() -> void:
 	for k in 23:
 		var x := k*2.25-2.0
 		block(x,0.33,0.28,0.082,0.7,0.082,"284357")
-		block(x,0.69,0.28,0.115,0.055,0.115,"d5a154")
+		block(x,0.69,0.28,0.115,0.055,0.115,"ffb866",0.0,2.2)
 		block(x,0.085,0.28,0.21,0.15,0.21,"344758")
 	for h in [0.22,0.42,0.64]:
 		block(21.6,h,0.28,51,0.034,0.037,"2d4855")
@@ -215,15 +291,15 @@ func build_quay() -> void:
 		block(k*5.7,0.3,2.0,0.35,0.18,0.35,"e0c698")
 	flush(self,"Embarcadero")
 	# The bay sits below the pedestrian deck.
-	block(21.6,-1.38,16,109,0.3,32,"326b77")
+	block(21.6,-1.38,16,109,0.3,32,"1f3a42")
 	var r := RandomNumberGenerator.new()
 	r.seed = 1938
 	for i in 2700:
 		var source_x := r.randf_range(-22,63)
 		var water_z := r.randf_range(2,19)
-		var hue: String = ["397987","356b76","478892","2c636e","43818b","58989b"][i%6]
+		var hue: String = ["27474f","223f47","2f525a","1d3941","2b4c54","36585e"][i%6]
 		if i%11 == 0:
-			hue = "a8c9bd"
+			hue = "6d8a86"
 		block(source_x,-1.21+i%7*0.003,water_z,r.randf_range(0.05,1.0),0.009,r.randf_range(0.015,0.09),hue,0.06)
 	flush(self,"Bay").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Terraces, alternating bay windows and stepped parapets around the arena.
@@ -353,7 +429,8 @@ func streetlamp(p:Vector3) -> void:
 	block(p.x,0.26,p.z,0.25,0.52,0.25,"243844")
 	block(p.x,3.83,p.z+0.42,0.06,0.06,0.87,"233747")
 	block(p.x,3.79,p.z+0.92,0.21,0.14,0.42,"1d3441")
-	block(p.x,3.71,p.z+0.92,0.18,0.035,0.37,"ffe6b4")
+	block(p.x,3.71,p.z+0.92,0.18,0.035,0.37,"ffd9a0",0.0,4.0)
+	pool(self,Vector3(p.x,3.66,p.z+0.92),2.4,6.5,58.0)
 
 func facade(at:Vector3, yaw:float, w:float, floors:int, index:int) -> void:
 	origin = Transform3D(Basis(Vector3.UP,yaw),at)
@@ -361,7 +438,10 @@ func facade(at:Vector3, yaw:float, w:float, floors:int, index:int) -> void:
 	var col: String = PAINT[index%PAINT.size()]
 	var edge: String = "d3cbaa" if index%2 else "eadac4"
 	block(0,h/2,-3.15,w,h,6.3,col)
-	block(0,1.26,0.035,w*0.87,2.49,0.08,"223541")
+	var open := index%3 != 1
+	block(0,1.26,0.035,w*0.87,2.49,0.08,"e9a45c" if open else "223541",0.0,0.75 if open else 0.0)
+	if index%3 == 0:
+		pool(self,origin*Vector3(0,2.1,1.6),0.9,5.0,0.0,WINDOW)
 	for j in 5:
 		block((j-2)*w*0.21,1.23,0.12,0.077,2.5,0.16,edge)
 	for k in 12:
@@ -376,7 +456,8 @@ func facade(at:Vector3, yaw:float, w:float, floors:int, index:int) -> void:
 			var width := w*0.244
 			var z := 0.31 if k==1 else 0.13
 			block(x,height+1.34,z,width+0.14,2.34,z*2+0.11,edge)
-			block(x,height+1.34,2*z+0.077,width,2.08,0.08,GLASS[(f+k+index)%GLASS.size()])
+			var lit := (f*5+k*7+index*3)%6 == 0
+			block(x,height+1.34,2*z+0.077,width,2.08,0.08,"e8b274" if lit else GLASS[(f+k+index)%GLASS.size()],0.0,0.7 if lit else 0.0)
 			block(x,height+1.38,2*z+0.14,width,0.067,0.055,edge)
 			block(x,height+1.42,2*z+0.13,0.043,2,0.055,edge)
 			block(x,height+0.27,2*z+0.12,width+0.14,0.14,0.22,edge)
@@ -415,8 +496,10 @@ void vertex(){
 void fragment(){
 	float patches=grain(site*0.8)+0.55*grain(site*3.8)+0.22*grain(site*21.);
 	float wear=clamp(0.81+patches*0.21+0.13*(hash(floor(site*92.0))-0.5),0.68,1.24);
-	ALBEDO=ink*wear;
-	ROUGHNESS=0.84;
+	float wet=smoothstep(0.75,1.25,patches);
+	ALBEDO=ink*wear*mix(1.0,0.72,wet);
+	ROUGHNESS=mix(0.66,0.3,wet);
+	SPECULAR=0.6;
 }
 """
 	var ground := ShaderMaterial.new()
