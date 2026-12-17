@@ -3,7 +3,7 @@
 [![Validate Ultimate](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/workflows/validate-plan.yml/badge.svg?branch=main)](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/workflows/validate-plan.yml)
 ![Engine: Godot 4.7.2 Forward+](https://img.shields.io/badge/Godot-4.7.2%20Forward%2B-478cbf?logo=godotengine&logoColor=white)
 ![Target: Windows x64](https://img.shields.io/badge/Target-Windows%20x64%20(Offline)-0078d4)
-![Status: Private Engineering RC](https://img.shields.io/badge/Status-Private%20Engineering%20RC-f59e0b)
+![Status: Commercial-Cleared RC (Unsigned)](https://img.shields.io/badge/Status-Commercial--Cleared%20RC%20(Unsigned)-10b981)
 
 **An offline, controller-friendly, top-down 3D survival-action game where a living urban surveillance network shapes your movement, build, and extraction.**
 
@@ -15,7 +15,7 @@ Built by **Zero State LLC** as a standalone real-time 3D evolution of *Surveilla
   <sub><em>Native RTX 5060 Ti Vulkan Forward+ capture of Civic Pulse in Grid Junction at night — Grid Daemon Phase 2 pulse ring, cyan dashed safe center, live Camera &amp; Relay telemetry, and Countermeasure build tray.</em></sub>
 </p>
 
-> **Honest Release Status:** All autonomous engineering, determinism, persistence, native RTX 5060 Ti performance, packaging, and Windows rollback gates are **PASS** on the current private engineering build (`baf5303` / pack `a6e2cfd1…`). External release remains **pending** owner rights/license clearance (`#31`), Windows Authenticode signing (`#31`), physical gamepad hardware verification (`#28`), and genuine independent human qualification (`#24` Gate 1, `#30`, `#33`). See [`docs/release-candidate.md`](docs/release-candidate.md).
+> **Honest Release Status:** Root [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`) is committed (`A16` **PASS**, `commercial_release_cleared: true`), and all autonomous engineering, determinism, persistence, native RTX 5060 Ti baseline + density A15 performance, commercial packaging, and Windows rollback gates are **PASS** on the current release candidate (`6c29c92` / pack `a93e857c…` / ZIP `87b8666b…`). External release remains **pending** physical gamepad hardware verification (`#28`), genuine independent human qualification (`#24` Gate 1, `#30`, `#33`), and optional Windows Authenticode signing (`#31`). See [`docs/release-candidate.md`](docs/release-candidate.md).
 
 ---
 
@@ -43,7 +43,7 @@ Built by **Zero State LLC** as a standalone real-time 3D evolution of *Surveilla
 
 ## Screenshots
 
-All screenshots below are unedited, 100% procedural in-engine renders captured natively on Windows 11 x64 (`NVIDIA GeForce RTX 5060 Ti 16 GB`, Vulkan `1.4.357` Forward+) from the locked build (`baf5303`, pack `a6e2cfd1…`).
+All screenshots below are unedited, 100% procedural in-engine Civic Seam renders captured natively on Windows 11 x64 (`NVIDIA GeForce RTX 5060 Ti 16 GB`, Vulkan `1.4.357` Forward+) from the locked commercial-cleared RC build (`6c29c92`, pack `a93e857c…`).
 
 | Dusk Surveillance Contact (Residential Wedge) | Transit Cut Crossing & Moving Tram |
 | :---: | :---: |
@@ -89,13 +89,13 @@ flowchart LR
 
 ## Verification & Performance Status
 
-| Domain | Verified Status (Observed on `baf5303` / `ccc8e09`) | Reference |
+| Domain | Verified Status (Observed on `6c29c92` / pack `a93e857c…`) | Reference |
 | --- | --- | --- |
-| **Determinism & Functional Matrix** | **PASS** — `396/396` checks across source, Windows PCK & Linux PCK (`verify_encounter.py`); bit-identical `Windows.pck == Linux.pck` (`a6e2cfd1…`); `0` ObjectDB leaks on standalone exit | [`docs/release-candidate.md`](docs/release-candidate.md) |
+| **Determinism & Functional Matrix** | **PASS** — `417/417` checks across source, Windows PCK & Linux PCK (`verify_encounter.py`, including Civic Seam VAT cast & density ruleset `uss-rules-002`); bit-identical `Windows.pck == Linux.pck` (`a93e857c…`); `0` ObjectDB leaks on standalone exit | [`docs/release-candidate.md`](docs/release-candidate.md) |
 | **Balance & Extraction Routes** | **PASS (Automated)** — `144/144` Quiet & Blackout route checks across all 24 builds; `7,200`-attempt grid separated cleanly from `48`-route check *(human pacing `#30` open)* | [`docs/balance-analysis.md`](docs/balance-analysis.md) |
 | **Profile Integrity & Crash Recovery** | **PASS** — All 6 native Windows NTFS `TerminateProcess` write boundaries + 2× restarts + exact-PID `CivicPulse.exe` kill verified | [`docs/profile-integrity-audit.md`](docs/profile-integrity-audit.md) |
-| **Native Performance (A15)** | **PASS** — Exclusive Windows 11 + RTX 5060 Ti Vulkan `1.4.357` Forward+: **1440p High** `p95=7.23 / p99=8.88 / max=17.86 ms`; **1080p Perf** `p95=6.85 / p99=9.84 / max=16.95 ms`; **30-min soak** (491,460 frames) `p95=7.83 / max=30.26 ms`, `0` hitches `>50 ms`, `0` errors, all 6 memory checks bounded; `CivicPulse.exe` median startup `2,572.93 ms` | [`docs/native-performance.md`](docs/native-performance.md) |
-| **Packaging, Provenance & Rollback** | **PASS (Engineering) / PENDING (Rights & Signing)** — Dual byte-identical Windows ZIPs (`109.8 MB`, `b29d7c28…`), 141 PCK entries + 102 Godot notices cleared, offline space+Unicode launch & downgrade/return rollback PASS; root `LICENSE`, `NOASSERTION` clearance & Authenticode signing pending owner action | [`docs/provenance-audit.md`](docs/provenance-audit.md) |
+| **Native Performance (A15)** | **PASS** — Exclusive Windows 11 + RTX 5060 Ti Vulkan `1.4.357` Forward+: **Baseline** 1440p High `p95=7.23 / p99=8.88 ms`, 1080p Perf `p95=6.85 / p99=9.84 ms`, focused 30-min soak `p95=7.83 / max=30.26 ms` (0 hitches `>50 ms`); **Density (1,000 VAT + 250 darts)** 3× 1440p High `p95=8.73–15.16 ms`, 3× 1080p Perf `p95=5.15–8.11 ms`, 30-min soak aggregate `p95=14.84 / p99=17.56 ms` (0 hitches `>100 ms`, `+0.00 MiB` VRAM, 0 orphans) | [`docs/native-performance.md`](docs/native-performance.md), [`docs/density-qualification.md`](docs/density-qualification.md) |
+| **Packaging, Provenance & Rollback** | **PASS (Commercial Clearance & Rollback) / PENDING (Optional Signing)** — Root [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`) committed; `audit_package.py --require-commercial-clearance` **PASS** (`commercial_release_cleared: true`, `0` blockers); dual byte-identical Windows ZIPs (`109.9 MB`, `87b8666b…`), 102 Godot notices cleared, offline space+Unicode launch & downgrade/return rollback PASS; optional Authenticode signing (`#31`) pending | [`docs/provenance-audit.md`](docs/provenance-audit.md) |
 | **Controls, Accessibility & Human Gates** | **PENDING (Hardware & Human)** — Keyboard/mouse/synthetic gamepad, 200% text, high contrast, reduced motion, captions, and Windows UIA audit complete; physical controller (`#28`) and `>= 5` genuine independent human reviews (`#24`, `#33`, `#30`) remain open | [`docs/journey-accessibility-audit.md`](docs/journey-accessibility-audit.md), [`docs/visual-qualification.md`](docs/visual-qualification.md) |
 
 ---
@@ -125,7 +125,7 @@ python3 -B tests/movement/verify.py
 Set `$ENGINE` to the folder containing the two pinned Godot 4.7.2 archives and `$RECORD` to a fresh directory **outside** the repository checkout:
 
 ```bash
-# Export source, Windows PCK, and Linux PCK and run all 396 deterministic checks
+# Export source, Windows PCK, and Linux PCK and run all 417 deterministic checks
 python3 -B scripts/verify_encounter.py --engine "$ENGINE" --out "$RECORD"
 
 # Launch the playable title screen (Field training, Quick, Standard, Daily, History, Settings)
@@ -149,11 +149,14 @@ python3 -B scripts/private_desktop.py \
   --record "$RECORD" \
   --godot "$RECORD/engine/Godot_v4.7.2-stable_linux.x86_64" \
   --template "$TEMPLATE_DIR/windows_release_x86_64.exe" \
+  --channel release \
+  --license-id LicenseRef-ZeroState-Commercial \
   --out "$OUT_ZIP_DIR"
 
 python3 -B scripts/audit_package.py \
   --zip "$OUT_ZIP_DIR/CivicPulse-Windows-x64.zip" \
-  --repo .
+  --repo . \
+  --require-commercial-clearance
 ```
 
 ### 4. Verify Live Issue Graph (Read-Only)
@@ -194,7 +197,7 @@ All gameplay bindings can be remapped in-game (`P` / `R3` -> `K` / `Back`) with 
 | --- | --- |
 | **Start & Handoff** | [`AGENTS.md`](AGENTS.md), [`GLOSSARY.md`](GLOSSARY.md), [`context.md`](context.md), [`handoff.md`](handoff.md), [`CODEX-HANDOFF.md`](CODEX-HANDOFF.md), [`docs/agents/runbook.md`](docs/agents/runbook.md), [`docs/agents/resume.md`](docs/agents/resume.md) |
 | **Specifications & Contracts** | [`specs/constitution.md`](specs/constitution.md), [`specs/intent.md`](specs/intent.md), [`specs/product.md`](specs/product.md), [`specs/mechanics.md`](specs/mechanics.md), [`specs/tuning-and-encounters.md`](specs/tuning-and-encounters.md), [`specs/architecture.md`](specs/architecture.md), [`specs/acceptance.md`](specs/acceptance.md), [`contracts/interfaces.md`](contracts/interfaces.md), [`contracts/build-lock.json`](contracts/build-lock.json), [`contracts/candidate-001.md`](contracts/candidate-001.md) |
-| **Release Candidate & Audits** | [`docs/release-candidate.md`](docs/release-candidate.md), [`docs/native-performance.md`](docs/native-performance.md), [`docs/profile-integrity-audit.md`](docs/profile-integrity-audit.md), [`docs/provenance-audit.md`](docs/provenance-audit.md), [`docs/journey-accessibility-audit.md`](docs/journey-accessibility-audit.md), [`docs/visual-qualification.md`](docs/visual-qualification.md), [`docs/balance-analysis.md`](docs/balance-analysis.md) |
+| **Release Candidate & Audits** | [`docs/release-candidate.md`](docs/release-candidate.md), [`docs/density-qualification.md`](docs/density-qualification.md), [`docs/native-performance.md`](docs/native-performance.md), [`docs/profile-integrity-audit.md`](docs/profile-integrity-audit.md), [`docs/provenance-audit.md`](docs/provenance-audit.md), [`docs/journey-accessibility-audit.md`](docs/journey-accessibility-audit.md), [`docs/visual-qualification.md`](docs/visual-qualification.md), [`docs/balance-analysis.md`](docs/balance-analysis.md) |
 | **Playable Guides & Studies** | [`docs/operations.md`](docs/operations.md), [`docs/residential-trace.md`](docs/residential-trace.md), [`docs/workshop.md`](docs/workshop.md), [`docs/district-contracts.md`](docs/district-contracts.md), [`docs/grid-daemon.md`](docs/grid-daemon.md), [`docs/authority-court.md`](docs/authority-court.md), [`docs/extraction.md`](docs/extraction.md), [`docs/squad-practice.md`](docs/squad-practice.md), [`docs/cue-review.md`](docs/cue-review.md), [`docs/civic-relay.md`](docs/civic-relay.md) |
 | **Governance & Planning** | [`wayfinder/MAP.md`](wayfinder/MAP.md), [`plan.json`](plan.json), [`docs/source-audit.md`](docs/source-audit.md), [`docs/asset-policy.md`](docs/asset-policy.md), [`docs/benchmark-protocol.md`](docs/benchmark-protocol.md), [`docs/u23-platforms.md`](docs/u23-platforms.md), [Live Issue Graph (#2)](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/2) |
 
@@ -203,5 +206,5 @@ All gameplay bindings can be remapped in-game (`P` / `R3` -> `K` / `Back`) with 
 ## Governance, Provenance & License
 
 - **Engine & Third-Party Notices:** Built on Godot Engine (`4.7.2-stable`, MIT) with all 102 bundled third-party components audited and free of GPL/LGPL/ODbL/unknown licenses (bundled inside every desktop package as `Godot-notices.json`; see [`docs/provenance-audit.md`](docs/provenance-audit.md)).
-- **Project License Status:** An explicit repository root `LICENSE` file and commercial distribution clearance for Zero State LLC's original procedural scripts remain tracked under [Issue #31](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/31). Until cleared, packaged Windows builds remain **private engineering review artifacts only**.
+- **Project License Status:** Zero State LLC's original project scripts and procedural assets are licensed under [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`), clearing `A16` (`scripts/audit_package.py --require-commercial-clearance` passes with `commercial_release_cleared: true`). Optional Windows Authenticode signing (`#31` A17) and external release publication (`#34`) remain pending owner authorization after hardware (`#28`) and human (`#24`, `#30`, `#33`) gates close.
 - **Repository Hygiene:** Keep legacy `SS-godot`, `SS-runtime`, and `SS-specs` checkouts, historical comparison packs, raw machine logs, signing credentials, and private ZIP binaries strictly outside GitHub. Do not claim production readiness until all release gates in [`specs/acceptance.md`](specs/acceptance.md) are evidenced.

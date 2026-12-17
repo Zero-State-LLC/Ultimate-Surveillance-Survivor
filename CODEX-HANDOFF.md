@@ -4,23 +4,23 @@ Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbo
 
 ## Active development
 
-[PR #36](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/36)
-merges `integration/ultimate` into `main` on explicit owner authorization while
-retaining `integration/ultimate` for ongoing work (verified green hosted CI on
-`ccc8e09`: `push` `49335604274`, `pull_request` `49335622234`).
+[PR #37](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/37)
+merged `integration/ultimate` into `main` (`563d554`, push CI `49983726700` PASS) on explicit owner authorization while
+retaining `integration/ultimate` for ongoing work; [PR #48](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/48)
+(`6c29c92`, push CI `50003963548` PASS) added root [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`, clearing A16) and optimized 1080p Performance VAT/HordeMesh pacing.
 Keep #24 open until genuine human evidence is recorded. #26 now has playable
 [operations](docs/operations.md) inside the isolated encounter. Local bests
-require verified playback. External release, signing, license, gamepad, and
-human gates stay open.
+require verified playback. External release, optional Authenticode signing, physical gamepad, and
+human qualification gates stay open.
 
-## Current playtest (Private RC `baf5303`)
+## Current playtest (Commercial-Cleared Private RC `6c29c92`)
 
-See [`docs/release-candidate.md`](docs/release-candidate.md) and [handoff.md](handoff.md) for the full A01–A20 / Gate 1–3 manifest, native Windows RTX 5060 Ti benchmarks, crash-recovery evidence, and remaining owner gates.
+See [`docs/release-candidate.md`](docs/release-candidate.md), [`docs/density-qualification.md`](docs/density-qualification.md), and [handoff.md](handoff.md) for the full A01–A20 / Gate 1–3 manifest, native Windows RTX 5060 Ti benchmarks, crash-recovery evidence, and remaining owner gates.
 
-Start the private encounter from `uss-builds/neon-rc-final/zip1/CivicPulse-Windows-x64.zip` (extracted to a clean offline Windows x64 directory). The existing game shell remains separate pending Gate 1 (`#24`).
-Matching Windows and Linux packs at `baf5303` have SHA-256 `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60`.
-Two independent private Windows x64 ZIP exports matched byte-for-byte at SHA-256 `b29d7c285ca102e3fdd4f1df2cd097cb53dff7960efb8d60ae5ace637a3b7ea6` (`109,825,123` bytes).
-Native Windows x64 execution (space+Unicode offline launch, replay parity, 6 NTFS `TerminateProcess` crash boundaries, downgrade/return rollback to `750c2c8`, and exclusive RTX 5060 Ti Vulkan `1.4.357` Forward+ A15 benchmarks + 30-min soak) all **PASSED** on `baf5303`. Physical controller hardware (`#28` A02), genuine independent human reviews (`#24` Gate 1, `#33` A14/A20, `#30` pacing), owner root `LICENSE`/`NOASSERTION` clearance (`#31` A16), and Windows Authenticode signing (`#31` A17) remain open.
+Start the private encounter from `uss-builds/civic-seam-commercial-final/zip1/CivicPulse-Windows-x64.zip` (extracted to a clean offline Windows x64 directory). The existing game shell remains separate pending Gate 1 (`#24`).
+Matching Windows and Linux packs at `6c29c92` have SHA-256 `a93e857cc47a6fb55b9f73ef88eb25509dda5be41fc88aa8fde21be649c1ce68` (`497,884` bytes).
+Two independent commercial Windows x64 ZIP exports (`--channel release --license-id LicenseRef-ZeroState-Commercial`) matched byte-for-byte at SHA-256 `87b8666b44d5ce96967a31d9a77d1fdf9c7235824c95fa1a17045d2cd666f87b` (`109,911,690` bytes) and passed `scripts/audit_package.py --require-commercial-clearance` (`commercial_release_cleared: true`, `0` failures, `0` release blockers).
+Native Windows x64 execution (space+Unicode offline launch, replay parity, 6 NTFS `TerminateProcess` crash boundaries, downgrade/return rollback to `750c2c8`, and exclusive RTX 5060 Ti Vulkan `1.4.357` Forward+ baseline + density A15 benchmarks) all **PASSED**. Blinded single-build review packets (`0` leaks) sit in `uss-builds/civic-seam-commercial-final/review-packet/{gate1-corridor,ten-card-kit}/review/`. Physical controller hardware (`#28` A02), genuine independent human reviews (`#24` Gate 1, `#33` A14/A20, `#30` pacing), and optional Windows Authenticode signing (`#31` A17) remain open.
 
 *(Historical playtest progression notes from `0590fcf`–`750c2c8` retained below for lineage.)*
 
@@ -107,8 +107,8 @@ rehearsal, tutorial and remapping tests. Earlier pack bd22c8a has a
 For #31 use `scripts/private_desktop.py` with a verified editor
 and template. No release approval or hardware claim accompanies the ZIP.
 
-Check the current [integration PR](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/36)
-for hosted results. Use the [operator procedure](docs/review-packet.md) for
+Check `integration/ultimate` ([PR #48](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/48) / hosted Actions)
+for current hosted results. Use the [operator procedure](docs/review-packet.md) for
 future independent human review. Keep measurements private until anonymized.
 
 ## Resume the live project
