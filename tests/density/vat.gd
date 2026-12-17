@@ -38,6 +38,25 @@ func _run():
 			if face_n.dot(norms[ti]) <= 0.0:
 				inverted_tris += 1
 		check(inverted_tris == 0, "archetype " + str(arch) + " all triangles CW outward-facing: inverted=" + str(inverted_tris))
+		var tri_count := verts.size() / 3
+		check(tri_count >= 120 and tri_count <= 700,
+			"archetype " + str(arch) + " triangle count within MultiMesh VAT budget: " + str(tri_count))
+		# Guard Civic Seam palette discipline (docs/art/ART_DIRECTION.md): no off-palette purple/magenta hulls or emissives.
+		var colors: PackedColorArray = surf[Mesh.ARRAY_COLOR]
+		var min_y := INF
+		var max_y := -INF
+		var purple_verts := 0
+		for vi in verts.size():
+			min_y = minf(min_y, verts[vi].y)
+			max_y = maxf(max_y, verts[vi].y)
+			var c := colors[vi].linear_to_srgb()
+			if c.b > c.g + 0.14 and c.r > c.g + 0.08:
+				purple_verts += 1
+		check(purple_verts == 0, "archetype " + str(arch) + " stays on Civic Seam palette (no purple/magenta): " + str(purple_verts))
+		if arch == Vat.ARCH_WITCH:
+			check(max_y >= 2.35 and max_y <= 2.75, "Sutro Signal Witch tallest silhouette (2.35..2.75 m): " + str(max_y))
+		elif arch in [Vat.ARCH_VENDOR, Vat.ARCH_WARDEN, Vat.ARCH_INFORMANT]:
+			check(min_y >= -0.05 and min_y <= 0.06, "walker archetype " + str(arch) + " stands on ground: min_y=" + str(min_y))
 		# Verify track 1 and track 2 produce non-zero animated vertex deltas vs static rest pose.
 		var max_delta := 0.0
 		for y in range(16, 48):

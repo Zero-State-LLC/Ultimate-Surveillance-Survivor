@@ -1305,27 +1305,38 @@ func _actor(kind: String) -> Node3D:
 		var bell := preload("res://daemon_view.gd").new()
 		add_child(bell)
 		return bell
+	# Civic Seam Cable-Car Correlator (maroon body, brass belt, bone clerestory, ink windows, navy roof, amber lamps).
 	var body := Node3D.new()
 	add_child(body)
-	var ink := Color("182039")
-	var brass := Color("ec954a")
-	var enamel := Color("c52d52")
-	var light := Color("fef48e")
-	_block(body,Vector3(0,0.62,0),Vector3(1.22,1,1.75),enamel)
-	_block(body,Vector3(0,1.28,0),Vector3(1,0.44,1.51),ink)
-	_block(body,Vector3(0,1.58,0),Vector3(1.3,0.16,1.78),brass)
+	var ink := Color("141a22")
+	var navy := Color("26323f")
+	var steel := Color("3a4754")
+	var maroon := Color("6e2a2c")
+	var bone := Color("cfc5ae")
+	var brass := Color("a68449")
+	var amber := Color("ffb648")
+	_block(body,Vector3(0,0.68,0),Vector3(0.98,0.48,1.76),maroon)
+	_block(body,Vector3(0,0.95,0),Vector3(1.04,0.07,1.82),brass)
+	_block(body,Vector3(0,1.18,0),Vector3(0.92,0.40,1.66),bone)
+	_block(body,Vector3(0,1.18,0),Vector3(0.95,0.24,1.34),ink)
+	_block(body,Vector3(0,1.44,0),Vector3(1.08,0.10,1.86),navy)
+	_block(body,Vector3(0,1.56,0),Vector3(0.62,0.14,1.42),steel)
+	_block(body,Vector3(0,1.56,0.73),Vector3(0.42,0.09,0.04),amber,true)
+	_block(body,Vector3(0,1.72,0.46),Vector3(0.16,0.18,0.16),brass)
+	_block(body,Vector3(0,0.34,0),Vector3(0.76,0.22,1.38),ink)
 	for side in [-1,1]:
-		_block(body,Vector3(0.39*side,0.65,0.89),Vector3(0.26,0.18,0.07),light)
+		_block(body,Vector3(0.38*side,0.20,0.12),Vector3(0.20,0.40,0.26),ink)
+		_block(body,Vector3(0.32*side,0.74,0.90),Vector3(0.18,0.16,0.06),amber,true)
 	return body
 
-func _block(body: Node3D, point: Vector3, extent: Vector3, color: Color) -> MeshInstance3D:
+func _block(body: Node3D, point: Vector3, extent: Vector3, color: Color, unshaded := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var hex := color.to_html(false)
-	var mesh_key := "box:%.3f:%.3f:%.3f:%s" % [extent.x,extent.y,extent.z,hex]
+	var mesh_key := "box:%.3f:%.3f:%.3f:%s:%d" % [extent.x,extent.y,extent.z,hex,int(unshaded)]
 	if not _actor_meshes.has(mesh_key):
 		var shape := BoxMesh.new()
 		shape.size = extent
-		shape.material = _cached_mat("b:" + hex, color, color.g > 0.9, 0.36, 0.32)
+		shape.material = _cached_mat("b:" + hex + (":u" if unshaded else ""), color, unshaded, 0.0, 0.68)
 		_actor_meshes[mesh_key] = shape
 	node.mesh = _actor_meshes[mesh_key]
 	node.position = point

@@ -18,7 +18,7 @@ Clips are keyed at 60 frames per second when the lab loads, by the pose function
 
 Requirements, each checked on the baked clip or in the close-up capture:
 
-- **No foot slide.** The run covers 2.25 m per cycle at 4.5 m/s. While a foot is planted its ball moves backwards at exactly ground speed. The build reports the worst planted slip; it is 0.0 m.
+- **No foot slide.** The run covers 2.25 m per cycle at 4.5 m/s. While a foot is planted its ball moves backwards at ground speed. The build checks planted-foot slip against the 2 cm budget in [asset budgets](ASSET_BUDGETS.md); the current measured worst slip is 1.1 cm.
 - **Contact, down, push-off, flight.** Stance is 36 percent of the cycle, so the run has a flight phase.
 - **Opposition.** Arms swing against the legs. The chest counter-rotates against the hips.
 - **Narrow stance, one knee pad, sturdy legs**, as the owner asked of the original.

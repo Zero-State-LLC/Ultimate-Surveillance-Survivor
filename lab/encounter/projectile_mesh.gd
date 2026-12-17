@@ -1,17 +1,20 @@
 extends Node3D
 ## DENSITY-3: Pre-allocated MultiMeshInstance3D projectile layer.
 ## Projects player projectiles, hostile line projectiles, and uss-rules-002
-## pattern volleys from read-only kernel snapshots. Zero physics or authority mutation.
+## pattern volleys from read-only kernel snapshots using a sleek faceted
+## directional dart silhouette aligned with docs/art/ART_DIRECTION.md
+## (Surveillance Cyan for player shots, Gold for Sync, Detection Red for threats).
+## Zero physics or authority mutation.
 
 const MAX_PROJECTILES := 2048
 const STRIDE := 20
 const BUF_FLOATS := MAX_PROJECTILES * STRIDE
 const INV_Q := 1.0 / 256.0
 
-const PLAYER_TINT := Color("79ffda")
-const SYNC_TINT := Color("ffe066")
-const HOSTILE_TINT := Color("ff2e63")
-const PATTERN_TINT := Color("ff5c33")
+const PLAYER_TINT := Color("39c8d8")
+const SYNC_TINT := Color("ffd070")
+const HOSTILE_TINT := Color("ef4b47")
+const PATTERN_TINT := Color("ff4a44")
 
 var disabled := false
 var _mm: MultiMesh
@@ -25,9 +28,66 @@ var _hostile_lin := HOSTILE_TINT.srgb_to_linear()
 var _pattern_lin := PATTERN_TINT.srgb_to_linear()
 
 
+static func _build_dart_mesh() -> ArrayMesh:
+	# Sleek 8-triangle faceted directional dart pointing along +Z (forward velocity).
+	# Bright nose/belly shading multiplies with MultiMesh INSTANCE_COLOR for crisp readability.
+	var nose := Vector3(0.0, 0.0, 0.34)
+	var tail := Vector3(0.0, 0.0, -0.24)
+	var ring := [
+		Vector3(0.095, 0.0, 0.06),
+		Vector3(0.0, 0.085, 0.06),
+		Vector3(-0.095, 0.0, 0.06),
+		Vector3(0.0, -0.085, 0.06),
+	]
+	var c_nose := Color(1.0, 1.0, 1.0, 1.0)
+	var c_mid := Color(0.92, 0.92, 0.92, 1.0)
+	var c_tail := Color(0.42, 0.42, 0.42, 1.0)
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var colors := PackedColorArray()
+	var tris := [
+		[nose, ring[0], ring[1], c_nose, c_mid, c_mid],
+		[nose, ring[1], ring[2], c_nose, c_mid, c_mid],
+		[nose, ring[2], ring[3], c_nose, c_mid, c_mid],
+		[nose, ring[3], ring[0], c_nose, c_mid, c_mid],
+		[tail, ring[1], ring[0], c_tail, c_mid, c_mid],
+		[tail, ring[2], ring[1], c_tail, c_mid, c_mid],
+		[tail, ring[3], ring[2], c_tail, c_mid, c_mid],
+		[tail, ring[0], ring[3], c_tail, c_mid, c_mid],
+	]
+	var center := Vector3(0.0, 0.0, 0.04)
+	for t: Array in tris:
+		var a: Vector3 = t[0]
+		var b: Vector3 = t[1]
+		var c: Vector3 = t[2]
+		var ca: Color = t[3]
+		var cb: Color = t[4]
+		var cc: Color = t[5]
+		var n := (c - a).cross(b - a)
+		if n.dot((a + b + c) / 3.0 - center) < 0.0:
+			var tmp_v := b
+			b = c
+			c = tmp_v
+			var tmp_c := cb
+			cb = cc
+			cc = tmp_c
+			n = -n
+		n = n.normalized()
+		verts.append_array([a, b, c])
+		norms.append_array([n, n, n])
+		colors.append_array([ca, cb, cc])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 func _ready():
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.24, 0.22, 0.68)
+	var mesh := _build_dart_mesh()
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.vertex_color_use_as_albedo = true
 	_mat.vertex_color_is_srgb = false
@@ -87,14 +147,15 @@ func present(state: Dictionary, high_contrast := false):
 			c = vz * inv_len
 			s = vx * inv_len
 		var tint := _sync_lin if shot.get("sync", false) else _player_lin
-		var sz := 1.3 * boost
+		var sx := 1.05 * boost
+		var sz := 1.35 * boost
 		var off := count * STRIDE
-		buf[off + 0] = c * boost
+		buf[off + 0] = c * sx
 		buf[off + 2] = s * sz
 		buf[off + 3] = float(shot.x) * INV_Q
-		buf[off + 5] = boost
+		buf[off + 5] = sx
 		buf[off + 7] = float(shot.get("y", 256)) * INV_Q
-		buf[off + 8] = -s * boost
+		buf[off + 8] = -s * sx
 		buf[off + 10] = c * sz
 		buf[off + 11] = float(shot.z) * INV_Q
 		buf[off + 12] = tint.r
@@ -104,7 +165,7 @@ func present(state: Dictionary, high_contrast := false):
 
 	# 2. Active hostile line projectiles (from forecasts)
 	var h_sx := 1.1 * boost
-	var h_sz := 1.2 * boost
+	var h_sz := 1.25 * boost
 	var hr := _hostile_lin.r
 	var hg := _hostile_lin.g
 	var hb := _hostile_lin.b
@@ -139,8 +200,8 @@ func present(state: Dictionary, high_contrast := false):
 		count += 1
 
 	# 3. uss-rules-002 density pattern projectiles (rings, spirals, walls)
-	var p_sx := 1.25 * boost
-	var p_sz := 1.15 * boost
+	var p_sx := 1.15 * boost
+	var p_sz := 1.25 * boost
 	var pr := _pattern_lin.r
 	var pg := _pattern_lin.g
 	var pb := _pattern_lin.b

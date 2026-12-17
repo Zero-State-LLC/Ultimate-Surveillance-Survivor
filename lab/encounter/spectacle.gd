@@ -1,22 +1,30 @@
 extends Node3D
-## DENSITY-5: Pure presentation neon spectacle layer (MultiMesh sparks + wet street glints).
-## Driven strictly by read-only state/events; disabled/attenuated cleanly under
-## reduced motion and high contrast so critical cues always dominate.
+## DENSITY-5: Pure presentation Civic Seam signal spectacle layer (MultiMesh sparks + subtle wet-pavement glints).
+## Strictly honors docs/art/ART_DIRECTION.md rationed signal colors:
+##   Cyan (#39C8D8) = courier evolutions & disables
+##   Amber (#D29A37) = watching / decoys / defeated sparks
+##   Red (#EF4B47) = detection / enemy pattern volleys
+## Driven strictly by read-only state/events; disabled cleanly under reduced motion and high contrast.
 
 const MAX_PARTICLES := 512
 const STRIDE := 20
 const BUF_FLOATS := MAX_PARTICLES * STRIDE
 const Q := 256.0
 
-const DISTRICT_NEON := [
-	Color("ff994a"), # Residential Wedge
-	Color("3ce0e0"), # Transit Spine
-	Color("6ae09e"), # Civic Plaza
-	Color("ffab3d"), # Service Seam
-	Color("32faff"), # Relay Grid
-	Color("ff5c77"), # Authority Court
-	Color("4be8e8"), # Waterfront Quay
+# Subtle wet-asphalt lamp reflections per district (muted overcast amber/slate, zero neon cyberpunk).
+const DISTRICT_GLINT := [
+	Color("b88d58"), # Residential Wedge (warm street lamp)
+	Color("7c9aa6"), # Transit Spine (overcast steel sheen)
+	Color("b59b6d"), # Civic Plaza (stone lamp bounce)
+	Color("a88959"), # Service Seam (alley sodium glint)
+	Color("69a5b2"), # Relay Grid (muted telemetry reflection)
+	Color("a66b63"), # Authority Court (dull crimson beacon bounce)
+	Color("79989e"), # Waterfront Quay (fog water reflection)
 ]
+
+const SIGNAL_CYAN := Color("39c8d8")
+const SIGNAL_AMBER := Color("d29a37")
+const SIGNAL_RED := Color("ef4b47")
 
 var disabled := false
 var _mm: MultiMesh
@@ -29,7 +37,7 @@ var _visible := 0
 
 func _ready():
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.06, 0.03, 0.14)
+	mesh.size = Vector3(0.055, 0.025, 0.13)
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.vertex_color_use_as_albedo = true
 	_mat.vertex_color_is_srgb = false
@@ -68,7 +76,7 @@ func consume(state: Dictionary, events: Array):
 			var x := float(ev.get("payload", {}).get("x", p.get("x", 0))) / Q
 			var z := float(ev.get("payload", {}).get("z", p.get("z", 0))) / Q
 			var y := float(p.get("y", 0)) / Q + 0.8
-			var tint := Color("32faff") if kind in ["evolutionBeam", "subgraphDisable"] else (Color("ff8c3a") if kind == "patternVolley" else Color("ffda75"))
+			var tint := SIGNAL_CYAN if kind in ["evolutionBeam", "subgraphDisable"] else (SIGNAL_RED if kind == "patternVolley" else SIGNAL_AMBER)
 			_bursts.append({"tick": tick, "at": Vector3(x, y, z), "tint": tint, "seed": int(ev.get("ordinal", 0)) + tick})
 			if _bursts.size() > 24:
 				_bursts.pop_front()
@@ -85,10 +93,10 @@ func present(state: Dictionary, district_index: int, quality: String, reduced: b
 	var tick: int = int(state.get("tick", 0))
 	var p: Dictionary = state.get("player", {})
 	var center := Vector3(float(p.get("x", 0)), float(p.get("y", 0)), float(p.get("z", 0))) / Q
-	var accent: Color = DISTRICT_NEON[clampi(district_index, 0, DISTRICT_NEON.size() - 1)]
+	var accent: Color = DISTRICT_GLINT[clampi(district_index, 0, DISTRICT_GLINT.size() - 1)]
 	var count := 0
 
-	# 1. Event-driven neon burst sparks
+	# 1. Event-driven Civic Seam signal sparks (cyan/amber/red only).
 	for b in _bursts:
 		var age := tick - int(b.tick)
 		if age < 0 or age >= 20:
@@ -100,22 +108,22 @@ func present(state: Dictionary, district_index: int, quality: String, reduced: b
 				break
 			var ang := TAU * float(s_idx) / float(sparks) + float(b.seed % 17) * 0.21
 			var radius := 0.4 + frac * 2.4
-			var pos: Vector3 = b.at + Vector3(cos(ang) * radius, (1.0 - frac) * 0.9, sin(ang) * radius)
-			_write(count, pos, ang, 1.0 - frac * 0.6, b.tint)
+			var pos: Vector3 = b.at + Vector3(cos(ang) * radius, (1.0 - frac) * 0.85, sin(ang) * radius)
+			_write(count, pos, ang, 0.9 - frac * 0.55, b.tint)
 			count += 1
 
-	# 2. High-quality ambient district wet-pavement neon glints (low ground plane, zero cue occlusion)
+	# 2. High-quality subtle wet-pavement lamp reflections (muted, low ground plane, zero cue competition).
 	if quality == "high":
 		var exposure := float(state.get("contact", {}).get("exposure", 0)) / 1000.0
-		var glint_count := 32 + int(exposure * 48.0)
+		var glint_count := 18 + int(exposure * 26.0)
 		for g in glint_count:
 			if count >= MAX_PARTICLES:
 				break
-			var phase := fposmod(float(tick) * 0.015 + float(g) * 0.137, 1.0)
+			var phase := fposmod(float(tick) * 0.012 + float(g) * 0.137, 1.0)
 			var ang := float(g) * 2.3999632 # golden angle deterministic spread
-			var dist := 4.5 + fposmod(float(g) * 1.73, 14.0)
-			var pos := Vector3(center.x + cos(ang) * dist, center.y + 0.04 + sin(phase * PI) * 0.06, center.z + sin(ang) * dist)
-			_write(count, pos, ang, 0.55 + 0.45 * sin(phase * PI), accent)
+			var dist := 5.0 + fposmod(float(g) * 1.73, 14.0)
+			var pos := Vector3(center.x + cos(ang) * dist, center.y + 0.03, center.z + sin(ang) * dist)
+			_write(count, pos, ang, 0.35 + 0.30 * sin(phase * PI), accent)
 			count += 1
 
 	if count > 0:

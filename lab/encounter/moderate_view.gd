@@ -5,9 +5,9 @@ var beam := Node3D.new()
 var pans: Array[Node3D] = []
 var rays: Array[Node3D] = []
 var shutters: Array[Node3D] = []
-var gold := _metal(Color("f7b857"))
-var enamel := _metal(Color("49216a"))
-var ivory := _metal(Color("fff1d6"))
+var gold := _metal(Color("d29a37"))
+var enamel := _metal(Color("26323f"))
+var ivory := _metal(Color("cfc5ae"))
 var signal_light := StandardMaterial3D.new()
 
 func _init():
@@ -45,8 +45,8 @@ func _init():
 func _metal(tint: Color) -> StandardMaterial3D:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = tint
-	paint.metallic = 0.38
-	paint.roughness = 0.31
+	paint.metallic = 0.08
+	paint.roughness = 0.64
 	return paint
 
 func _part(parent: Node3D, at: Vector3, shape: PrimitiveMesh, paint: StandardMaterial3D) -> MeshInstance3D:
@@ -80,7 +80,7 @@ func present(state: Dictionary, reduced: bool):
 	court.position.y = 1.45 + 0.075*sin(time*2.2)
 	var bias: float = {"safety":-0.23,"liberties":0.23,"":0.0}[boss.policy]
 	beam.rotation.z = 0.0 if changing else bias + 0.055*sin(time*2.8)
-	signal_light.albedo_color = Color("ffda75") if changing else (Color("72ffdc") if exposed else Color("ff486e"))
+	signal_light.albedo_color = Color("ffb648") if changing else (Color("39c8d8") if exposed else Color("ef4b47"))
 	for i in rays.size():
 		rays[i].visible = i%3 < boss.phase
 	for i in pans.size():
