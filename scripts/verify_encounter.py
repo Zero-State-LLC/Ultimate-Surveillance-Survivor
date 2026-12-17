@@ -77,7 +77,7 @@ def procedural_assets(sources):
         "vat": "procedural VAT silhouette meshes and animation textures",
         "horde_mesh": "spatial-chunked MultiMesh horde projection",
         "projectile_mesh": "MultiMesh projectile batch projection",
-        "spectacle": "neon combat sparks and district glints",
+        "spectacle": "Civic Seam signal sparks and wet-asphalt reflections",
     }
     records = []
     for path, digest in sorted(sources.items()):

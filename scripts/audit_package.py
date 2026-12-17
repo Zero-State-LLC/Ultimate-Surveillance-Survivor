@@ -182,7 +182,8 @@ def _has_root_license(repo_root: Path) -> bool:
         if candidate.is_symlink():
             continue
         try:
-            if stat.S_ISREG(candidate.lstat().st_mode):
+            st = candidate.lstat()
+            if stat.S_ISREG(st.st_mode) and st.st_size > 0:
                 return True
         except OSError:
             continue

@@ -486,10 +486,20 @@ class RepoAndCliAuditTests(unittest.TestCase):
             ])
             self.assertEqual(rc_comm, 1)
 
-    def test_real_repository_passes_engineering_repo_audit_with_honest_missing_license(self):
+    def test_real_repository_passes_repo_audit_with_root_license(self):
         rep = audit.audit_repo(audit.ROOT)
         self.assertTrue(rep["ok"], rep["failures"])
-        self.assertFalse(rep["root_license_present"])
+        self.assertTrue(rep["root_license_present"])
+        self.assertEqual(rep["release_blockers"], [])
+
+        # Regression: an empty 0-byte root LICENSE must fail closed in audit_package.py too.
+        with TemporaryDirectory() as tmp:
+            empty_repo = Path(tmp) / "empty_lic"
+            empty_repo.mkdir()
+            (empty_repo / "LICENSE").write_text("", encoding="utf-8")
+            rep_empty = audit.audit_repo(empty_repo)
+            self.assertFalse(rep_empty["root_license_present"])
+            self.assertTrue(any("LICENSE" in b for b in rep_empty["release_blockers"]))
 
     def test_audit_repo_inspects_nested_zip_archives_and_zip_audit_detects_repo_source_drift(self):
         with TemporaryDirectory() as tmp:
