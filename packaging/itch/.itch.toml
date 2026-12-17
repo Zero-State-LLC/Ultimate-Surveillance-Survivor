@@ -1,0 +1,18 @@
+# itch.io desktop app manifest for Ultimate Surveillance Survivor (Windows x64, Offline)
+# Pair with a commercial-cleared, signed extraction of CivicPulse-Windows-x64.zip.
+# No online DRM, forced account login, or background telemetry.
+
+[[actions]]
+name = "play"
+path = "CivicPulse.exe"
+platform = "windows"
+
+[[actions]]
+name = "Field training"
+path = "Tutorial.cmd"
+platform = "windows"
+
+[[actions]]
+name = "Operations picker"
+path = "Operations.cmd"
+platform = "windows"

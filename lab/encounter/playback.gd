@@ -40,7 +40,8 @@ static func _start(identity: Dictionary) -> Route:
 		if not identity.get(key) is String:
 			return null
 	var route := Route.new()
-	if not route.operation(identity.mode,identity.seed,identity.loadout,identity.difficulty):
+	var density_mode: bool = identity.get("rulesetVersion", "") == "uss-rules-002"
+	if not route.operation(identity.mode,identity.seed,identity.loadout,identity.difficulty,density_mode):
 		return null
 	return route if _matches(route.state.identity,identity) else null
 

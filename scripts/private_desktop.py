@@ -6,13 +6,16 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 from tempfile import TemporaryDirectory
 import zipfile
 
 if __package__:
+    from . import audit_package as audit
     from . import verify_encounter as study
 else:
+    import audit_package as audit
     import verify_encounter as study
 
 vb = study.vb
@@ -143,6 +146,80 @@ See provenance.json for project originals, usage limits and exact build inputs.
 Godot Engine and third-party notices are in Godot-notices.json.
 """
 
+RELEASE_README = """Ultimate Surveillance Survivor | Civic Pulse
+Zero State LLC | Windows x64 Offline Release
+
+Verify the ZIP against the accompanying SHA-256 file before extracting.
+Extract all files into a fresh folder and keep your previous build folder
+intact if you want instant rollback. No network account or login is required.
+
+Quick start
+  CivicPulse.exe    Open the title screen (Field training, Quick, Standard, Daily, History, Settings)
+  Tutorial.cmd      Start Field training directly
+  Operations.cmd    Open the loadout, mode and seed picker directly
+
+Controls and accessibility
+  Move: WASD / Arrows / Left Stick      Dodge: Space / RMB / A
+  Suppress (Hold 1 s): E / RB           Cycle target: Tab / LMB / X
+  Pause: Esc / Start                    Retry: R / Y
+  Open Settings from the title screen for 200% text, High Contrast, Reduced Motion,
+  Captions, 3-bus audio mixer and local profile backup.
+
+Local saves and rollback
+  Close all copies of CivicPulse.exe before switching builds. Back up your local
+  profile folder before upgrading and restore that copy with the prior build if needed:
+  %APPDATA%\\ultimate-encounter-test\\ultimate-v3
+
+Build provenance and license notices
+  See provenance.json for exact source hashes, license terms and build inputs.
+  Godot Engine and third-party notices are included in Godot-notices.json.
+"""
+
+APPROVED_RELEASE_LICENSES = frozenset({
+    "MIT", "Expat", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC",
+    "LicenseRef-ZeroState-Commercial", "Zero-State-Commercial",
+})
+APPROVED_RELEASE_LICENSES_LOWER = {lic.lower(): lic for lic in APPROVED_RELEASE_LICENSES}
+
+
+def _repo_has_root_license(repo_root: Path) -> bool:
+    for name in ("LICENSE", "LICENSE.md", "LICENSE.txt"):
+        candidate = repo_root / name
+        try:
+            st = candidate.lstat()
+        except OSError:
+            continue
+        if not stat.S_ISLNK(st.st_mode) and stat.S_ISREG(st.st_mode) and st.st_size > 0:
+            return True
+    return False
+
+
+def _resolve_release_license(license_id: str | None, repo_root: Path) -> str:
+    if not _repo_has_root_license(repo_root):
+        raise ValueError("Release channel requires an explicit non-empty repository root LICENSE file")
+    if not isinstance(license_id, str) or not license_id.strip():
+        raise ValueError("Release channel requires --license-id matching an approved license")
+    canonical = APPROVED_RELEASE_LICENSES_LOWER.get(license_id.strip().lower())
+    if canonical is None:
+        raise ValueError(f"Unsupported release license identifier: {license_id!r}")
+    return canonical
+
+
+def _verify_template_for_channel(template: Path, pin: str, channel: str, signing_receipt: Path | None) -> None:
+    if signing_receipt is None:
+        vb.verify(template, pin)
+        return
+    if channel != "release":
+        raise ValueError("--signing-receipt is only valid with --channel release")
+    receipt_path = Path(signing_receipt)
+    if receipt_path.is_symlink() or not receipt_path.is_file():
+        raise ValueError("Invalid --signing-receipt path")
+    receipt_data = json.loads(receipt_path.read_text(encoding="utf-8"))
+    actual_sha = vb.digest(template)
+    errs: list[str] = []
+    if not audit._validate_signing_receipt(receipt_data, pin, actual_sha, errs):
+        raise ValueError("Signing receipt validation failed: " + "; ".join(errs))
+
 
 def notices(editor, work):
     script = work / "notices.gd"
@@ -164,22 +241,37 @@ func _initialize():
     return raw
 
 
-def payload(editor, template, record, work):
+def payload(editor, template, record, work, *, channel="engineering", license_id=None, repo_root=None, signing_receipt=None):
+    if channel not in ("engineering", "release"):
+        raise ValueError(f"Unsupported channel: {channel!r}")
+    root_dir = Path(repo_root) if repo_root is not None else vb.ROOT
+    resolved_license = _resolve_release_license(license_id, root_dir) if channel == "release" else None
     pin = vb.ENGINE["binaries_sha256"][TEMPLATE]
-    vb.verify(template, pin)
+    _verify_template_for_channel(Path(template), pin, channel, signing_receipt)
+    expected_exe_sha = vb.digest(Path(template))
     sources, pack = clean_export(editor, record, work)
     assets = study.procedural_assets(sources)
+    readme_text = README
+    scope_text = "Private local engineering review only. No release or redistribution."
+    if channel == "release":
+        readme_text = RELEASE_README
+        scope_text = f"Windows x64 offline release distribution ({resolved_license})."
+        assets = dict(assets)
+        assets["license"] = resolved_license
+        assets["scope"] = f"Approved release distribution under {resolved_license}"
+        assets["decision"] = "Owner-authorized release rights cleared."
+        assets["records"] = [dict(rec, license=resolved_license) for rec in assets.get("records", [])]
     files = {
-        "CivicPulse.exe": template.read_bytes(), "CivicPulse.pck": pack.read_bytes(),
+        "CivicPulse.exe": Path(template).read_bytes(), "CivicPulse.pck": pack.read_bytes(),
         "Godot-notices.json": notices(editor, work),
-        "README.txt": README.replace("\n", "\r\n").encode("utf8"),
+        "README.txt": readme_text.replace("\n", "\r\n").encode("utf8"),
         "Tutorial.cmd": launcher("tutorial"), "Operations.cmd": launcher("operations"),
     }
     hashes = {name: sha256(data).hexdigest() for name, data in files.items()}
-    if hashes["CivicPulse.exe"] != pin:
+    if hashes["CivicPulse.exe"] != expected_exe_sha:
         raise ValueError("Release template changed during build")
     provenance = {
-        "scope": "Private local engineering review only. No release or redistribution.",
+        "scope": scope_text,
         "assets": assets, "source_sha256": sources, "payload_sha256": hashes,
         "engine": {"origin": vb.ENGINE["origin"] + vb.ENGINE["exports"],
                    "version": vb.ENGINE["version"], "editor_sha256": vb.digest(editor),
@@ -214,12 +306,13 @@ def smoke(editor, work, extracted):
     print("PASS offline source and Unicode path ZIP smoke, tutorial, operations", reference[-1])
 
 
-def build(record, editor, template, out):
+def build(record, editor, template, out, *, channel="engineering", license_id=None, signing_receipt=None):
     if out.exists() or out.is_relative_to(vb.ROOT):
         raise ValueError("Choose an unused output directory outside the repository")
     with TemporaryDirectory() as temp:
         work = Path(temp)
-        files = payload(editor, template, record, work)
+        files = payload(editor, template, record, work, channel=channel, license_id=license_id,
+                        signing_receipt=signing_receipt)
         archive = work / "CivicPulse-Windows-x64.zip"
         expected = write_zip(archive, files)
         verify_zip(archive, expected)
@@ -232,14 +325,21 @@ def build(record, editor, template, out):
         shutil.copyfile(archive, out / archive.name)
         vb.verify(out / archive.name, digest)
         (out / (archive.name + ".sha256")).write_text(f"{digest}  {archive.name}\n", encoding="ascii")
-        print("PASS private Windows template and data ZIP", digest)
+        print(f"PASS {channel} Windows template and data ZIP", digest)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record", type=Path, required=True, help="Staged game/, Windows.pck and Linux.pck")
     parser.add_argument("--godot", type=Path, required=True, help="Locked Linux x86_64 editor")
-    parser.add_argument("--template", type=Path, required=True, help=TEMPLATE)
+    parser.add_argument("--template", type=Path, required=True, help=TEMPLATE + " (or signed CivicPulse.exe with --signing-receipt)")
     parser.add_argument("--out", type=Path, required=True, help="Unused directory outside the repository")
+    parser.add_argument("--channel", choices=("engineering", "release"), default="engineering",
+                        help="Packaging channel: default private engineering review or owner-cleared release")
+    parser.add_argument("--license-id", help="Approved SPDX/license identifier (required when --channel release)")
+    parser.add_argument("--signing-receipt", type=Path,
+                        help="Verified signing-receipt.json from scripts/sign_windows.py (optional, --channel release only)")
     args = parser.parse_args()
-    build(args.record.resolve(), args.godot.resolve(), args.template.resolve(), args.out.resolve())
+    build(args.record.resolve(), args.godot.resolve(), args.template.resolve(), args.out.resolve(),
+          channel=args.channel, license_id=args.license_id,
+          signing_receipt=args.signing_receipt)

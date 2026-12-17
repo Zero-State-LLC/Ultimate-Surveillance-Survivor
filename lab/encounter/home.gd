@@ -21,17 +21,38 @@ var profile := {}
 var date := ""
 var confirm_quit := false
 var face := FontVariation.new()
+var _a11y_rows: Array[Control] = []
 
 func _ready():
 	face.base_font = ThemeDB.fallback_font
 	face.variation_embolden = 0.8
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(1920,1080)
+	accessibility_name = "Ultimate Surveillance Survivor Title Menu"
+	accessibility_live = AccessibilityServer.LIVE_POLITE
+	for i in OPTIONS.size():
+		var item := Control.new()
+		item.mouse_filter = MOUSE_FILTER_IGNORE
+		item.position = Vector2(92, 351 + 74 * i)
+		item.size = Vector2(726, 68)
+		item.accessibility_name = OPTIONS[i]
+		item.accessibility_description = DETAIL[i]
+		add_child(item)
+		_a11y_rows.append(item)
+	_sync_accessibility()
 	hide()
+
+func _sync_accessibility():
+	var current_label: String = "Confirm quit" if confirm_quit else OPTIONS[index]
+	accessibility_description = "%s: %s" % [current_label, DETAIL[index]]
+	for i in _a11y_rows.size():
+		_a11y_rows[i].accessibility_name = "Confirm quit" if (i == index and confirm_quit) else OPTIONS[i]
+		_a11y_rows[i].accessibility_description = ("Selected. " if i == index else "") + DETAIL[i]
 
 func _notification(what: int):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and confirm_quit:
 		confirm_quit = false
+		_sync_accessibility()
 		queue_redraw()
 
 func open(data: Dictionary, day: String, controller: bool):
@@ -39,6 +60,7 @@ func open(data: Dictionary, day: String, controller: bool):
 	date = day
 	pad = controller
 	confirm_quit = false
+	_sync_accessibility()
 	show()
 	queue_redraw()
 
@@ -68,8 +90,11 @@ func event_action(event: InputEvent) -> String:
 	if accept:
 		if MODES[index]=="quit" and not confirm_quit:
 			confirm_quit = true
+			_sync_accessibility()
 			return ""
+		_sync_accessibility()
 		return MODES[index]
+	_sync_accessibility()
 	return ""
 
 func _text(x: float,y: float,text: String,px: int,color: Color,width := 800):

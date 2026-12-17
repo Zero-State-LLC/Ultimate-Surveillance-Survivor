@@ -16,6 +16,8 @@ var _peak := 0
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(1920,1080)
+	accessibility_name = "Run history"
+	accessibility_live = AccessibilityServer.LIVE_POLITE
 	hide()
 
 
@@ -29,6 +31,7 @@ func _line(x: int, y: int, width: int, value: String, tint := Color.WHITE, px :=
 	var label: Label = get_child(_used)
 	_used += 1
 	label.text = value
+	label.accessibility_name = value
 	label.horizontal_alignment = align
 	label.add_theme_font_size_override("font_size", maxi(px,36) if _large else px)
 	label.add_theme_color_override("font_color", tint)
@@ -84,8 +87,11 @@ func present(receipts: Array, index: int, pad: bool, large: bool) -> void:
 	if summary:
 		_line(700,962,660,("X" if pad else "C")+"   Copy summary",Palette.MINT)
 	_line(1420,962,436,("B" if pad else "Esc")+"   Back",DIM,26,HORIZONTAL_ALIGNMENT_RIGHT)
+	accessibility_description = summary if summary else ("No saved runs" if count == 0 else "Unreadable run")
 	for i in range(_used,get_child_count()):
-		get_child(i).hide()
+		var unused: Label = get_child(i)
+		unused.accessibility_name = ""
+		unused.hide()
 	queue_redraw()
 	show()
 

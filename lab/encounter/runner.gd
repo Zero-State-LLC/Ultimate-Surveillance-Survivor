@@ -1,10 +1,12 @@
 extends Node3D
-## #25 U-16. Original procedural rain suit. All lengths in street metres.
-const INK := "13243d"
-const SLATE := "304c68"
-const AMBER := "ffae18"
-const RUST := "d34c1c"
-const ICE := "d9fff9"
+## #25 U-16. Original procedural Civic Seam courier (docs/art/CHARACTER_DESIGN_BIBLE.md). All lengths in street metres.
+const INK := "141a22"
+const SLATE := "55626e"
+const COAT := "4a5143"
+const OCHRE := "c9942f"
+const HIDE := "6a4a33"
+const CYAN := "39c8d8"
+const ICE := CYAN
 const STEP := 0.86
 const BONE := 0.445
 
@@ -42,11 +44,17 @@ func _part(parent: Node3D, at: Vector3, size: Vector3, color: String, mesh: Mesh
 	if not _palette.has(color):
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = Color(color)
-		paint.roughness = 0.34 if color == INK else 0.72
-		if color in [AMBER,ICE]:
+		paint.roughness = 0.68
+		paint.metallic = 0.0
+		if color == CYAN:
 			paint.emission_enabled = true
 			paint.emission = Color(color)
-			paint.emission_energy_multiplier = 0.5
+			paint.emission_energy_multiplier = 0.85
+		elif color in [COAT, OCHRE]:
+			# Subtle self-lift keeps the charcoal-olive courier legible against dark wet asphalt.
+			paint.emission_enabled = true
+			paint.emission = Color(color)
+			paint.emission_energy_multiplier = 0.14
 		_palette[color] = paint
 	var part := MeshInstance3D.new()
 	parent.add_child(part)
@@ -81,7 +89,7 @@ func mark_occluder(model: Node3D):
 func _ready():
 	_outline.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_outline.albedo_color = Color("ffcf58dc")
+	_outline.albedo_color = Color("39c8d8dc")
 	_outline.no_depth_test = true
 	_outline.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_outline.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
@@ -99,43 +107,45 @@ func _ready():
 		_knees.append(knee)
 		_boots.append(boot)
 		_part(hip,Vector3(0,-0.21,0),Vector3(0.21,0.44,0.22),INK,_taper(1.22))
-		_part(knee,Vector3(0,0,-0.016),Vector3(0.217,0.23,0.239),SLATE)
+		_part(knee,Vector3(0,0,-0.016),Vector3(0.217,0.23,0.239),SLATE if side > 0 else INK)
 		_part(knee,Vector3(0,-0.21,0),Vector3(0.143,0.43,0.153),INK,_taper(1.36))
-		_part(knee,Vector3(0,-0.32,0),Vector3(0.177,0.067,0.18),AMBER,_taper(1.04))
+		_part(knee,Vector3(0,-0.32,0),Vector3(0.177,0.067,0.18),OCHRE,_taper(1.04))
 		_part(boot,Vector3(0,0.102,-0.04),Vector3(0.199,0.174,0.357),INK)
-		_part(boot,Vector3(0,0.018,-0.04),Vector3(0.18,0.036,0.32),ICE,BoxMesh.new())
+		_part(boot,Vector3(0,0.018,-0.04),Vector3(0.18,0.036,0.32),SLATE,BoxMesh.new())
 		var arm := _joint(_coat,Vector3(side*0.309,0.49,0))
 		var elbow := _joint(arm,Vector3(0,-0.334,0))
 		_arms.append(arm)
 		_elbows.append(elbow)
-		_part(arm,Vector3(0,-0.116,0),Vector3(0.232,0.48,0.251),AMBER)
-		_part(arm,Vector3(0,-0.193,0),Vector3(0.232,0.057,0.249),ICE,_taper(1.025))
-		_part(elbow,Vector3(0,-0.092,0),Vector3(0.185,0.37,0.21),RUST)
+		_part(arm,Vector3(0,-0.116,0),Vector3(0.232,0.48,0.251),COAT)
+		_part(arm,Vector3(0,-0.193,0),Vector3(0.232,0.057,0.249),OCHRE,_taper(1.025))
+		_part(elbow,Vector3(0,-0.092,0),Vector3(0.185,0.37,0.21),COAT)
 		_part(elbow,Vector3(0,-0.298,0),Vector3(0.163,0.216,0.186),INK)
 
-	_part(_coat,Vector3(0,0.304,0),Vector3(0.426,0.486,0.32),AMBER,_taper(1.33))
-	_part(_coat,Vector3(0,0.487,0),Vector3(0.665,0.27,0.432),AMBER)
-	_part(_coat,Vector3(0,0.03,0),Vector3(0.623,0.26,0.466),RUST,_taper(0.73))
-	_part(_coat,Vector3(0,0.047,0),Vector3(0.564,0.055,0.427),INK,_taper(0.95))
-	_part(_coat,Vector3(0,0.318,-0.192),Vector3(0.033,0.495,0.027),INK,BoxMesh.new()).rotation.x = -0.11
-	# Waterproof parcel with a reflective chevron pointing up the back.
-	_part(_coat,Vector3(0,0.297,0.224),Vector3(0.41,0.492,0.188),INK,BoxMesh.new())
-	_part(_coat,Vector3(0,0.517,0.248),Vector3(0.427,0.12,0.205),SLATE,BoxMesh.new())
+	_part(_coat,Vector3(0,0.304,0),Vector3(0.426,0.486,0.32),COAT,_taper(1.33))
+	_part(_coat,Vector3(0,0.487,0),Vector3(0.665,0.27,0.432),COAT)
+	_part(_coat,Vector3(0,0.03,0),Vector3(0.623,0.26,0.466),COAT,_taper(0.73))
+	_part(_coat,Vector3(0,0.047,0),Vector3(0.564,0.055,0.427),OCHRE,_taper(0.95))
+	_part(_coat,Vector3(0,0.318,-0.192),Vector3(0.033,0.495,0.027),OCHRE,BoxMesh.new()).rotation.x = -0.11
+	# Leather courier satchel with a subtle surveillance cyan signal chevron.
+	_part(_coat,Vector3(0,0.297,0.224),Vector3(0.41,0.492,0.188),HIDE,BoxMesh.new())
+	_part(_coat,Vector3(0,0.517,0.248),Vector3(0.427,0.12,0.205),OCHRE,BoxMesh.new())
 	for side: int in [-1,1]:
-		_part(_coat,Vector3(side*0.083,0.317,0.321),Vector3(0.205,0.081,0.018),ICE,BoxMesh.new()).rotation.z = -side*0.46
-		_part(_coat,Vector3(side*0.164,0.329,-0.155),Vector3(0.055,0.455,0.055),INK,BoxMesh.new()).rotation.x = -0.13
-	_part(_hood,Vector3.ZERO,Vector3(0.54,0.212,0.492),RUST)
-	_part(_hood,Vector3(0,0.18,-0.021),Vector3(0.46,0.475,0.482),AMBER)
+		_part(_coat,Vector3(side*0.083,0.317,0.321),Vector3(0.205,0.081,0.018),CYAN,BoxMesh.new()).rotation.z = -side*0.46
+		_part(_coat,Vector3(side*0.164,0.329,-0.155),Vector3(0.055,0.455,0.055),HIDE,BoxMesh.new()).rotation.x = -0.13
+	_part(_hood,Vector3.ZERO,Vector3(0.54,0.212,0.492),OCHRE)
+	_part(_hood,Vector3(0,0.18,-0.021),Vector3(0.46,0.475,0.482),COAT)
 	_part(_hood,Vector3(0,0.159,-0.159),Vector3(0.398,0.33,0.267),INK)
-	_part(_hood,Vector3(0,0.186,-0.265),Vector3(0.285,0.068,0.085),ICE)
-	_part(_hood,Vector3(0,0.289,-0.185),Vector3(0.421,0.071,0.286),AMBER)
+	_part(_hood,Vector3(0,0.186,-0.265),Vector3(0.285,0.068,0.085),CYAN)
+	_part(_hood,Vector3(0,0.289,-0.185),Vector3(0.421,0.071,0.286),OCHRE)
 	var rim := TorusMesh.new()
 	rim.inner_radius = 0.72
 	rim.outer_radius = 0.782
 	rim.rings = 32
 	rim.ring_segments = 6
-	var halo := _part(self,Vector3.UP*0.026,Vector3.ONE,"fff19e",rim)
-	halo.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var halo := _part(self,Vector3.UP*0.026,Vector3.ONE,CYAN,rim)
+	var halo_mat := (halo.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo.material_override = halo_mat
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # City also uses pose alone in its district tests.

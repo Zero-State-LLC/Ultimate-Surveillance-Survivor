@@ -1,0 +1,124 @@
+{
+  "source": {
+    "adapter.gd": "1fb29860c5756ee253b41e29984a9edaac5d2fb5acf4bcd784fc3d414db77668",
+    "adapter.gd.uid": "83edd146f37d934b531dfa03b9053428d58776c8a9162ac5d2e059537c3652d6",
+    "cast.gd": "627d167f12a8ae6961ae30f196dc05e7136fc01b8f4fca0d205643b323487f77",
+    "cast.gd.uid": "7b66861e2635517e6f16a48a92625f4083894ae2ef84dfe10ed05ec6b28bbba0",
+    "courier.gd": "4b843508fdd22e942cbf15143d645b5a1ea1f40abb7079084989d2f00d6b6263",
+    "courier.gd.uid": "cf58487136330b8cc74f12002f9ad0da9b3cdf8118c2941bc393f0ce17299551",
+    "export_presets.cfg": "4f7a4c1f0b01d3ade579dcb4a2f452d1c0660649e6f32e704a8dc591bb8145d1",
+    "hostiles.gd": "dfbeadf0c62b18552dc0ac2312a444b1d1d0e418e4b1725c425ae1896e3f033d",
+    "hostiles.gd.uid": "9a5105d434affeeb7e18eae1ccb439fd68d3e5e90ba481b0ccf72cc95d902e51",
+    "main.gd": "e1c0880249bc15aa22b5614dd002bbbf207bbe35306fd9be772d13bcae7fd9a2",
+    "main.gd.uid": "b1f463600619f878c657706421cae16b711e11b019382de4a5b75e2cc351a554",
+    "main.tscn": "c60b439c4a0d39eab7313ab63178b272fc628351eb21297ea96bb53a92cc02ca",
+    "models.gd": "f915fa6ec4f34321230f2c0ebc07fd34e9c7e4a4e74a018af4c75261aa4fd182",
+    "models.gd.uid": "ea31d8d93c1672933fa10a60bd26008c3e9aa18bd187c0bd9e350bd64e0f373f",
+    "motion.gd": "f50cb5f8af538fbd2a516984eb42dc933e755bdb4baf3e46d49a88edbaefa4f6",
+    "motion.gd.uid": "1c8d18b41a0ab7c2e414e94992e0d8f788b11e91125ea426c3e3f0431f70db37",
+    "overlay.gd": "f9d721ad9c4332122a3321f67e1323cc49e6c6c53b810979295f6e7e7c102a5d",
+    "overlay.gd.uid": "fdece8b9acc2585ab0c8aa5d905e2ce2d9e49b9d35ba45fab6ae425373b62e62",
+    "parts.gd": "0a915677fa50706f5874aba0607b5d553d2920e8ab32b8cd10de9c5b1b35de44",
+    "parts.gd.uid": "fdd6bfbee78037c8b332b5cb72fb62bcfd325fe3a9a527872ae2b6138f75f9b5",
+    "project.godot": "e6196280e90a7abe94bb63de646da52030021fd9f5a6791992bb64b14932f411",
+    "street.gd": "89218aeec160c779a83b27de897bea15ddd030a7be4888714b955ff0a320af41",
+    "street.gd.uid": "c25c32427ac389cf780a0912278ee41f168b65c3512e8e348cdc01fdfd558f56"
+  },
+  "interpreter": {
+    "version": "3.14.10",
+    "exe_sha256": "d718435b892db4ad5b547d12fec61be7baa7faf7a58d857ea58053be24c7a000",
+    "dll_sha256": "d8a06cc6ca3348925ea29e343e1c5c5895fe0bb433ff913e1cee44caf358aa6a",
+    "status": "pinned-windows-x64"
+  },
+  "editor": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643",
+  "exe": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562",
+  "pack": "ed4209e9627f9613318579774cf5b6cb0a473bbdebbc1972a78b584a168fa241",
+  "oracle": "d8e6b8f691f46cf0929ac3cb2da2015e081c5ee88b8ed1cc3c8a74b456bedf4c",
+  "tape": "8449c81e8795f60525c7701eee48e59d29a169ec1d0962dbe5bd99b40b97068f",
+  "runs_per_target": [
+    {
+      "events": 3483,
+      "first_contact": 125,
+      "first_hit": 6858,
+      "first_warning": 121,
+      "hp": 66,
+      "ordered": "9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08",
+      "outcome": "success",
+      "run": 1,
+      "state": "c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac",
+      "ticks": 16397
+    },
+    {
+      "events": 3483,
+      "first_contact": 125,
+      "first_hit": 6858,
+      "first_warning": 121,
+      "hp": 66,
+      "ordered": "9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08",
+      "outcome": "success",
+      "run": 2,
+      "state": "c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac",
+      "ticks": 16397
+    },
+    {
+      "events": 3483,
+      "first_contact": 125,
+      "first_hit": 6858,
+      "first_warning": 121,
+      "hp": 66,
+      "ordered": "9ef0a435c272a96bf056cb55c2f45fc748c01d01ebde9d0a3c9aaa421637ef08",
+      "outcome": "success",
+      "run": 3,
+      "state": "c86cea61745c52b1923b816591601af3a2276da512cdd8e0a600e41bd1d6e1ac",
+      "ticks": 16397
+    }
+  ],
+  "captures": {
+    "high": {
+      "adapter": "NVIDIA GeForce RTX 5060 Ti",
+      "interval_ms": {
+        "p50": 4.245,
+        "p95": 4.873,
+        "p99": 5.26,
+        "p100": 30.209
+      },
+      "sha256": {
+        "frame.png": "0514dbacaec07ef56eda1e0cba3d209cc88b2ae503aba7c3263fa61269e2724e",
+        "approach.png": "d04cb12e5bd30502626ee74d1a639b69264115c1448c328cb2494359c717c3bb",
+        "warning.png": "4904a4f08e1416116a46f5adb7c48a3469ea5c5d92f94fb83e215077da034738",
+        "before.png": "720992c4627d1ad25528f2b6a56c0a5efd7d7ee72f73190968cf48e22cdd5fb0",
+        "contact.png": "07f813694de680268d5bec74d361406ab7a2c926b817044c01c010641f711c60",
+        "inside.png": "613c9c2b438f805e25f3ca604968a90620a1c8cf6603266f72a5c3bc7f51ab7b",
+        "clear.png": "89b458f4dd89a1ea6923b30d4bf42b934472f9da67af9eaa7eb5971acf474f29",
+        "choice-1.png": "a30f1a41b6ff45c96d86d7fd5bf85403dc67f166345c57627ff1ea59489a20eb",
+        "choice-2.png": "af213c43bc8093926c246e1956fc2f17d221425f15e0c7334491bd7fc2d56dfb",
+        "pre-hit.png": "d121431dccd76babb8b07c012aee387cdfa6853fe3f89e66d9656c3060e32b5e",
+        "hit.png": "118a3f3367eba908d4e4410c0780d1930c5c19eed62cdc9de3a5fb3c1e7575e2",
+        "success.png": "4a69aaef4c7649bd5c80862085441354784b559cebca556752141fca516c913c"
+      }
+    },
+    "performance": {
+      "adapter": "NVIDIA GeForce RTX 5060 Ti",
+      "interval_ms": {
+        "p50": 1.446,
+        "p95": 3.226,
+        "p99": 4.739,
+        "p100": 24.848
+      },
+      "sha256": {
+        "frame.png": "08a29ae1b3256f7b3f877aa99d5be74b5be937d5a347f4ee057e8c0971477a66",
+        "approach.png": "20f0706a11719cb22a038847b36d66742105930bda5de60ae79f201f198450d8",
+        "warning.png": "686d46b4dbfab0ab2083adf8e38cdd4bc9a87fcf167c4ddde707690c0c593d5f",
+        "before.png": "ed60ee5802316eb555551c636321d6208f65fbe04e0e9de99ec6e76b0b6c0b95",
+        "contact.png": "0819facc608429d800b2b6f46a43fd1c01c5c0fdea6a04d85b367d28ba38d7a5",
+        "inside.png": "670a50475bd1cde869f19145f761cdbb2c336d8f69a794b3ae759e19f944f021",
+        "clear.png": "0caeb53a0e3bc1cacc17ff2c989d7c17393eee308d6e3c634cbd2eea7e11b31f",
+        "choice-1.png": "4c4e684ba38239b885ad550ec0478277f4cdc43296cadaba014fe80b0d59b09c",
+        "choice-2.png": "0abc654179b41aba0e54020555a071d348e09551777618988845757f075c0fba",
+        "pre-hit.png": "b6f4d51bc8e13114cf58b64eab49ce2f9375299efada7662aa78db29888400e0",
+        "hit.png": "d16661eb1d89e6b731ac7c4365ea985352de726db9b8cddf4835dbf4302f05d6",
+        "success.png": "bc37889ffd7c005fd371894f26926ab67c35db8877481c4a72f99a09bd5f4262"
+      }
+    }
+  }
+}

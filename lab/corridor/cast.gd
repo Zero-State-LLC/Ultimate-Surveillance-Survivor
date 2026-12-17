@@ -4,70 +4,195 @@ const Models := preload("res://models.gd")
 const UNIT := preload("res://adapter.gd").METRES
 var _models := Models.new()
 var _courier := Node3D.new()
-var _torso: MeshInstance3D
-var _limbs := []
+var _figure: Node3D
+var _tree: AnimationTree
 var _tick := -1
 var _seed: int
 var _frame: Dictionary
+var _heading := 0.0
+var _move := 0.0
+var _dash := 0.0
+var _fate := ""
+var _last := {}
+
+const RUN_SPEED := 4.5
+const UPPER := ["spine", "chest", "head", "upper_arm_L", "forearm_L", "upper_arm_R", "forearm_R"]
+const CAST_ARM := ["chest", "upper_arm_R", "forearm_R"]
 
 static func world(p: Vector2, h := 0.0) -> Vector3:
 	return Vector3(p.x * UNIT, h, -p.y * UNIT)
 
-static func _yaw(direction: Vector2) -> float:
+static func _yaw_of(direction: Vector2) -> float:
 	return atan2(-direction.x, direction.y)
 
 func _ready() -> void:
 	_courier.name = "Courier"
 	add_child(_courier)
-	_torso = _models.attach(_courier, "Jacket")
-	for side in [-1,1]:
-		var arm := _models.attach(_torso, "UpperArm", Vector3(.286*side,.48,0))
-		var elbow := _models.attach(arm, "Forearm", Vector3(0,-.31,0))
-		var leg := _models.attach(_courier, "Thigh")
-		var knee := _models.attach(leg, "Shin", Vector3(0,-.39,0))
-		var foot := _models.attach(knee, "Boot", Vector3(0,-.36,0))
-		_limbs.append([side,arm,elbow,leg,knee,foot])
+	_figure = _models.courier(_courier)
+	var signal_light := OmniLight3D.new()
+	signal_light.name = "Signal"
+	signal_light.light_color = Color("ffe9c4")
+	signal_light.light_energy = 0.55
+	signal_light.omni_range = 3.2
+	signal_light.omni_attenuation = 1.6
+	signal_light.light_specular = 0.0
+	signal_light.position = Vector3(0, 1.3, 0)
+	_courier.add_child(signal_light)
+	_build_tree()
 
-func _pose(s: Dictionary) -> void:
-	_courier.position = world(s.pos)
-	_courier.rotation.y = _yaw(s.facing)
-	var run := 1.0 if s.moving else 0.0
-	var phase: float = s.tick * .183
-	var lean := .55 if s.active else .19 * run
-	var lift := .848 - .112 * run * absf(sin(phase))
-	_torso.position.y = lift
-	_torso.rotation = Vector3(-lean, .16*run*sin(phase), 0)
-	for limb in _limbs:
-		var side: int = limb[0]
-		var swing := side * sin(phase) * run
-		var flex := maxf(0.0, side * cos(phase)) * run
-		limb[1].rotation = Vector3(-.26 - .63*swing,0,side*.12)
-		limb[2].rotation.x = .47 + .76*run
-		limb[3].position = Vector3(.117*side,lift,0)
-		limb[3].rotation.x = .12 + .62*swing + .31*flex
-		limb[4].rotation.x = -.24 - 1.15*flex
-		limb[5].rotation.x = -.12 - .62*swing + .24 + .43*flex
+func _exit_tree() -> void:
+	_models.free_library()
+
+func _clip(label: String) -> AnimationNodeAnimation:
+	var node := AnimationNodeAnimation.new()
+	node.animation = label
+	return node
+
+func _filtered(player: AnimationPlayer, bones: Array) -> AnimationNodeOneShot:
+	var shot := AnimationNodeOneShot.new()
+	shot.fadein_time = 0.04
+	shot.fadeout_time = 0.12
+	shot.filter_enabled = true
+	var reference := player.get_animation("run")
+	for i in reference.get_track_count():
+		var path := reference.track_get_path(i)
+		if path.get_subname_count() > 0 and bones.has(String(path.get_subname(0))):
+			shot.set_filter_path(path, true)
+	return shot
+
+## Locomotion is one graph: idle and run blend on measured ground speed, the dash and the two
+## filtered upper-body one-shots layer over it, and the terminal clips take over at the end.
+func _build_tree() -> void:
+	var player := _figure.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if player == null:
+		push_error("Courier asset has no clips")
+		return
+	for label in ["idle", "run"]:
+		player.get_animation(label).loop_mode = Animation.LOOP_LINEAR
+	var graph := AnimationNodeBlendTree.new()
+	for label in ["idle", "run", "dodge", "hurt", "fire", "defeat", "complete"]:
+		graph.add_node(label, _clip(label))
+	graph.add_node("run_scale", AnimationNodeTimeScale.new())
+	graph.add_node("dodge_seek", AnimationNodeTimeSeek.new())
+	graph.add_node("fate_seek", AnimationNodeTimeSeek.new())
+	graph.add_node("move", AnimationNodeBlend2.new())
+	graph.add_node("dash", AnimationNodeBlend2.new())
+	graph.add_node("shot", _filtered(player, CAST_ARM))
+	graph.add_node("flinch", _filtered(player, UPPER))
+	graph.add_node("fate", AnimationNodeBlend2.new())
+	graph.add_node("ending", AnimationNodeBlend2.new())
+	graph.connect_node("run_scale", 0, "run")
+	graph.connect_node("move", 0, "idle")
+	graph.connect_node("move", 1, "run_scale")
+	graph.connect_node("dodge_seek", 0, "dodge")
+	graph.connect_node("dash", 0, "move")
+	graph.connect_node("dash", 1, "dodge_seek")
+	graph.connect_node("shot", 0, "dash")
+	graph.connect_node("shot", 1, "fire")
+	graph.connect_node("flinch", 0, "shot")
+	graph.connect_node("flinch", 1, "hurt")
+	graph.connect_node("ending", 0, "defeat")
+	graph.connect_node("ending", 1, "complete")
+	graph.connect_node("fate_seek", 0, "ending")
+	graph.connect_node("fate", 0, "flinch")
+	graph.connect_node("fate", 1, "fate_seek")
+	graph.connect_node("output", 0, "fate")
+	_tree = AnimationTree.new()
+	_tree.name = "Motion"
+	_tree.tree_root = graph
+	_figure.add_child(_tree)
+	_tree.anim_player = _tree.get_path_to(player)
+	# Animation time is simulation time: the presenter advances it by ticks, never by wall clock.
+	_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_tree.active = true
+
+func _param(parameter: String, value: Variant) -> void:
+	if _tree:
+		_tree.set("parameters/" + parameter, value)
+
+func _pose(s: Dictionary, ticks: int) -> void:
+	var here := world(s.pos)
+	var goal := _yaw_of(s.facing)
+	var snap := ticks <= 0 or ticks > 30
+	var dt := 1.0 / 60.0 if snap else ticks / 60.0
+	var speed := 0.0
+	if not snap and _last.has("pos"):
+		speed = here.distance_to(_last.pos) / dt
+	var dashing: bool = s.active > 0
+	var running: bool = s.moving and not dashing
+	var turn := 0.0
+	if snap:
+		_heading = goal
+		_move = 1.0 if running else 0.0
+		_dash = 1.0 if dashing else 0.0
+	else:
+		var before := _heading
+		_heading = lerp_angle(_heading, goal, 1.0 - exp(-dt * 18.0))
+		turn = angle_difference(before, _heading) / dt
+		_move = move_toward(_move, 1.0 if running else 0.0, dt / 0.10)
+		_dash = move_toward(_dash, 1.0 if dashing else 0.0, dt / (0.05 if dashing else 0.14))
+	if dashing and not _last.get("dashing", false):
+		_param("dodge_seek/seek_request", 0.0)
+	if _last.has("hp") and s.hp < _last.hp and not snap:
+		_param("flinch/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	if _last.has("next_shot") and s.next_shot > _last.next_shot and not snap:
+		_param("shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	var fate: String = "" if s.outcome == "running" else ("complete" if s.outcome == "success" else "defeat")
+	if fate != _fate:
+		_fate = fate
+		_after = 0.0
+		_param("ending/blend_amount", 1.0 if fate == "complete" else 0.0)
+		_param("fate_seek/seek_request", 0.0 if not snap else 2.0)
+	_param("fate/blend_amount", 0.0 if fate == "" else 1.0)
+	_param("move/blend_amount", _move)
+	_param("dash/blend_amount", _dash)
+	# Stride is authored for RUN_SPEED. Scaling playback by measured speed keeps the planted foot still.
+	_param("run_scale/scale", clampf(speed / RUN_SPEED, 0.5, 1.5) if running and speed > 0.1 else 1.0)
+	_courier.position = here
+	_courier.rotation.y = _heading
+	_figure.rotation.z = clampf(-turn * 0.018, -0.2, 0.2) * _move
+	if _tree:
+		_tree.advance(dt)
+	_last = {"pos": here, "hp": s.hp, "next_shot": s.next_shot, "dashing": dashing}
+
+## The kernel stops stepping at a terminal outcome, so no more ticks arrive. Play the defeat or
+## completion clip out on presentation time. Nothing here reaches the simulation.
+const ENDING := 1.2
+var _after := 0.0
+
+func _finish() -> void:
+	if _fate == "" or _tree == null or _after >= ENDING:
+		return
+	var dt := minf(get_process_delta_time(), ENDING - _after)
+	_after += dt
+	_tree.advance(dt)
 
 func present(s: Dictionary, _camera: Camera3D, _status: String) -> void:
 	if _tick == s.tick and _seed == s.seed and is_same(_frame, s):
+		_finish()
 		return
 	if s.tick < _tick or _seed != s.seed:
 		for actor in _actors.values():
-			actor.free()
+			actor.root.free()
+		for ghost in _ghosts:
+			ghost.root.free()
 		_actors.clear()
+		_ghosts.clear()
+	var ticks: int = s.tick - _tick if _seed == s.seed else 0
 	_frame = s
 	_tick = s.tick
 	_seed = s.seed
+	_elapsed = ticks
 	for id in _actors.keys():
 		if not s.enemies.any(func(e): return e.id == id):
-			_actors[id].free()
-			_actors.erase(id)
+			_retire(id, ticks)
 	for sensor in _sensors.values():
 		sensor.socket.visible = false
 		sensor.field.visible = false
 		sensor.edge.visible = false
-	_pose(s)
+	_pose(s, ticks)
 	_effects(s)
+	_fade(ticks)
 	for c in s.cameras:
 		_sensor(c, str(c.id), c.contact, true)
 
@@ -122,9 +247,9 @@ func _sensor(fact: Dictionary, key: String, active: bool, fixed: bool) -> void:
 	item.socket.visible = true
 	item.socket.position = world(fact.pos)
 	if fixed:
-		item.socket.rotation.y = _yaw(fact.facing)
+		item.socket.rotation.y = _yaw_of(fact.facing)
 	elif live:
-		item.socket.rotation.y = _yaw(points[points.size() >> 1] - points[0])
+		item.socket.rotation.y = _yaw_of(points[points.size() >> 1] - points[0])
 	item.field.visible = live
 	item.edge.visible = live
 	item.head.visible = live
@@ -141,8 +266,9 @@ func _sensor(fact: Dictionary, key: String, active: bool, fixed: bool) -> void:
 			_ribbon(edge, world(points[i-1],.047), world(points[i],.047), .039)
 		item.field.mesh = _surface(fill)
 		item.edge.mesh = _surface(edge)
-	item.field.material_override = _ink(Color("ff272d73") if active else Color("ff8d1649"))
+	item.field.material_override = _ink(Color("ff272d2e") if active else Color("e0902f14"))
 	item.edge.material_override = _ink(Color("ff4649") if active else Color("ffbd47"))
+	item.head.set_instance_shader_parameter("flare", 2.6 if active else 1.0)
 
 
 # Reuse unit decals and marker nodes. The pool is bounded by simultaneous visible cues.
@@ -192,18 +318,46 @@ func _circle(at: Vector2, h: float, r: float, color: Color, style := "ring") -> 
 func _line(a: Vector2, b: Vector2, h: float, width: float, color: Color) -> void:
 	var d := a.distance_to(b) * UNIT
 	if d > .001:
-		_mark("line",world((a+b)*.5,h),Vector3(width,.014,d),color,_yaw(b-a))
+		_mark("line",world((a+b)*.5,h),Vector3(width,.014,d),color,_yaw_of(b-a))
+
+var _elapsed := 0
+var _ghosts := []
+const Motion := preload("res://motion.gd")
+
+func _retire(id: int, ticks: int) -> void:
+	var actor: Dictionary = _actors[id]
+	_actors.erase(id)
+	if ticks <= 0 or ticks > 30:
+		actor.root.free()
+		return
+	actor.root.name = "Fallen%d" % id
+	actor.left = 0.0
+	_ghosts.append(actor)
+
+## Defeated machines power down for a third of a second instead of vanishing.
+func _fade(ticks: int) -> void:
+	var dt := clampi(ticks, 0, 30) / 60.0
+	for ghost in _ghosts.duplicate():
+		ghost.left += dt
+		var k: float = ghost.left / 0.34
+		if k >= 1.0 or ticks <= 0 or ticks > 30:
+			ghost.root.free()
+			_ghosts.erase(ghost)
+			continue
+		ghost.root.position.y = ghost.base_y - 0.5 * k * k
+		ghost.root.rotation.z = 0.5 * k
+		ghost.root.scale = Vector3.ONE * (1.0 - 0.35 * k)
+		for mesh in ghost.meshes:
+			mesh.set_instance_shader_parameter("flare", maxf(0.0, 1.0 - k * 1.6))
+			mesh.set_instance_shader_parameter("flash", (1.0 - k) * 0.8)
 
 func _hostile(e: Dictionary, s: Dictionary) -> void:
 	if not _actors.has(e.id):
 		var model := _models.attach(self, e.kind)
 		model.name = "Hostile%d" % e.id
-		_actors[e.id] = model
-	var bot: MeshInstance3D = _actors[e.id]
-	var h: float = {"cableCarCorrelator":.37, "sutroSignalWitch":.73, "victorianVendor":.58}.get(e.kind,.94)
-	bot.position = world(e.pos, h + .046*sin(s.tick*.08+e.id))
-	bot.rotation.y = _yaw(e.facing)
-	bot.rotation.x = -.12 if e.moving and h > .85 else 0.0
+		_actors[e.id] = Motion.adopt(model, e, _models)
+	var actor: Dictionary = _actors[e.id]
+	Motion.drive(actor, e, s, world(e.pos), _yaw_of(e.facing), _elapsed)
 	var radius: float = e.radius * UNIT
 	_circle(e.pos,.061,radius,Color("0a132867"),"disc")
 	_circle(e.pos,.073,radius,FLARE if e.aware else SUN,"ring" if e.aware else "dash")

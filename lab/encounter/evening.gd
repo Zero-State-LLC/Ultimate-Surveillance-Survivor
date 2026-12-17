@@ -4,7 +4,8 @@ extends RefCounted
 const NIGHT_TICK := 7200
 const CORNERS := [Vector3(-6.7,3.2,6.7),Vector3(6.7,3.2,-6.7),
 	Vector3(6.7,3.2,6.7),Vector3(-6.7,3.2,-6.7)]
-const NEON := ["ff9573","62deff","ffd493","62e3d2","33ceff","ff647a","55edda"]
+# Muted Civic Seam motivated practical street lamps (docs/art/LIGHTING_BIBLE.md); zero cyberpunk neon.
+const PRACTICAL := ["c8a272","8eaab8","c4aa82","8ca4ab","7daab8","b88474","88adaa"]
 
 static func present(city, tick: int, reduced: bool) -> String:
 	var t := clampf(float(tick)/NIGHT_TICK,0,1)
@@ -23,7 +24,7 @@ static func present(city, tick: int, reduced: bool) -> String:
 	sky.ambient_light_energy = 0.83-0.30*smoothstep(0,1,t)
 	sky.fog_light_color = sky.background_color
 	sky.fog_density = 0.0022-0.0009*blue_hour
-	sky.glow_intensity = 0.42+0.21*lamps
+	sky.glow_intensity = 0.30+0.14*lamps
 	city._stream._unit.material.set_shader_parameter("luminous",0.32+1.22*lamps)
 	var index: int = rig._index
 	var pad: Dictionary = city._world.recipe.surfaces[index]
@@ -46,11 +47,11 @@ static func _lights(pool: Array, index: int, hub: Vector3, delta: Vector3, stren
 		var warm := i==0 or i==1 or pylon
 		var offset: Vector3 = axis*24.6+Vector3.UP*4.9 if pylon else CORNERS[i]
 		lamp.position = hub+offset
-		lamp.light_color = Color("ffb05e") if warm else Color(NEON[index])
-		lamp.omni_range = 12.0 if pylon else 9.8
-		lamp.omni_attenuation = 1.35
-		var gain := (0.12+strength)*fade
+		lamp.light_color = Color("ffb866") if warm else Color(PRACTICAL[index])
+		lamp.omni_range = 11.5 if pylon else 9.0
+		lamp.omni_attenuation = 1.45
+		var gain := (0.10+0.78*strength)*fade
 		if pylon:
 			gain *= smoothstep(4,14,absf(x-z))
-		lamp.light_energy = gain*(10.0 if pylon else 4.5)
+		lamp.light_energy = gain*(7.2 if pylon else 3.2)
 		lamp.visible = lamp.light_energy>0.001

@@ -73,6 +73,8 @@ func _play():
 			voice.play()
 
 func shutdown():
+	_enabled = false
+	set_process(false)
 	if _render.is_started():
 		_cancel.post()
 		_render.wait_to_finish()

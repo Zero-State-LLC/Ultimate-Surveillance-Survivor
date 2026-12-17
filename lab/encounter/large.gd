@@ -92,7 +92,16 @@ func _hud(state: Dictionary, pad: bool, caption: String, text: Dictionary, muted
 	_line(69,64,("START" if pad else "Esc")+"   Pause",40,MINT,1530,390)
 	_line(133,72,text.target,52)
 	var slot := 0
-	var crowded: bool = p.forecasts.filter(func(f): return not f.get("spent",false)).size() > 3
+	var seen_volleys := {}
+	var active_volleys := []
+	for ps in p.get("patternProjectiles", []):
+		if state.tick < int(ps.get("hitTick", 0)):
+			var vid: String = String(ps.get("volleyId", ""))
+			if vid and not seen_volleys.has(vid):
+				seen_volleys[vid] = true
+				active_volleys.append(ps)
+	var active_forecasts: int = p.forecasts.filter(func(f): return not f.get("spent",false)).size()
+	var crowded: bool = (active_forecasts + active_volleys.size()) > 3
 	for f in p.forecasts:
 		if f.get("spent",false):
 			continue
@@ -102,6 +111,16 @@ func _hud(state: Dictionary, pad: bool, caption: String, text: Dictionary, muted
 			_line(205,54,"%s −%d %s" % [source,f.damage,timer],36,ALERT,slot*480,480)
 		else:
 			_line(205,54,"%s   −%d HP   %s" % [source,f.damage,timer],38,ALERT,slot*640,640)
+		slot += 1
+	for ps in active_volleys:
+		if slot >= (4 if crowded else 3):
+			break
+		var timer := "%.2f s" % ((int(ps.hitTick) - state.tick) / 60.0)
+		var pname: String = String(ps.get("pattern", "volley")).to_upper()
+		if crowded:
+			_line(205,54,"%s −%d %s" % [pname,int(ps.get("damage",8)),timer],36,ALERT,slot*480,480)
+		else:
+			_line(205,54,"%s   −%d HP   %s" % [pname,int(ps.get("damage",8)),timer],38,ALERT,slot*640,640)
 		slot += 1
 	if text.has("policy"):
 		_line(259 if slot else 205,54,text.policy,38,GOLD)

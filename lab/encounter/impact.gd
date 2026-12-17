@@ -26,6 +26,9 @@ func reset():
 	_mesh.clear_surfaces()
 	_surface.hide()
 
+func hits() -> Dictionary:
+	return _hits
+
 func _point(body: Dictionary) -> Vector3:
 	return Vector3(body.x,body.y,body.z) / 256.0
 

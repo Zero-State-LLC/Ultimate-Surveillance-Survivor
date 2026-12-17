@@ -47,6 +47,11 @@ var transit: Node3D
 var cues := Cues.new()
 var large := preload("res://large.gd").new()
 var impact := preload("res://impact.gd").new()
+const HordeMesh := preload("res://horde_mesh.gd")
+var horde := HordeMesh.new()
+var projectiles := preload("res://projectile_mesh.gd").new()
+var spectacle := preload("res://spectacle.gd").new()
+var density_rules := false
 var enlarged := false
 var captions := true
 var reduced := false
@@ -95,10 +100,14 @@ func _ready():
 		run_seed = args[slot]
 		explicit_seed = true
 	shooting = args.has("--cards") or args.has("--crossings")
+	if shooting:
+		# Keep fixed 1920x1080 capture framebuffer for deterministic --cards/--crossings stills.
+		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	contracts = args.has("--contracts") and not shooting
 	workshop = not contracts and args.has("--workshop") and not shooting
 	patrol = (contracts or workshop or args.has("--patrol")) and not shooting
 	network = patrol or args.has("--network")
+	density_rules = args.has("--density") and not shooting
 	var preferences: Dictionary = {} if shooting else Archive.new().load().get("preferences",{})
 	if preferences.get("controls") is Dictionary:
 		controls.restore(preferences.controls)
@@ -110,6 +119,9 @@ func _ready():
 	add_child(cues)
 	add_child(score)
 	add_child(impact)
+	add_child(horde)
+	add_child(projectiles)
+	add_child(spectacle)
 	_apply_settings(Options.checked(preferences.get("settings")))
 	enlarged = enlarged or args.has("--large")
 	reduced = reduced or args.has("--reduced")
@@ -189,6 +201,8 @@ func reset(prefix = null) -> bool:
 	decision = ""
 	generation += 1
 	impact.reset()
+	projectiles.reset()
+	spectacle.reset()
 	cues.reset()
 	dash = false
 	acknowledge = false
@@ -212,19 +226,20 @@ func reset(prefix = null) -> bool:
 		lessons.controls = controls
 		admitted = course.operation("quick",SEED,"chorus","assist")
 	elif operation:
-		admitted = course.operation(operation,run_seed,KITS[kit],LEVELS[difficulty])
+		admitted = course.operation(operation,run_seed,KITS[kit],LEVELS[difficulty],density_rules)
 	elif contracts:
-		admitted = course.extraction(SEED,KITS[kit],LEVELS[difficulty])
+		admitted = course.extraction(SEED,KITS[kit],LEVELS[difficulty],density_rules)
 	elif workshop:
-		admitted = course.workshop(SEED,KITS[kit],LEVELS[difficulty])
+		admitted = course.workshop(SEED,KITS[kit],LEVELS[difficulty],density_rules)
 	elif patrol:
-		admitted = course.patrol(SEED,KITS[kit],LEVELS[difficulty])
+		admitted = course.patrol(SEED,KITS[kit],LEVELS[difficulty],density_rules)
 	else:
 		admitted = course.begin(SEED,network)
 	if not admitted or not city.reset(course.world.recipe, generation):
 		push_error("Could not load encounter study")
 		get_tree().quit(1)
 		return false
+	horde.reset(course.world.recipe)
 	_install_scenery()
 	signals.operation = operation
 	info.run_label = ""
@@ -269,29 +284,35 @@ func _show_state() -> Dictionary:
 	report.time_of_day = preload("res://evening.gd").present(city,course.state.tick,reduced)
 	var present := {}
 	for enemy in course.state.pulse.enemies:
-		present[enemy.id] = true
+		if not HordeMesh.is_mass_kind(enemy.kind):
+			present[enemy.id] = true
 	for id in vendors.keys():
 		if not present.has(id):
 			vendors[id].queue_free()
 			vendors.erase(id)
 	for enemy in course.state.pulse.enemies:
+		if HordeMesh.is_mass_kind(enemy.kind):
+			continue
 		if not vendors.has(enemy.id):
-			vendors[enemy.id] = _vendor() if enemy.kind == "victorianVendor" else _actor(enemy.kind)
+			vendors[enemy.id] = _actor(enemy.kind)
 			city._actor.mark_occluder(vendors[enemy.id])
 		var model: Node3D = vendors[enemy.id]
 		model.position = Vector3(enemy.x,enemy.y,enemy.z)/256.0
-		if enemy.kind == "victorianVendor":
-			model.rotation.y = 0.0 if reduced else course.clock() * 0.012
-		else:
-			var dx: int = course.state.player.x - enemy.x
-			var dz: int = course.state.player.z - enemy.z
-			model.rotation.y = atan2(dx,dz)
-			if not reduced and enemy.kind in ["fogAnalyticsCloud","interceptorDrone"]:
-				model.position.y += 0.13 * sin(course.clock()*0.07 + int(enemy.id))
+		var dx: int = course.state.player.x - enemy.x
+		var dz: int = course.state.player.z - enemy.z
+		model.rotation.y = atan2(dx,dz)
 		if enemy.kind in ["improperSearchDaemon","algorithmicModerate"]:
 			model.present(course.state,reduced)
 		model.visible = enemy.hp > 0
 	impact.present(course.state,vendors,reduced,reduced)
+	horde.present(course.state, impact.hits(), reduced, info.contrast, quality, city._camera.position)
+	projectiles.present(course.state, info.contrast)
+	var district_idx := 0
+	for di in course.world.recipe.districts.size():
+		if course.world.recipe.districts[di].name == report.district:
+			district_idx = di
+			break
+	spectacle.present(course.state, district_idx, quality, reduced, info.contrast)
 	info.reduced = reduced
 	info.enlarged = enlarged or (choosing and _selection.has("row"))
 	info.caption = cues.caption() if captions else ""
@@ -379,6 +400,12 @@ func _front_input(event: InputEvent):
 			"changed":
 				_apply_settings(options.values)
 				unsaved = false
+			"backup":
+				var backed: Dictionary = journal.backup_profile()
+				if backed.get("ok", false):
+					options.set_notice("Profile backup saved")
+				else:
+					options.set_error("Could not back up profile.")
 			"save":
 				if not unsaved and not journal.save_preference("settings",_settings()):
 					options.set_error("Session only. Back again to exit.")
@@ -500,6 +527,28 @@ func _exit_tree():
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
 	journal.leave(course)
 
+func _active_playbacks() -> Array[AudioStreamPlayback]:
+	var active: Array[AudioStreamPlayback] = []
+	for voice in score._voices + cues.players + cues._voices:
+		if voice.has_stream_playback():
+			active.append(voice.get_stream_playback())
+	return active
+
+func _wait_audio_mix(count: int, draining: Array[AudioStreamPlayback] = [], max_msec := 2000):
+	var mixes := 0
+	var last_epoch := Time.get_ticks_usec() / 1000000.0 - AudioServer.get_time_since_last_mix()
+	var deadline := Time.get_ticks_msec() + max_msec
+	while is_inside_tree() and Time.get_ticks_msec() < deadline:
+		var pending := draining.any(func(pb): return pb.get_reference_count() > 1)
+		if mixes >= count and not pending:
+			return
+		OS.delay_msec(10)
+		await get_tree().process_frame
+		var epoch := Time.get_ticks_usec() / 1000000.0 - AudioServer.get_time_since_last_mix()
+		if epoch - last_epoch > 0.004:
+			mixes += 1
+			last_epoch = epoch
+
 func silence():
 	if pad_id in Input.get_connected_joypads():
 		Input.stop_joy_vibration(pad_id)
@@ -507,12 +556,18 @@ func silence():
 	leaving = true
 	set_physics_process(false)
 	set_process_input(false)
-	# Drain the audio mixer's outstanding play commands before stopping voices.
+	score.set_process(false)
+	# Yield to the audio mixer thread so queued play commands run before stop(),
+	# then confirm stopped playbacks are released before teardown.
 	await get_tree().process_frame
-	await get_tree().create_timer(0.08, true, false, true).timeout
+	var draining := _active_playbacks()
+	if not draining.is_empty():
+		await _wait_audio_mix(1, [], 1500)
+		draining = _active_playbacks()
 	score.shutdown()
 	cues.shutdown()
-	await get_tree().create_timer(0.35, true, false, true).timeout
+	await _wait_audio_mix(2, draining, 2000)
+	draining.clear()
 
 func close_lab():
 	if not leaving:
@@ -885,6 +940,7 @@ func _advance(command: Dictionary):
 				cursor = 0
 				signals.hide()
 	impact.consume(before,course.state,course.events)
+	spectacle.consume(course.state,course.events)
 	cues.present(before,course.state,course.events)
 	if before.tick == course.clock():
 		return
@@ -901,6 +957,7 @@ func _advance(command: Dictionary):
 
 func _review_feedback(before: Dictionary):
 	impact.consume(before,course.state,course.events)
+	spectacle.consume(course.state,course.events)
 	info.consume(course.events,before)
 	# Fast-forward still retires and projects captions, without playing a burst of sound.
 	var silent := cues.muted
@@ -1238,30 +1295,7 @@ func _cached_mat(key: String, color: Color, unshaded: bool, metallic := 0.0, rou
 		_actor_mats[key] = mat
 	return _actor_mats[key]
 
-# A rotating kiosk with scalloped enamel canopy and an illuminated waist.
-func _vendor() -> Node3D:
-	var model := Node3D.new()
-	add_child(model)
-	for layer in [[0.14,0.28,0.54,0.44,"263042"], [0.73,0.9,0.39,0.39,"921637"],
-			[1.22,0.08,0.41,0.41,"ffeb99"], [1.37,0.22,0.4,0.4,"171d29"],
-			[1.55,0.14,0.71,0.71,"ff4164"], [1.81,0.38,0.71,0.21,"b31b45"],
-			[2.04,0.1,0.22,0.15,"ffeb99"]]:
-		var node := MeshInstance3D.new()
-		var mesh_key := "cyl:%s:%s:%s:%s" % [layer[1],layer[2],layer[3],layer[4]]
-		if not _actor_meshes.has(mesh_key):
-			var part := CylinderMesh.new()
-			part.radial_segments = 8
-			part.height = layer[1]
-			part.bottom_radius = layer[2]
-			part.top_radius = layer[3]
-			part.material = _cached_mat("v:" + layer[4], Color(layer[4]), layer[4] == "ffeb99")
-			_actor_meshes[mesh_key] = part
-		node.mesh = _actor_meshes[mesh_key]
-		node.position.y = layer[0]
-		model.add_child(node)
-	return model
-
-# Distinct toy-scale enamel silhouettes. All dimensions in metres.
+# Hero/boss individual Node3D silhouettes (mass fodder renders via HordeMesh MultiMesh + VAT).
 func _actor(kind: String) -> Node3D:
 	if kind == "algorithmicModerate":
 		var scales := preload("res://moderate_view.gd").new()
@@ -1271,52 +1305,38 @@ func _actor(kind: String) -> Node3D:
 		var bell := preload("res://daemon_view.gd").new()
 		add_child(bell)
 		return bell
+	# Civic Seam Cable-Car Correlator (maroon body, brass belt, bone clerestory, ink windows, navy roof, amber lamps).
 	var body := Node3D.new()
 	add_child(body)
-	var ink := Color("182039")
-	var brass := Color("ec954a")
-	var enamel := Color("c52d52")
-	var light := Color("fef48e")
-	match kind:
-		"interceptorDrone":
-			_block(body,Vector3(0,1.45,0),Vector3(1.35,0.36,0.58),ink)
-			for side in [-1,1]:
-				_block(body,Vector3(0.63*side,1.58,0),Vector3(0.32,0.24,1.1),brass)
-				_block(body,Vector3(0.63*side,1.58,0.56),Vector3(0.26,0.12,0.04),light)
-			_block(body,Vector3(0,1.48,0.32),Vector3(0.58,0.19,0.08),light)
-		"fogAnalyticsCloud":
-			for i in 5:
-				var a := TAU*i/5
-				_block(body,Vector3(cos(a)*0.5,1.5,sin(a)*0.5),Vector3(0.54,0.7,0.54),Color("9265ce")).rotation.y = -a
-			_block(body,Vector3(0,1.2,0),Vector3(0.95,0.15,0.95),light)
-		"cableCarCorrelator":
-			_block(body,Vector3(0,0.62,0),Vector3(1.22,1,1.75),enamel)
-			_block(body,Vector3(0,1.28,0),Vector3(1,0.44,1.51),ink)
-			_block(body,Vector3(0,1.58,0),Vector3(1.3,0.16,1.78),brass)
-			for side in [-1,1]:
-				_block(body,Vector3(0.39*side,0.65,0.89),Vector3(0.26,0.18,0.07),light)
-		_:
-			var warden := kind == "relayWarden"
-			var witch := kind == "sutroSignalWitch"
-			for side in [-1,1]:
-				_block(body,Vector3(side*0.19,0.4,0),Vector3(0.24,0.8,0.31),ink)
-				if warden:
-					_block(body,Vector3(side*0.54,1,0.15),Vector3(0.36,1.6,0.55),brass)
-				if witch:
-					_block(body,Vector3(side*0.34,1.88,0),Vector3(0.07,1.24,0.07),light).rotation.z = -side*0.29
-			_block(body,Vector3(0,1.04,0),Vector3(0.76,0.87,0.55),Color("783bcb") if witch else enamel)
-			_block(body,Vector3(0,1.68,0),Vector3(0.56,0.46,0.53),ink)
-			_block(body,Vector3(0,1.7,0.28),Vector3(0.49,0.11,0.04),light)
+	var ink := Color("141a22")
+	var navy := Color("26323f")
+	var steel := Color("3a4754")
+	var maroon := Color("6e2a2c")
+	var bone := Color("cfc5ae")
+	var brass := Color("a68449")
+	var amber := Color("ffb648")
+	_block(body,Vector3(0,0.68,0),Vector3(0.98,0.48,1.76),maroon)
+	_block(body,Vector3(0,0.95,0),Vector3(1.04,0.07,1.82),brass)
+	_block(body,Vector3(0,1.18,0),Vector3(0.92,0.40,1.66),bone)
+	_block(body,Vector3(0,1.18,0),Vector3(0.95,0.24,1.34),ink)
+	_block(body,Vector3(0,1.44,0),Vector3(1.08,0.10,1.86),navy)
+	_block(body,Vector3(0,1.56,0),Vector3(0.62,0.14,1.42),steel)
+	_block(body,Vector3(0,1.56,0.73),Vector3(0.42,0.09,0.04),amber,true)
+	_block(body,Vector3(0,1.72,0.46),Vector3(0.16,0.18,0.16),brass)
+	_block(body,Vector3(0,0.34,0),Vector3(0.76,0.22,1.38),ink)
+	for side in [-1,1]:
+		_block(body,Vector3(0.38*side,0.20,0.12),Vector3(0.20,0.40,0.26),ink)
+		_block(body,Vector3(0.32*side,0.74,0.90),Vector3(0.18,0.16,0.06),amber,true)
 	return body
 
-func _block(body: Node3D, point: Vector3, extent: Vector3, color: Color) -> MeshInstance3D:
+func _block(body: Node3D, point: Vector3, extent: Vector3, color: Color, unshaded := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var hex := color.to_html(false)
-	var mesh_key := "box:%.3f:%.3f:%.3f:%s" % [extent.x,extent.y,extent.z,hex]
+	var mesh_key := "box:%.3f:%.3f:%.3f:%s:%d" % [extent.x,extent.y,extent.z,hex,int(unshaded)]
 	if not _actor_meshes.has(mesh_key):
 		var shape := BoxMesh.new()
 		shape.size = extent
-		shape.material = _cached_mat("b:" + hex, color, color.g > 0.9, 0.36, 0.32)
+		shape.material = _cached_mat("b:" + hex + (":u" if unshaded else ""), color, unshaded, 0.0, 0.68)
 		_actor_meshes[mesh_key] = shape
 	node.mesh = _actor_meshes[mesh_key]
 	node.position = point
