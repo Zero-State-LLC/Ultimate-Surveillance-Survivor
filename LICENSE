@@ -1,0 +1,36 @@
+Zero State LLC Commercial License (LicenseRef-ZeroState-Commercial)
+
+Copyright (c) 2026 Zero State LLC. All rights reserved.
+
+1. Scope
+This license governs the source code, scripts, specifications, procedural
+geometry, shader code, procedural audio recipes, and original documentation
+authored by Zero State LLC and its contributors in the Ultimate Surveillance
+Survivor repository (collectively, the "Software").
+
+2. Permitted Use
+Subject to compliance with this license:
+- Repository source access is provided for inspection, verification, and
+  authorized development contribution under the repository's agent and
+  maintainer policies.
+- Authorized offline release packages distributed by Zero State LLC may be
+  installed and executed privately by end users on supported personal hardware
+  for non-redistributable personal play.
+
+3. Restrictions
+Except as expressly authorized in writing by Zero State LLC, you may not
+redistribute, sell, sublicense, publish modified binary builds, or exploit
+the Software or derivative games commercially.
+
+4. Third-Party Components
+Packaged distributions include Godot Engine runtime binaries and third-party
+open-source components subject to their respective licenses and copyright
+notices, which are shipped alongside every build in `Godot-notices.json`.
+Nothing in this license restricts rights granted by those upstream licenses.
+
+5. Disclaimer of Warranty
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+ZERO STATE LLC BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM OR IN CONNECTION WITH THE SOFTWARE.

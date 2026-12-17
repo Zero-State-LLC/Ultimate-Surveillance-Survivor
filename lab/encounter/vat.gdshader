@@ -61,13 +61,23 @@ void vertex() {
 	float hit = clamp(INSTANCE_CUSTOM.w, 0.0, 1.0);
 
 	if (!reduced_motion) {
-		vec3 base_delta = sample_track_pos(vid, 0, frame_f, tex_sz, frames, tracks);
-		vec3 active_delta = sample_track_pos(vid, track, frame_f, tex_sz, frames, tracks);
-		vec3 delta = mix(base_delta, active_delta, blend);
+		vec3 delta;
+		vec3 mixed_n;
+		if (blend <= 0.001 || track == 0) {
+			delta = sample_track_pos(vid, 0, frame_f, tex_sz, frames, tracks);
+			mixed_n = sample_track_norm(vid, 0, frame_f, NORMAL, tex_sz, frames, tracks);
+		} else if (blend >= 0.999) {
+			delta = sample_track_pos(vid, track, frame_f, tex_sz, frames, tracks);
+			mixed_n = sample_track_norm(vid, track, frame_f, NORMAL, tex_sz, frames, tracks);
+		} else {
+			vec3 base_delta = sample_track_pos(vid, 0, frame_f, tex_sz, frames, tracks);
+			vec3 active_delta = sample_track_pos(vid, track, frame_f, tex_sz, frames, tracks);
+			delta = mix(base_delta, active_delta, blend);
 
-		vec3 base_n = sample_track_norm(vid, 0, frame_f, NORMAL, tex_sz, frames, tracks);
-		vec3 active_n = sample_track_norm(vid, track, frame_f, NORMAL, tex_sz, frames, tracks);
-		vec3 mixed_n = mix(base_n, active_n, blend);
+			vec3 base_n = sample_track_norm(vid, 0, frame_f, NORMAL, tex_sz, frames, tracks);
+			vec3 active_n = sample_track_norm(vid, track, frame_f, NORMAL, tex_sz, frames, tracks);
+			mixed_n = mix(base_n, active_n, blend);
+		}
 		if (length(mixed_n) > 0.001) {
 			NORMAL = normalize(mixed_n);
 		}
