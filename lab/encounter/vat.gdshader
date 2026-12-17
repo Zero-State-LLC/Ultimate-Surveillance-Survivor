@@ -3,14 +3,15 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // Preserve Runner.ENEMY_PIXEL (1) stencil write so the courier reveal outline renders through MultiMesh hordes.
 stencil_mode write, compare_always, 1;
 
-// DENSITY-2: Vertex Animation Texture (VAT) shader driven exclusively by INSTANCE_CUSTOM.
+// DENSITY-2: Civic Seam Vertex Animation Texture (VAT) shader driven exclusively by INSTANCE_CUSTOM.
+// Material response matches docs/art/CHARACTER_DESIGN_BIBLE.md & lab/corridor/models.gd:
+// faceted matte civic hulls with cool rim & subtle self-lift against dark wet asphalt,
+// rationed emissive practicals on UV2.y == 1.0, and warm rim hit-flash that preserves silhouette.
 // INSTANCE_CUSTOM:
 //   .x = normalized animation phase [0, 1)
 //   .y = track index (0 = idle/patrol, 1 = pursuit/hover, 2 = windup/cast)
 //   .z = blend weight between idle track 0 and active track [0, 1]
 //   .w = hit flash / recoil intensity [0, 1]
-// Mesh vertex colors are pre-baked in linear space; MultiMesh INSTANCE_COLOR stays neutral white
-// so per-part ink/brass/enamel/lamp contrast matches the handcrafted Civic Pulse actors.
 uniform sampler2D vat_pos : filter_nearest, repeat_disable;
 uniform sampler2D vat_norm : filter_nearest, repeat_disable;
 uniform int vat_frames = 16;
@@ -19,6 +20,7 @@ uniform float vat_time = 0.0;
 uniform bool high_contrast = false;
 uniform bool reduced_motion = false;
 uniform float neon_boost = 0.0;
+uniform vec3 cool_rim_tint : source_color = vec3(0.56, 0.71, 0.84);
 
 varying vec4 inst_color;
 varying float hit_flash;
@@ -71,8 +73,8 @@ void vertex() {
 		}
 
 		// Subtle impact squash/recoil on hit without mutating world position.
-		float squash = hit * 0.08;
-		vec3 scaled = VERTEX * vec3(1.0 + squash, 1.0 - squash * 0.5, 1.0 + squash);
+		float squash = hit * 0.06;
+		vec3 scaled = VERTEX * vec3(1.0 + squash, 1.0 - squash * 0.4, 1.0 + squash);
 		VERTEX = scaled + delta;
 	}
 
@@ -83,12 +85,16 @@ void vertex() {
 
 void fragment() {
 	vec3 base_albedo = inst_color.rgb;
-	vec3 flash_tint = vec3(1.0, 0.92, 0.70);
-	ALBEDO = mix(base_albedo, flash_tint, hit_flash * 0.30);
-	// Match original toy-scale PBR enamel/brass sheen on hulls; warm visors/lamps glow unshaded.
-	METALLIC = mix(0.36, 0.0, emissive_mask);
-	ROUGHNESS = mix(0.32, 0.85, emissive_mask);
-	float lamp_glow = emissive_mask * (0.95 + neon_boost * 0.30);
-	float rim_hc = high_contrast ? pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * 0.45 : 0.0;
-	EMISSION = base_albedo * lamp_glow + flash_tint * (hit_flash * 0.28 + rim_hc);
+	vec3 paint = mix(base_albedo, vec3(1.0, 0.9, 0.78), hit_flash * 0.22);
+	// Matte civic hulls; practical glow surfaces cut albedo so their emissive reads cleanly.
+	ALBEDO = paint * mix(1.0, 0.30, emissive_mask);
+	METALLIC = 0.0;
+	ROUGHNESS = mix(0.68, 0.85, emissive_mask);
+	SPECULAR = 0.35;
+	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float lift = mix(0.08, 0.0, emissive_mask);
+	float lamp_glow = emissive_mask * (2.2 + neon_boost * 0.35);
+	vec3 cool_rim = cool_rim_tint * (high_contrast ? 0.55 : 0.26) * edge;
+	vec3 warm_flash = vec3(1.0, 0.8, 0.6) * hit_flash * (0.12 + 1.4 * edge);
+	EMISSION = base_albedo * (lamp_glow + lift) + cool_rim + warm_flash;
 }

@@ -261,14 +261,13 @@ func present(state: Dictionary, hits: Dictionary, reduced: bool, high_contrast: 
 		var ey := float(enemy.get("y", 0)) * INV_Q
 		var c := 1.0
 		var s := 0.0
-		if arch != Vat.ARCH_VENDOR:
-			var ddx := px - ex
-			var ddz := pz - ez
-			var len_sq := ddx * ddx + ddz * ddz
-			if len_sq > 1e-8:
-				var inv_len := 1.0 / sqrt(len_sq)
-				c = ddz * inv_len
-				s = ddx * inv_len
+		var ddx := px - ex
+		var ddz := pz - ez
+		var len_sq := ddx * ddx + ddz * ddz
+		if len_sq > 1e-8:
+			var inv_len := 1.0 / sqrt(len_sq)
+			c = ddz * inv_len
+			s = ddx * inv_len
 
 		var hit_intensity := 0.0
 		var id_str := ""
@@ -366,14 +365,13 @@ func present_synthetic(entities: Array, tick: int, reduced: bool, high_contrast:
 		var ez := float(iz) * INV_Q
 		var c := 1.0
 		var s := 0.0
-		if arch != Vat.ARCH_VENDOR:
-			var ddx := px - ex
-			var ddz := pz - ez
-			var len_sq := ddx * ddx + ddz * ddz
-			if len_sq > 1e-8:
-				var inv_len := 1.0 / sqrt(len_sq)
-				c = ddz * inv_len
-				s = ddx * inv_len
+		var ddx := px - ex
+		var ddz := pz - ez
+		var len_sq := ddx * ddx + ddz * ddz
+		if len_sq > 1e-8:
+			var inv_len := 1.0 / sqrt(len_sq)
+			c = ddz * inv_len
+			s = ddx * inv_len
 
 		var hit_intensity: float = enemy.get("hit", 0.0)
 		var track := 0.0

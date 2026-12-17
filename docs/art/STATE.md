@@ -1,6 +1,6 @@
 # Art direction pass: state and handoff
 
-Branch `feature/art-direction-restoration`, cut from `integration/ultimate`. Last updated 2026-12-16.
+Branch `integration/ultimate` (corridor pass merged via PR #46; `lab/encounter` cast & signal-spectacle port on `feat/encounter-civic-seam-cast`). Last updated 2026-12-17.
 
 ## Done and verified in the game
 
@@ -9,10 +9,11 @@ Branch `feature/art-direction-restoration`, cut from `integration/ultimate`. Las
 - Seven opponents and two props rebuilt, each with its own procedural motion. [Character bible](CHARACTER_DESIGN_BIBLE.md).
 - Cast ported from Blender exports to runtime GDScript, so the repository holds no model files. Asset test in the corridor verifier, exposure band check, close-up review recorder.
 - Full corridor verification passes on source and packaged build. [Visual QA](VISUAL_QA.md), [performance](PERFORMANCE_REPORT.md).
+- `lab/encounter` (`CivicPulse`) cast, matte/cool-rim VAT shader, courier palette, boss/correlator finishes, directional dart projectiles, evening practical lamps, and `spectacle.gd` aligned with the Civic Seam palette and signal hierarchy (preserving dusk-to-night continuity, `ENEMY_PIXEL` stencil mask, and 1,000-unit VAT throughput).
 
 ## Not done
 
-Listed under "Known limitations" in [visual QA](VISUAL_QA.md). The largest are: other scenes untouched, opponent surface detail, courier stop settle and cloth, and no human playtest.
+Listed under "Known limitations" in [visual QA](VISUAL_QA.md). The largest are: `lab/districts` standalone moods, frozen `lab/relay`, and title shell lighting remain unchanged; opponent secondary surface detail; courier stop settle and cloth; and no human playtest.
 
 ## Decisions waiting for the owner
 

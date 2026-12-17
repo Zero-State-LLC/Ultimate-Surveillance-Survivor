@@ -197,6 +197,16 @@ func _run():
 	var pst := pmesh.stats()
 	check(pst.allocated == 2048 and pst.buffer_floats == 2048 * 20 and pst.visible == 4 and pst.physics_nodes == 0,
 		"ProjectileMesh projects 4 mixed projectiles with zero physics nodes")
+	var dart_surf := ProjectileMesh._build_dart_mesh().surface_get_arrays(0)
+	var dverts: PackedVector3Array = dart_surf[Mesh.ARRAY_VERTEX]
+	var dnorms: PackedVector3Array = dart_surf[Mesh.ARRAY_NORMAL]
+	var dart_inverted := 0
+	for ti in range(0, dverts.size(), 3):
+		var fn := (dverts[ti + 2] - dverts[ti]).cross(dverts[ti + 1] - dverts[ti])
+		if fn.dot(dnorms[ti]) <= 0.0:
+			dart_inverted += 1
+	check(dverts.size() == 24 and dart_inverted == 0,
+		"ProjectileMesh faceted dart has 8 CW outward triangles: inverted=" + str(dart_inverted))
 	pmesh.free()
 
 	# 6. 3x deterministic replay parity under uss-rules-002 (and confirm uss-rules-001 unchanged).

@@ -38,6 +38,21 @@ func run():
 		plants += int(planted)
 		check(absf(low)<0.002,"One sole rests flat on the inclined street")
 	check(plants>=32 and lifts.size()==2,"Alternating feet must stay planted through support and clear the ground in swing")
+	# Regression: unshaded ground halo must not mutate the shared CYAN suit material used by visor/chevron.
+	var halo_part: MeshInstance3D = null
+	var cyan_suit_parts := 0
+	for part: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+		if part.mesh is TorusMesh:
+			halo_part = part
+			continue
+		var mat := part.material_override as StandardMaterial3D
+		if mat and mat.albedo_color.is_equal_approx(Color(Courier.CYAN)):
+			cyan_suit_parts += 1
+			check(mat.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and mat.emission_enabled,
+				"Courier cyan visor/chevron retains shaded emissive material")
+	check(halo_part != null and (halo_part.material_override as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED,
+		"Ground halo stays unshaded")
+	check(cyan_suit_parts >= 3, "Courier visor and parcel chevron use shaded cyan material")
 	dodge()
 	print("Courier planted intervals ",plants," of 39, failures ",failures)
 	quit(1 if failures else 0)

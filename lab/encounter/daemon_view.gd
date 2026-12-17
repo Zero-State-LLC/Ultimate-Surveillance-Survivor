@@ -7,9 +7,9 @@ var light := StandardMaterial3D.new()
 func _init():
 	add_child(bell)
 	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var enamel := _metal(Color("912442"))
-	var brass := _metal(Color("efac5c"))
-	var ink := _metal(Color("19122c"))
+	var enamel := _metal(Color("6e2a2c"))
+	var brass := _metal(Color("a68449"))
+	var ink := _metal(Color("26323f"))
 	# Flared skirt, luminous clapper, broad lens and stepped crown.
 	_section(0.69,0.42,0.20,0.20,light)
 	_section(0.86,0.13,0.79,0.87,brass)
@@ -37,8 +37,8 @@ func _init():
 func _metal(tint: Color) -> StandardMaterial3D:
 	var finish := StandardMaterial3D.new()
 	finish.albedo_color = tint
-	finish.metallic = 0.42
-	finish.roughness = 0.32
+	finish.metallic = 0.08
+	finish.roughness = 0.64
 	return finish
 
 func _part(parent: Node3D, shape: PrimitiveMesh, finish: StandardMaterial3D) -> MeshInstance3D:
@@ -62,7 +62,7 @@ func present(state: Dictionary, reduced: bool):
 	bell.position.y = sin(time*2.5)*0.09
 	var changing: bool = state.tick < boss.transitionUntil
 	var exposed: bool = state.tick < boss.vulnerableUntil
-	light.albedo_color = Color("ffda75") if changing else (Color("72ffdc") if exposed else Color("ff496b"))
+	light.albedo_color = Color("ffb648") if changing else (Color("39c8d8") if exposed else Color("ef4b47"))
 	for i in bands.size():
 		var band := bands[i]
 		band.visible = i < boss.phase
