@@ -11,7 +11,7 @@ From [corridor-receipt.json](evidence/corridor-receipt.json), produced by `scrip
 | High, 2560 x 1440 | 4.25 | 4.87 | 5.26 | 30.2 | 16.67 / 22.22 |
 | Performance, 1920 x 1080 | 1.45 | 3.23 | 4.74 | 24.8 | 8.33 / 12.50 |
 
-Both presets are inside the A15 budgets in this run. No hitch reached 100 ms. This run generates the cast from code at load. Timing is unchanged from the model-file version within run-to-run noise. Load time was not measured separately.
+Both presets are inside the A15 budgets in this run. No hitch reached 100 ms. This run generates the cast from code at load. Timing is unchanged from the model-file version within run-to-run noise. Building the whole cast takes 29 to 34 ms in three headless runs (nine opponent and prop meshes about 17 ms, courier mesh, skeleton and clips 12 to 16 ms), excluding GPU upload. The courier is built once at start. Each opponent kind is built on first appearance, about 2 ms each.
 
 ## Before and after, same session
 
