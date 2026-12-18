@@ -23,3 +23,15 @@ The cast was first authored as Blender Python and exported to two glTF binaries.
 Reference images generated locally with ComfyUI 0.47.4 from text prompts, used to guide proportion and motif. They are **not in this repository**. The licence terms of the generating models (`z_image_turbo_bf16.safetensors`, `qwen_3_4b.safetensors`, `ae.safetensors`) have not been reviewed, so under the [asset policy](../asset-policy.md) the images stay quarantined on the workstation until the terms, permitted distribution and an approval are recorded.
 
 What is kept here is text only: the [generation script](../../tools/asset-production/comfy_generate.py), the [prompt batch](../../art/comfy-workflows/cast-concepts.json) and the [manifest](../../art/references/concepts/manifest.json) of prompts, seeds, sampler settings and a SHA-256 per image. No image input and no paid service was used. No generated pixel or geometry is in the game.
+
+## uss-ref-benchmarks-001 (visual benchmark handoff)
+
+| Field | Value |
+| --- | --- |
+| Kind | Visual benchmark reference plates & Art Bible (non-runtime) |
+| Files | `art/references/benchmarks/*.jpg` (11 plates), `art/references/benchmarks/manifest.json`, `art/references/benchmarks/README.md`, `docs/art/BENCHMARK_ART_BIBLE.md` |
+| SHA-256 | Recorded per plate in [`art/references/benchmarks/manifest.json`](../../art/references/benchmarks/manifest.json) |
+| Creator | Zero State, generated on 2026-12-18 with Nano Banana at explicit owner request for visual direction handoff |
+| Upstream | Original visual benchmark synthesis for Ultimate Surveillance Survivor; no private SS source files or third-party assets are included in this repository |
+| Scope | Art direction, look-dev, and visual QA reference targets only. No generated pixel, texture, or mesh from this pack is shipped in `game/` or any exported `.pck` |
+| Approval | Owner-requested handoff upload (`uss-civic-seam-3d-benchmark-001`) |

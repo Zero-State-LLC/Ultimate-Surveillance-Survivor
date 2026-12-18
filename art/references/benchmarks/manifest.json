@@ -1,0 +1,140 @@
+{
+  "id": "uss-ref-benchmarks-001",
+  "direction_version": "uss-civic-seam-3d-benchmark-001",
+  "status": "REFERENCE_BENCHMARK_ONLY",
+  "shipped_in_runtime_pack": false,
+  "generator": "Nano Banana",
+  "owner_requested": true,
+  "date": "2026-12-18",
+  "summary": "11 cohesive dark satirical 3D isometric visual benchmark plates covering all 7 districts, hero/enemy/boss character sheets, and widescreen key art.",
+  "plates": [
+    {
+      "id": "01_residential_wedge",
+      "file": "01_residential_wedge.jpg",
+      "repo_path": "art/references/benchmarks/01_residential_wedge.jpg",
+      "category": "district",
+      "title": "District 01: Residential Wedge (Master Style Anchor)",
+      "width": 1344,
+      "height": 756,
+      "bytes": 817219,
+      "sha256": "bf2f145e91c2213b18fee1419a9812e8606a5c04564e28170cdedeb7f678b717"
+    },
+    {
+      "id": "02_transit_cut",
+      "file": "02_transit_cut.jpg",
+      "repo_path": "art/references/benchmarks/02_transit_cut.jpg",
+      "category": "district",
+      "title": "District 02: Transit Cut (Diagonal Rail Spine & Crossing Hazard)",
+      "width": 1344,
+      "height": 756,
+      "bytes": 1041791,
+      "sha256": "66178f1cc306e6f3002faa6e3423ed355a406abcab1a2dc360a014144b401248"
+    },
+    {
+      "id": "03_civic_plaza",
+      "file": "03_civic_plaza.jpg",
+      "repo_path": "art/references/benchmarks/03_civic_plaza.jpg",
+      "category": "district",
+      "title": "District 03: Civic Plaza (Formal Exposure & Relay Combat)",
+      "width": 1344,
+      "height": 756,
+      "bytes": 1098211,
+      "sha256": "20215fe613594dc43aa4f5dd323227babbe22a0e62b16a19bb8b6061fe97697a"
+    },
+    {
+      "id": "04_service_seam",
+      "file": "04_service_seam.jpg",
+      "repo_path": "art/references/benchmarks/04_service_seam.jpg",
+      "category": "district",
+      "title": "District 04: Service Seam (Rain Twilight Alley & Counter-Signal)",
+      "width": 1344,
+      "height": 756,
+      "bytes": 1041500,
+      "sha256": "e52c53ad3ea9d3987a92fc173fa77c6c3fd4bf7c0502db136d0b905b7a8ac3d2"
+    },
+    {
+      "id": "05_grid_junction_daemon",
+      "file": "05_grid_junction_daemon.jpg",
+      "repo_path": "art/references/benchmarks/05_grid_junction_daemon.jpg",
+      "category": "district",
+      "title": "District 05: Grid Junction (Night Lockdown & Improper Search Daemon)",
+      "width": 1344,
+      "height": 756,
+      "bytes": 1046730,
+      "sha256": "de3b02a6c48019eb00efddacb2b697c9e7fba66553e0857dd18e13e5705ff384"
+    },
+    {
+      "id": "06_deco_authority_court",
+      "file": "06_deco_authority_court.jpg",
+      "repo_path": "art/references/benchmarks/06_deco_authority_court.jpg",
+      "category": "district",
+      "title": "District 06: Deco Authority Court (Algorithmic Moderate Boss Arena)",
+      "width": 1344,
+      "height": 756,
+      "bytes": 808028,
+      "sha256": "1d4b109c4bbdff036e30ecf4dfb1b9bbd804829990a9bbc584cb859dba653522"
+    },
+    {
+      "id": "07_phoenix_steps",
+      "file": "07_phoenix_steps.jpg",
+      "repo_path": "art/references/benchmarks/07_phoenix_steps.jpg",
+      "category": "district",
+      "title": "District 07: Phoenix Steps (Harbor Extraction Climax)",
+      "width": 1344,
+      "height": 756,
+      "bytes": 1022524,
+      "sha256": "ff0667311671b0a845232be88d6166a3c827eb45c73562e7c06930b9b24cf7ee"
+    },
+    {
+      "id": "08_hero_civic_courier_sheet",
+      "file": "08_hero_civic_courier_sheet.jpg",
+      "repo_path": "art/references/benchmarks/08_hero_civic_courier_sheet.jpg",
+      "category": "character_sheet",
+      "title": "Hero Benchmark Sheet: The Civic Courier",
+      "width": 1344,
+      "height": 756,
+      "bytes": 627078,
+      "sha256": "cc738090d110b1f2b0aa7c3e037872af498eabf5e27f28a73350287b8a78db0c"
+    },
+    {
+      "id": "09_enemy_roster_lineup",
+      "file": "09_enemy_roster_lineup.jpg",
+      "repo_path": "art/references/benchmarks/09_enemy_roster_lineup.jpg",
+      "category": "character_sheet",
+      "title": "Standard Enemy Roster Lineup (6 Archetypes)",
+      "width": 1344,
+      "height": 756,
+      "bytes": 671908,
+      "sha256": "e0b540e7c3a3f02b7f95fc6eb8f18939fcdba1590a73c4b1be2f0a5e966ea42d"
+    },
+    {
+      "id": "10_boss_elite_benchmark_sheet",
+      "file": "10_boss_elite_benchmark_sheet.jpg",
+      "repo_path": "art/references/benchmarks/10_boss_elite_benchmark_sheet.jpg",
+      "category": "character_sheet",
+      "title": "Boss & Elite Scale Benchmark Sheet",
+      "width": 1344,
+      "height": 756,
+      "bytes": 928258,
+      "sha256": "b6dd7bd223cd54721a89d14c09408d431370d390b96c625420a5ec35add70b9c"
+    },
+    {
+      "id": "11_key_art_tone_anchor",
+      "file": "11_key_art_tone_anchor.jpg",
+      "repo_path": "art/references/benchmarks/11_key_art_tone_anchor.jpg",
+      "category": "key_art",
+      "title": "Key Art / Vertical-Slice Tone Anchor",
+      "width": 1344,
+      "height": 756,
+      "bytes": 1070945,
+      "sha256": "48383cf22aab2b545a72a1e104750edf273c341c56f1142814c364356d610384"
+    }
+  ],
+  "pending_optional": [
+    {
+      "id": "12_surveillance_hardware_props_kit",
+      "title": "Surveillance Hardware, Integrity States & Civic Prop Kit",
+      "status": "deferred_capacity_503"
+    }
+  ]
+}
