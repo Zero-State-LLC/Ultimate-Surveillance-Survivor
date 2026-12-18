@@ -15,7 +15,7 @@ Built by **Zero State LLC** as a standalone real-time 3D evolution of *Surveilla
   <sub><em>Native RTX 5060 Ti Vulkan Forward+ capture of Civic Pulse in Grid Junction at night — Grid Daemon Phase 2 pulse ring, cyan dashed safe center, live Camera &amp; Relay telemetry, and Countermeasure build tray.</em></sub>
 </p>
 
-> **Honest Release Status:** Root [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`) is committed (`A16` **PASS**, `commercial_release_cleared: true`), and all autonomous engineering, determinism, persistence, native RTX 5060 Ti baseline + density A15 performance, commercial packaging, and Windows rollback gates are **PASS** on the current release candidate (`6c29c92` / pack `a93e857c…` / ZIP `87b8666b…`). External release remains **pending** physical gamepad hardware verification (`#28`), genuine independent human qualification (`#24` Gate 1, `#30`, `#33`), and optional Windows Authenticode signing (`#31`). See [`docs/release-candidate.md`](docs/release-candidate.md).
+> **Honest Release Status:** Root [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`) is committed (`A16` **PASS**, `commercial_release_cleared: true`), and all autonomous engineering, determinism, persistence, native RTX 5060 Ti baseline + density A15 performance, Civic Seam art polish (PR `#51`), commercial packaging, and Windows rollback gates are **PASS** on the current release candidate (`0bc60ed` / pack `5ff7d473…` / ZIP `f362c96f…`). External release remains **pending** physical gamepad hardware verification (`#28`), genuine independent human qualification (`#24` Gate 1, `#30`, `#33`), and optional Windows Authenticode signing (`#31`). See [`docs/release-candidate.md`](docs/release-candidate.md).
 
 ---
 
@@ -43,7 +43,7 @@ Built by **Zero State LLC** as a standalone real-time 3D evolution of *Surveilla
 
 ## Screenshots
 
-All screenshots below are unedited, 100% procedural in-engine Civic Seam renders captured natively on Windows 11 x64 (`NVIDIA GeForce RTX 5060 Ti 16 GB`, Vulkan `1.4.357` Forward+) from the locked commercial-cleared RC build (`6c29c92`, pack `a93e857c…`).
+All screenshots below are unedited, 100% procedural in-engine Civic Seam renders captured natively on Windows 11 x64 (`NVIDIA GeForce RTX 5060 Ti 16 GB`, Vulkan `1.4.357` Forward+) from the locked commercial-cleared RC build (`0bc60ed`, pack `5ff7d473…`).
 
 | Dusk Surveillance Contact (Residential Wedge) | Transit Cut Crossing & Moving Tram |
 | :---: | :---: |
@@ -89,13 +89,13 @@ flowchart LR
 
 ## Verification & Performance Status
 
-| Domain | Verified Status (Observed on `6c29c92` / pack `a93e857c…`) | Reference |
+| Domain | Verified Status (Observed on `0bc60ed` / pack `5ff7d473…`) | Reference |
 | --- | --- | --- |
-| **Determinism & Functional Matrix** | **PASS** — `417/417` checks across source, Windows PCK & Linux PCK (`verify_encounter.py`, including Civic Seam VAT cast & density ruleset `uss-rules-002`); bit-identical `Windows.pck == Linux.pck` (`a93e857c…`); `0` ObjectDB leaks on standalone exit | [`docs/release-candidate.md`](docs/release-candidate.md) |
+| **Determinism & Functional Matrix** | **PASS** — `417/417` checks across source, Windows PCK & Linux PCK (`verify_encounter.py`, including Civic Seam VAT cast, hinged-coat Courier, framed Correlator, & density ruleset `uss-rules-002`); bit-identical `Windows.pck == Linux.pck` (`5ff7d473…`); `0` ObjectDB leaks on standalone exit | [`docs/release-candidate.md`](docs/release-candidate.md) |
 | **Balance & Extraction Routes** | **PASS (Automated)** — `144/144` Quiet & Blackout route checks across all 24 builds; `7,200`-attempt grid separated cleanly from `48`-route check *(human pacing `#30` open)* | [`docs/balance-analysis.md`](docs/balance-analysis.md) |
 | **Profile Integrity & Crash Recovery** | **PASS** — All 6 native Windows NTFS `TerminateProcess` write boundaries + 2× restarts + exact-PID `CivicPulse.exe` kill verified | [`docs/profile-integrity-audit.md`](docs/profile-integrity-audit.md) |
 | **Native Performance (A15)** | **PASS** — Exclusive Windows 11 + RTX 5060 Ti Vulkan `1.4.357` Forward+: **Baseline** 1440p High `p95=7.23 / p99=8.88 ms`, 1080p Perf `p95=6.85 / p99=9.84 ms`, focused 30-min soak `p95=7.83 / max=30.26 ms` (0 hitches `>50 ms`); **Density (1,000 VAT + 250 darts)** 3× 1440p High `p95=8.73–15.16 ms`, 3× 1080p Perf `p95=5.15–8.11 ms`, 30-min soak aggregate `p95=14.84 / p99=17.56 ms` (0 hitches `>100 ms`, `+0.00 MiB` VRAM, 0 orphans) | [`docs/native-performance.md`](docs/native-performance.md), [`docs/density-qualification.md`](docs/density-qualification.md) |
-| **Packaging, Provenance & Rollback** | **PASS (Commercial Clearance & Rollback) / PENDING (Optional Signing)** — Root [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`) committed; `audit_package.py --require-commercial-clearance` **PASS** (`commercial_release_cleared: true`, `0` blockers); dual byte-identical Windows ZIPs (`109.9 MB`, `87b8666b…`), 102 Godot notices cleared, offline space+Unicode launch & downgrade/return rollback PASS; optional Authenticode signing (`#31`) pending | [`docs/provenance-audit.md`](docs/provenance-audit.md) |
+| **Packaging, Provenance & Rollback** | **PASS (Commercial Clearance & Rollback) / PENDING (Optional Signing)** — Root [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`) committed; `audit_package.py --require-commercial-clearance` **PASS** (`commercial_release_cleared: true`, `0` blockers); dual byte-identical Windows ZIPs (`109.9 MB`, `f362c96f…`), 102 Godot notices cleared, offline space+Unicode launch & downgrade/return rollback PASS; optional Authenticode signing (`#31`) pending | [`docs/provenance-audit.md`](docs/provenance-audit.md) |
 | **Controls, Accessibility & Human Gates** | **PENDING (Hardware & Human)** — Keyboard/mouse/synthetic gamepad, 200% text, high contrast, reduced motion, captions, and Windows UIA audit complete; physical controller (`#28`) and `>= 5` genuine independent human reviews (`#24`, `#33`, `#30`) remain open | [`docs/journey-accessibility-audit.md`](docs/journey-accessibility-audit.md), [`docs/visual-qualification.md`](docs/visual-qualification.md) |
 
 ---
