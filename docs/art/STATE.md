@@ -9,7 +9,7 @@ Branch `integration/ultimate` (`6c29c92`: corridor pass merged via PR `#46`, `la
 - Seven opponents and two props rebuilt, each with its own procedural motion. [Character bible](CHARACTER_DESIGN_BIBLE.md).
 - Cast ported from Blender exports to runtime GDScript, so the repository holds no model files. Asset test in the corridor verifier, exposure band check, close-up review recorder.
 - Full corridor verification passes on source and packaged build. [Visual QA](VISUAL_QA.md), [performance](PERFORMANCE_REPORT.md).
-- `lab/encounter` (`CivicPulse`) cast, matte/cool-rim VAT shader, courier palette + hinged coat tails + tick-driven stop-settle, Correlator framed tram windows & ram, VAT secondary surface detail (vendor counter goods/valance/shutters, cloud nozzles, warden shield viewports, drone fins, informant snout), `lab/districts/atmosphere.gd` Civic Seam calibrated district moods, evening practical lamps, and `spectacle.gd` aligned with the Civic Seam palette and signal hierarchy (preserving dusk-to-night continuity, `ENEMY_PIXEL` stencil mask, and 1,000-unit VAT throughput).
+- `lab/encounter` (`CivicPulse`) cast, matte/cool-rim VAT shader, courier palette + hinged coat tails + tick-driven stop-settle, Correlator framed tram windows & ram, VAT secondary surface detail (vendor counter goods/valance/shutters, cloud nozzles, warden shield viewports, drone fins, informant snout), `lab/encounter/atmosphere.gd` Civic Seam calibrated district moods (preserving frozen `lab/districts/atmosphere.gd` for `CivicRelay`), evening practical lamps, and `spectacle.gd` aligned with the Civic Seam palette and signal hierarchy (preserving dusk-to-night continuity, `ENEMY_PIXEL` stencil mask, and 1,000-unit VAT throughput).
 
 ## Not done
 

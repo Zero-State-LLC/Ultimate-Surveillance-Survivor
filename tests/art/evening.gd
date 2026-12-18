@@ -69,7 +69,7 @@ func run():
 			check(sample(game,3600,hub)==twilight,"district changed sky in %s %s" % [preset,hub.id])
 	check(game.course.kernel.digest()==digest,"presentation changed simulation")
 	check(game.reset() and game.course.clock()==0 and sample(game,0)==dusk,"retry failed to restore dusk")
-	# Regression: standalone lab/districts/atmosphere.gd uses Civic Seam calibrated moods (no cyberpunk neon lamps).
+	# Regression: staged lab/encounter/atmosphere.gd uses Civic Seam calibrated moods (no cyberpunk neon lamps).
 	var rig = preload("res://atmosphere.gd").new()
 	root.add_child(rig)
 	check(rig._weather.glow_intensity <= 0.35 and rig._weather.tonemap_exposure <= 1.12,
