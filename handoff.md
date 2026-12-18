@@ -2,7 +2,7 @@
 
 ## Project context and definition of done
 
-Zero State LLC is building a solo desktop survival game for players who enjoy route planning and replayable builds under pressure. The primary target is Windows x64. Linux x86_64 hosts development and automated qualification. Use the private engineering channel only. No public release, production deployment, paid services, legacy uploads or main merge. No fixed shipping date is assumed.
+Zero State LLC is building a solo desktop survival game for players who enjoy route planning and replayable builds under pressure. The primary target is Windows x64. Linux x86_64 hosts development and automated qualification. Use the private engineering channel only; owner-authorized merges to `main` preserve `integration/ultimate` while external release, public distribution, paid services, and legacy uploads remain gated. No fixed shipping date is assumed.
 
 The [glossary](GLOSSARY.md), [architecture](specs/architecture.md), [contracts](contracts/interfaces.md), [art direction](specs/product.md) and [20 acceptance gates](specs/acceptance.md) govern implementation. See [README.md](README.md) (with native RTX 5060 Ti Civic Seam screenshots), [current engineering notes](CODEX-HANDOFF.md), [desktop comparison](docs/survival-comparison.md) and [live issues](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/2). PR `#37` merged `integration/ultimate` into `main` (`563d554`) on explicit owner authorization while retaining `integration/ultimate` (`6c29c92`, PR `#48`) and keeping external release gates open.
 

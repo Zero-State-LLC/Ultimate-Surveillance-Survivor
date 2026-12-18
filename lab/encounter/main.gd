@@ -1305,7 +1305,8 @@ func _actor(kind: String) -> Node3D:
 		var bell := preload("res://daemon_view.gd").new()
 		add_child(bell)
 		return bell
-	# Civic Seam Cable-Car Correlator (maroon body, brass belt, bone clerestory, ink windows, navy roof, amber lamps).
+	# Civic Seam Cable-Car Correlator: maroon lower hull, brass belt + pinstripes, bone upper cab with
+	# 5 individual framed side tram windows per side, windshield, cow-catcher ram, brass bell & grab rail.
 	var body := Node3D.new()
 	add_child(body)
 	var ink := Color("141a22")
@@ -1314,17 +1315,30 @@ func _actor(kind: String) -> Node3D:
 	var maroon := Color("6e2a2c")
 	var bone := Color("cfc5ae")
 	var brass := Color("a68449")
+	var gold := Color("d29a37")
 	var amber := Color("ffb648")
 	_block(body,Vector3(0,0.68,0),Vector3(0.98,0.48,1.76),maroon)
 	_block(body,Vector3(0,0.95,0),Vector3(1.04,0.07,1.82),brass)
 	_block(body,Vector3(0,1.18,0),Vector3(0.92,0.40,1.66),bone)
-	_block(body,Vector3(0,1.18,0),Vector3(0.95,0.24,1.34),ink)
+	# Five recessed framed side tram windows per side + front cab windshield.
+	for wi in 5:
+		var wz := -0.58 + wi * 0.29
+		for side in [-1,1]:
+			_block(body,Vector3(0.472*side,1.19,wz),Vector3(0.03,0.23,0.20),ink)
+	_block(body,Vector3(0,1.19,0.842),Vector3(0.62,0.22,0.03),ink)
 	_block(body,Vector3(0,1.44,0),Vector3(1.08,0.10,1.86),navy)
 	_block(body,Vector3(0,1.56,0),Vector3(0.62,0.14,1.42),steel)
 	_block(body,Vector3(0,1.56,0.73),Vector3(0.42,0.09,0.04),amber,true)
-	_block(body,Vector3(0,1.72,0.46),Vector3(0.16,0.18,0.16),brass)
+	# Brass roof warning bell + rear grip pole.
+	_block(body,Vector3(0,1.71,0.46),Vector3(0.16,0.16,0.16),gold)
+	_block(body,Vector3(0,1.81,0.46),Vector3(0.05,0.06,0.05),ink)
+	_block(body,Vector3(0,1.72,-0.44),Vector3(0.05,0.22,0.05),ink)
+	_block(body,Vector3(0,1.82,-0.32),Vector3(0.06,0.05,0.30),brass)
+	# Front steel cow-catcher ram + undercarriage + flank gold trim.
+	_block(body,Vector3(0,0.46,1.02),Vector3(0.86,0.22,0.28),steel)
 	_block(body,Vector3(0,0.34,0),Vector3(0.76,0.22,1.38),ink)
 	for side in [-1,1]:
+		_block(body,Vector3(0.505*side,0.68,0),Vector3(0.025,0.06,1.62),gold)
 		_block(body,Vector3(0.38*side,0.20,0.12),Vector3(0.20,0.40,0.26),ink)
 		_block(body,Vector3(0.32*side,0.74,0.90),Vector3(0.18,0.16,0.06),amber,true)
 	return body

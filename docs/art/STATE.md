@@ -9,11 +9,11 @@ Branch `integration/ultimate` (`6c29c92`: corridor pass merged via PR `#46`, `la
 - Seven opponents and two props rebuilt, each with its own procedural motion. [Character bible](CHARACTER_DESIGN_BIBLE.md).
 - Cast ported from Blender exports to runtime GDScript, so the repository holds no model files. Asset test in the corridor verifier, exposure band check, close-up review recorder.
 - Full corridor verification passes on source and packaged build. [Visual QA](VISUAL_QA.md), [performance](PERFORMANCE_REPORT.md).
-- `lab/encounter` (`CivicPulse`) cast, matte/cool-rim VAT shader, courier palette, boss/correlator finishes, directional dart projectiles, evening practical lamps, and `spectacle.gd` aligned with the Civic Seam palette and signal hierarchy (preserving dusk-to-night continuity, `ENEMY_PIXEL` stencil mask, and 1,000-unit VAT throughput).
+- `lab/encounter` (`CivicPulse`) cast, matte/cool-rim VAT shader, courier palette + hinged coat tails + tick-driven stop-settle, Correlator framed tram windows & ram, VAT secondary surface detail (vendor counter goods/valance/shutters, cloud nozzles, warden shield viewports, drone fins, informant snout), `lab/districts/atmosphere.gd` Civic Seam calibrated district moods, evening practical lamps, and `spectacle.gd` aligned with the Civic Seam palette and signal hierarchy (preserving dusk-to-night continuity, `ENEMY_PIXEL` stencil mask, and 1,000-unit VAT throughput).
 
 ## Not done
 
-Listed under "Known limitations" in [visual QA](VISUAL_QA.md). The largest are: `lab/districts` standalone moods, frozen `lab/relay`, and title shell lighting remain unchanged; opponent secondary surface detail; courier stop settle and cloth; and no human playtest.
+Listed under "Known limitations" in [visual QA](VISUAL_QA.md). The largest remaining items are: title shell standalone lighting, corridor skeleton coat cloth simulation & turn-in-place steps, and genuine independent human playtests.
 
 ## Owner decisions recorded (2026-12-17)
 

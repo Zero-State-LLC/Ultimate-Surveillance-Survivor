@@ -278,21 +278,30 @@ func _build_geometry(arch: int) -> Dictionary:
 			_add_box(geo, Vector3(0, 1.12, 0), Vector3(0.80, 0.06, 0.64), "teal", 0)
 			for sx in [-1.0, 1.0]:
 				_add_box(geo, Vector3(0.37 * sx, 0.82, 0.29), Vector3(0.055, 0.60, 0.055), "bone", 0)
+				_add_box(geo, Vector3(0.39 * sx, 0.84, -0.02), Vector3(0.02, 0.34, 0.34), "ink", 0) # side shutters
 			_add_box(geo, Vector3(0, 0.94, 0.305), Vector3(0.56, 0.24, 0.02), "ink", 0)
 			_add_box(geo, Vector3(0, 0.80, 0.34), Vector3(0.62, 0.04, 0.10), "brass", 0)
+			# Displayed vendor goods on the brass counter ledge (parcel stacks + ticket canisters).
+			_add_box(geo, Vector3(-0.20, 0.86, 0.345), Vector3(0.11, 0.08, 0.07), "bone", 0)
+			_add_box(geo, Vector3(-0.07, 0.85, 0.345), Vector3(0.09, 0.06, 0.065), "gold", 0)
+			_add_box(geo, Vector3(0.09, 0.87, 0.345), Vector3(0.08, 0.10, 0.07), "teal", 0)
+			_add_box(geo, Vector3(0.22, 0.855, 0.345), Vector3(0.09, 0.07, 0.07), "maroon", 0)
 			_add_box(geo, Vector3(0, 1.21, 0), Vector3(0.66, 0.12, 0.52), "navy", 0)
 			_add_box(geo, Vector3(0, 1.30, 0), Vector3(0.50, 0.06, 0.36), "steel", 0)
 			_add_box(geo, Vector3(0, 1.26, 0.265), Vector3(0.36, 0.075, 0.02), "g_amber", 0)
 			_add_frustum(geo, Vector3(0.22, 1.33, -0.10), Vector3(0.22, 1.54, -0.10), 0.032, 0.022, "ink", 0, 5)
 			for i in 3:
 				_add_box(geo, Vector3(-0.20 + i * 0.20, 0.98, 0.315), Vector3(0.10, 0.032, 0.018), "g_red", 0)
-			# Part 3: Striped maroon & bone front awning facing +Z.
+			# Part 3: Striped maroon & bone front awning + hanging valance facing +Z.
 			for i in 6:
 				var x0 := -0.42 + i * 0.14
 				var x1 := x0 + 0.14
 				var stripe := "maroon" if (i % 2 == 1) else "bone"
+				var valance := "bone" if (i % 2 == 1) else "maroon"
 				_add_panel(geo, Vector3(x0, 1.15, 0.30), Vector3(x1, 1.15, 0.30),
 					Vector3(x1, 0.99, 0.62), Vector3(x0, 0.99, 0.62), stripe, 3, 0.024)
+				_add_panel(geo, Vector3(x0, 0.99, 0.62), Vector3(x1, 0.99, 0.62),
+					Vector3(x1, 0.93, 0.62), Vector3(x0, 0.93, 0.62), valance, 3, 0.020)
 			# Part 4: Front mine drawer (+Z).
 			_add_box(geo, Vector3(0, 0.64, 0.28), Vector3(0.50, 0.16, 0.14), "navy", 4)
 			_add_box(geo, Vector3(0, 0.64, 0.355), Vector3(0.20, 0.035, 0.025), "brass", 4)
@@ -310,6 +319,9 @@ func _build_geometry(arch: int) -> Dictionary:
 			_add_box(geo, Vector3(0, 1.28, 0.33), Vector3(0.18, 0.09, 0.03), "g_red", 0)       # forward lens
 			_add_box(geo, Vector3(0, 1.48, 0.34), Vector3(0.30, 0.045, 0.025), "g_amber", 0)   # status bar
 			_add_box(geo, Vector3(0, 1.50, -0.35), Vector3(0.24, 0.12, 0.16), "steel", 0)      # tail pack
+			_add_box(geo, Vector3(0, 1.50, -0.44), Vector3(0.10, 0.04, 0.025), "g_amber", 0)   # rear strobe
+			for sx in [-1.0, 1.0]:
+				_add_box(geo, Vector3(0.22 * sx, 1.24, -0.04), Vector3(0.03, 0.14, 0.22), "steel", 0) # ventral fins (flush to y=1.30 hull)
 			# Parts 1 & 2: Left/right arm struts + brass ducted nacelles.
 			for idx in 2:
 				var sx := -1.0 if idx == 0 else 1.0
@@ -329,6 +341,10 @@ func _build_geometry(arch: int) -> Dictionary:
 			_add_frustum(geo, Vector3(0, 0.86, 0), Vector3(0, 0.82, 0), 0.16, 0.16, "g_red", 0, 8)
 			_add_frustum(geo, Vector3(0, 1.30, 0), Vector3(0, 1.48, 0), 0.055, 0.03, "steel", 0, 6)
 			_add_box(geo, Vector3(0, 1.51, 0), Vector3(0.07, 0.05, 0.07), "g_red", 0)
+			for i in 3:
+				var na := float(i) * TAU / 3.0 + 0.5
+				var np := Vector3(0.17 * cos(na), 0.84, 0.17 * sin(na))
+				_add_frustum(geo, np, Vector3(np.x * 1.25, 0.66, np.z * 1.25), 0.032, 0.046, "slate", 0, 4) # ventral vapour nozzles
 			# Part 1: Brass 8-segment gimbal ring + 3 steel clamps.
 			for i in 8:
 				var a0 := float(i) * TAU / 8.0
@@ -355,6 +371,8 @@ func _build_geometry(arch: int) -> Dictionary:
 			_add_prism(geo, Vector3(0, 1.08, 0), Vector3(0.68, 0.72, 0.48), "navy", 0, 0.88, 0.5)
 			_add_box(geo, Vector3(0, 1.12, -0.24), Vector3(0.48, 0.54, 0.18), "char", 0)        # dorsal carapace
 			_add_box(geo, Vector3(0, 1.46, -0.24), Vector3(0.28, 0.18, 0.14), "brass", 0)       # relay pack
+			for sx in [-1.0, 1.0]:
+				_add_box(geo, Vector3(0.18 * sx, 1.12, -0.34), Vector3(0.05, 0.42, 0.04), "brass", 0) # dorsal capacitor ribs
 			_add_box(geo, Vector3(0, 1.58, -0.24), Vector3(0.08, 0.08, 0.08), "g_red", 0)       # beacon
 			_add_box(geo, Vector3(0, 1.14, 0.25), Vector3(0.56, 0.09, 0.03), "red", 0)          # enforcement bar
 			_add_prism(geo, Vector3(0, 1.62, 0.02), Vector3(0.42, 0.34, 0.40), "ink", 0, 0.85, 0.5)
@@ -369,6 +387,8 @@ func _build_geometry(arch: int) -> Dictionary:
 				_add_box(geo, Vector3(0.56 * sx, 1.68, 0.22), Vector3(0.20, 0.08, 0.56), "brass", pid, 0.0, sx * 0.20)
 				_add_box(geo, Vector3(0.56 * sx, 0.34, 0.22), Vector3(0.20, 0.08, 0.56), "steel", pid, 0.0, sx * 0.20)
 				_add_box(geo, Vector3(0.61 * sx, 1.14, 0.28), Vector3(0.04, 0.12, 0.44), "red", pid, 0.0, sx * 0.20)
+				_add_box(geo, Vector3(0.625 * sx, 1.38, 0.26), Vector3(0.03, 0.09, 0.30), "steel", pid, 0.0, sx * 0.20)
+				_add_box(geo, Vector3(0.642 * sx, 1.38, 0.27), Vector3(0.018, 0.042, 0.22), "g_amber", pid, 0.0, sx * 0.20) # viewport slit
 			# Parts 1 & 2: Heavy armored legs grounded at y=0.
 			_add_legs(geo, Vector3(0.21, 0.74, 0.0), Vector3(0.23, 0.40, 0.06), 0.02, 0.085, "navy", 0.15)
 
@@ -382,6 +402,7 @@ func _build_geometry(arch: int) -> Dictionary:
 			_add_prism(geo, Vector3(0, 1.26, 0.24), Vector3(0.22, 0.16, 0.28), "ink", 0, 0.9, 0.5, 0.20)
 			_add_box(geo, Vector3(0, 1.35, 0.27), Vector3(0.30, 0.026, 0.36), "bone", 0, 0.20)   # clipboard visor
 			_add_box(geo, Vector3(0, 1.25, 0.39), Vector3(0.14, 0.055, 0.025), "g_red", 0, 0.20) # single lens
+			_add_frustum(geo, Vector3(0, 1.20, 0.36), Vector3(0, 1.16, 0.46), 0.036, 0.020, "steel", 0, 5) # snout sensor barrel
 			for sx in [-1.0, 1.0]:
 				_add_box(geo, Vector3(0.18 * sx, 1.05, 0.05), Vector3(0.035, 0.16, 0.22), "bone", 0, 0.42)
 				_add_box(geo, Vector3(0.20 * sx, 1.08, 0.08), Vector3(0.016, 0.035, 0.055), "g_amber", 0, 0.42)
@@ -400,6 +421,8 @@ func _build_geometry(arch: int) -> Dictionary:
 			_add_prism(geo, Vector3(0, 1.18, 0), Vector3(0.42, 0.14, 0.38), "navy", 0, 0.8, 0.45)
 			_add_frustum(geo, Vector3(0, 0.02, 0), Vector3(0, 0.16, 0), 0.12, 0.18, "ink", 0, 6)
 			_add_box(geo, Vector3(0, 0.94, 0.25), Vector3(0.06, 0.38, 0.025), "red", 0)          # signal sash
+			for sx in [-1.0, 1.0]:
+				_add_box(geo, Vector3(0.11 * sx, 1.12, 0.22), Vector3(0.05, 0.04, 0.04), "brass", 0) # cloak clasps
 			for i in 6:
 				var a := float(i) * TAU / 6.0 + 0.25
 				var ca := cos(a)

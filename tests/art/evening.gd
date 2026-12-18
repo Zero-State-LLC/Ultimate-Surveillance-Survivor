@@ -69,6 +69,21 @@ func run():
 			check(sample(game,3600,hub)==twilight,"district changed sky in %s %s" % [preset,hub.id])
 	check(game.course.kernel.digest()==digest,"presentation changed simulation")
 	check(game.reset() and game.course.clock()==0 and sample(game,0)==dusk,"retry failed to restore dusk")
+	# Regression: standalone lab/districts/atmosphere.gd uses Civic Seam calibrated moods (no cyberpunk neon lamps).
+	var rig = preload("res://atmosphere.gd").new()
+	root.add_child(rig)
+	check(rig._weather.glow_intensity <= 0.35 and rig._weather.tonemap_exposure <= 1.12,
+		"atmosphere baseline exposure/glow calibrated to Civic Seam lighting bible")
+	for hex in rig.ACCENTS:
+		check(Color(hex).s <= 0.72, "district accent stays on muted Civic Seam palette: " + hex)
+	for lamp: OmniLight3D in rig._lamps:
+		var c := lamp.light_color
+		var neon_pink := c.r > c.g + 0.25 and c.b > c.g + 0.15
+		check(not neon_pink and lamp.light_energy <= 2.8,
+			"atmosphere practical lamps avoid hot-pink neon and stay restrained")
+	for i in rig.MOODS.size():
+		check(rig.set_district(i, Vector3.ZERO, true) == rig.MOODS[i], "district mood index " + str(i))
+	rig.queue_free()
 	await game.silence()
 	if not failed:
 		print("PASS evening")

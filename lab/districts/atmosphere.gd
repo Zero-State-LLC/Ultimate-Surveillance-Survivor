@@ -2,11 +2,12 @@ extends Node3D
 
 const WATER_LEVEL := -4.0
 const MOODS := ["clear","overcast","stone","wet","night","dusk","harbor"]
-const ACCENTS := ["ee7044","e8b637","3a9f91","ff7939","11ecff","ff4e47","90ffe2"]
-const AMBIENT := ["9ab9d3","a8c6d2","9aabbf","789bae","5060a1","c79b99","bfcdef"]
-const LIGHT := ["ffe6bf","d9f4ff","fff8d6","bedfff","8fbcff","ffb171","ffdaa3"]
-const ENERGY := [1.65,1.13,1.56,0.86,0.50,1.57,1.63]
-const SKY := ["668aa6","6d8893","839cb7","62747e","152145","643649","80bbce"]
+# Civic Seam calibrated district palettes (docs/art/LIGHTING_BIBLE.md); muted civic hues, zero cyberpunk neon.
+const ACCENTS := ["b4674a","c29a48","4b857e","c6764c","4f9fb2","b55c58","6fa39a"]
+const AMBIENT := ["9ea7ae","a3a9ab","98a2aa","84929c","5e6e85","a88e8b","9eb1ba"]
+const LIGHT := ["e2d8c8","c9cfd4","dfe0d5","bec9d1","8ea6c2","d6a88c","d9d0be"]
+const ENERGY := [1.18,0.84,1.08,0.72,0.52,1.06,1.14]
+const SKY := ["6a7c8a","5c676b","6f7b85","58666e","222d3f","5d4854","6c838e"]
 const PAVING := preload("res://pavement.gdshader")
 var _sun := DirectionalLight3D.new()
 var _weather := Environment.new()
@@ -18,16 +19,16 @@ func _ready():
 	_weather.background_mode = Environment.BG_COLOR
 	_weather.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_weather.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	_weather.tonemap_exposure = 1.22
-	_weather.tonemap_white = 4.0
+	_weather.tonemap_exposure = 1.04
+	_weather.tonemap_white = 4.5
 	_weather.fog_enabled = true
 	_weather.fog_sky_affect = 0
 	_weather.glow_enabled = true
-	_weather.glow_intensity = 0.48
-	_weather.glow_hdr_threshold = 1.28
+	_weather.glow_intensity = 0.28
+	_weather.glow_hdr_threshold = 1.15
 	_weather.ssao_enabled = true
-	_weather.ssao_radius = 1.1
-	_weather.ssao_intensity = 2.05
+	_weather.ssao_radius = 1.0
+	_weather.ssao_intensity = 1.45
 	outer.environment = _weather
 	add_child(outer)
 	_sun.shadow_enabled = true
@@ -46,9 +47,9 @@ func _ready():
 	add_child(water)
 	for i in 5:
 		var lamp := OmniLight3D.new()
-		lamp.omni_range = 13
-		lamp.light_energy = 4
-		lamp.light_color = Color("72ddff") if i%2 == 0 else Color("ff4984")
+		lamp.omni_range = 10.5
+		lamp.light_energy = 2.2
+		lamp.light_color = Color("c8a272") if i%2 == 0 else Color("7daab8")
 		add_child(lamp)
 		_lamps.append(lamp)
 
