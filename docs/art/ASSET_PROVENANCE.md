@@ -29,7 +29,7 @@ What is kept here is text only: the [generation script](../../tools/asset-produc
 | Field | Value |
 | --- | --- |
 | Kind | Visual benchmark reference plates & Art Bible (non-runtime) |
-| Files | `art/references/benchmarks/*.jpg` (11 plates), `art/references/benchmarks/manifest.json`, `art/references/benchmarks/README.md`, `docs/art/BENCHMARK_ART_BIBLE.md` |
+| Files | `art/references/benchmarks/*.jpg` (12 plates), `art/references/benchmarks/manifest.json`, `art/references/benchmarks/README.md`, `docs/art/BENCHMARK_ART_BIBLE.md` |
 | SHA-256 | Recorded per plate in [`art/references/benchmarks/manifest.json`](../../art/references/benchmarks/manifest.json) |
 | Creator | Zero State, generated on 2026-12-18 with Nano Banana at explicit owner request for visual direction handoff |
 | Upstream | Original visual benchmark synthesis for Ultimate Surveillance Survivor; no private SS source files or third-party assets are included in this repository |

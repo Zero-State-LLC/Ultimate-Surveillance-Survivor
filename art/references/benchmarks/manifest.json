@@ -6,7 +6,7 @@
   "generator": "Nano Banana",
   "owner_requested": true,
   "date": "2026-12-18",
-  "summary": "11 cohesive dark satirical 3D isometric visual benchmark plates covering all 7 districts, hero/enemy/boss character sheets, and widescreen key art.",
+  "summary": "12 cohesive dark satirical 3D isometric visual benchmark plates covering all 7 districts, hero/enemy/boss character sheets, surveillance hardware & civic prop kit, and widescreen key art.",
   "plates": [
     {
       "id": "01_residential_wedge",
@@ -128,13 +128,17 @@
       "height": 756,
       "bytes": 1070945,
       "sha256": "48383cf22aab2b545a72a1e104750edf273c341c56f1142814c364356d610384"
-    }
-  ],
-  "pending_optional": [
+    },
     {
       "id": "12_surveillance_hardware_props_kit",
+      "file": "12_surveillance_hardware_props_kit.jpg",
+      "repo_path": "art/references/benchmarks/12_surveillance_hardware_props_kit.jpg",
+      "category": "asset_kit",
       "title": "Surveillance Hardware, Integrity States & Civic Prop Kit",
-      "status": "deferred_capacity_503"
+      "width": 1344,
+      "height": 756,
+      "bytes": 298452,
+      "sha256": "d24361a022d4ae8fade1fa1ef57c0829e16fb26f8a1fe81384a88b19e264e0ca"
     }
   ]
 }

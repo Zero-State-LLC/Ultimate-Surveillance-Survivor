@@ -86,6 +86,11 @@ All six street threats locked to one weathered 3D PBR + dark-inked visual langua
 
 ![Boss and Elite Benchmark Sheet](../../art/references/benchmarks/10_boss_elite_benchmark_sheet.jpg)
 
+### 12 — Surveillance Hardware, Integrity States & Civic Prop Kit
+Three-row isometric asset-kit benchmark covering the full **Municipal Dome Integrity 3→0 progression** (`Operational`, `Damaged`, `Critical`, `Destroyed`), the **5 institutional camera families** (`Storefront Cam`, `Traffic Reader`, `Ornamental Civic` brass rosette, `Mobile Sensor Mast`, `Captain Emitter`), and **Civic Seam satirical props & counter-signals** (`Civic Relay`, `"THE CITY SEES FOR YOU"` `Transit Shelter`, `Street Furniture` newsbox/hydrant/seismic brace, and `Counter-Signal` crossed-out eye poster, parklet planter & wild green parrots).
+
+![Surveillance Hardware and Civic Prop Kit](../../art/references/benchmarks/12_surveillance_hardware_props_kit.jpg)
+
 ---
 
 ## 5. Locked Palette & Readability Contract
@@ -101,9 +106,3 @@ All six street threats locked to one weathered 3D PBR + dark-inked visual langua
 | **Hunted / Lethal Telegraph** | `#EF4B47` / `#FF486E` | High-contrast dark-keylined red rings, charge lanes, sniper beams |
 | **Relay / Extraction / Safe Eye** | `#48E5C2` / `#72FFDC` | Solid/dashed emerald-cyan hold brackets & architectural plinths |
 | **Authority Gold & Enamel** | `#D29A37` / `#49216A` / `#912442` | Burnished Art Deco brass, court plum enamel, Daemon crimson bell enamel |
-
----
-
-## 6. Deferred Optional Plate
-
-- **Plate 12 (`12_surveillance_hardware_props_kit`):** Standalone 3-row hardware/prop sheet (4 Municipal Dome Integrity states + 5 institutional camera families + street prop kit) was deferred after a transient generator capacity error (`HTTP 503`). All six camera families and core props already appear in-world across Plates 01–07.

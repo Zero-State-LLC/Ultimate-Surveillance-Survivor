@@ -21,3 +21,4 @@
 | 09 | [`09_enemy_roster_lineup.jpg`](09_enemy_roster_lineup.jpg) | Character Sheet | All 6 standard satirical street threats at true relative 3D scale and silhouette separation |
 | 10 | [`10_boss_elite_benchmark_sheet.jpg`](10_boss_elite_benchmark_sheet.jpg) | Character Sheet | **Improper Search Daemon (1.35×)** vs **Civic Courier (1.0×)** vs **Algorithmic Moderate (1.6×)** true-scale showcase |
 | 11 | [`11_key_art_tone_anchor.jpg`](11_key_art_tone_anchor.jpg) | Key Art | Widescreen vertical-slice tone anchor uniting city, cast, surveillance cones, Court Scales, broadcast spire & parrots |
+| 12 | [`12_surveillance_hardware_props_kit.jpg`](12_surveillance_hardware_props_kit.jpg) | Asset Kit | Municipal Dome Integrity 3→0 progression, 5 institutional camera families, and Civic Seam satirical street props & counter-signals |
