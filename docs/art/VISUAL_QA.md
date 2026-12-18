@@ -43,9 +43,9 @@ The second grade was not sent back to the reviewer.
 ## Known limitations
 
 - **Small on screen.** At the gameplay camera a figure is about 70 pixels tall at 1080p. Fine detail on opponents does not survive, and the fog cloud and daemon rely on their rings and health bars to be found quickly.
-- **Opponent detail.** One level of form. No tram windows, vendor goods or secondary surface detail yet.
-- **Courier.** Rigid skinning, so the coat hinges in two panels and does not flow. Stopping blends to idle in 0.12 s with no settle or overshoot. No turn-in-place steps.
+- **Opponent detail.** Corridor lab retains one level of form; `CivicPulse` (`lab/encounter/`) now adds framed individual tram windows + cow-catcher ram on `cableCarCorrelator` and secondary VAT surface detail (vendor counter goods, hanging awning valance & shutters, cloud ventral vapour nozzles, warden framed shield viewports & capacitor ribs, drone fins, informant snout).
+- **Courier.** Corridor lab uses rigid skinning with 0.12 s stop blend and no turn-in-place steps; `CivicPulse` (`lab/encounter/runner.gd`) now adds hinged lower coat-tail panels and a deterministic 12-tick damped stop-settle (zero foot slip, suppressed in reduced motion).
 - **Hit reaction.** The upper-body flinch plays, but was not isolated in a close-up capture.
-- **Other scenes.** `lab/districts`, `lab/relay` and the title shell keep their earlier lighting.
+- **Other scenes.** `lab/encounter/atmosphere.gd` now ships Civic Seam calibrated district moods for `CivicPulse` (zero hot-pink neon lamps, restrained exposure/glow) while keeping frozen `lab/districts/atmosphere.gd` and `lab/relay` bit-identical to the historical `CivicRelay` receipt; the standalone title shell keeps its earlier lighting.
 - **No human playtest.** All judgement so far is from captures. Feel at the controls has not been reviewed by a person.
 - **No weather.** Rain and wind-driven motion are not implemented.

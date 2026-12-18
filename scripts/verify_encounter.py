@@ -23,14 +23,18 @@ def staged_name(rel):
 
 def stage(game):
     sources = relay.stage(game)
-    # Preserve the frozen Relay source and its script UID. Replace only
-    # the actor implementation in the isolated encounter staging directory.
-    runner = ROOT / "lab/encounter/runner.gd"
-    if runner.resolve() != runner or not runner.is_file() or runner.stat().st_nlink != 1:
-        raise ValueError("Unexpected runner input")
-    del sources["lab/districts/courier.gd"]
-    sources["lab/encounter/runner.gd"] = vb.digest(runner)
-    shutil.copyfile(runner, game / staged_name("lab/encounter/runner.gd"))
+    # Preserve the frozen Relay sources and their script UIDs. Replace only
+    # the encounter actor and atmosphere implementations in the isolated encounter staging directory.
+    for frozen_rel, override_rel in (
+        ("lab/districts/courier.gd", "lab/encounter/runner.gd"),
+        ("lab/districts/atmosphere.gd", "lab/encounter/atmosphere.gd"),
+    ):
+        override = ROOT / override_rel
+        if override.resolve() != override or not override.is_file() or override.stat().st_nlink != 1:
+            raise ValueError(f"Unexpected encounter override input: {override_rel}")
+        del sources[frozen_rel]
+        sources[override_rel] = vb.digest(override)
+        shutil.copyfile(override, game / staged_name(override_rel))
     extra = [p for p in vb.admitted_game_files(study=True) if p.name in vb.STUDY_FILES]
     for name in ("main.gd", "route.gd", "overlay.gd", "project.godot"):
         # Keep the scene and its stable script UIDs. Only the study replaces the view.

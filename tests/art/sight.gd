@@ -30,13 +30,16 @@ func check():
 		var actor = game.city._actor
 		var total := 0
 		var marked := 0
+		var max_enemy_parts := 0
 		for enemy in game.vendors.values():
-			for mesh in enemy.find_children("*","MeshInstance3D",true,false):
+			var meshes: Array = enemy.find_children("*","MeshInstance3D",true,false)
+			max_enemy_parts = maxi(max_enemy_parts, meshes.size())
+			for mesh in meshes:
 				var paint = mesh.get_active_material(0)
 				if (paint is StandardMaterial3D and paint.stencil_flags==BaseMaterial3D.STENCIL_FLAG_WRITE
 						and paint.stencil_reference==1):
 					marked+=1
-		ok = ok and marked>0
+		ok = ok and marked>0 and max_enemy_parts>=22
 		# Preserve courier reveal stencil mask across all MultiMesh VAT enemy archetypes too.
 		var vat_marked := 0
 		for mat in game.horde.vat.materials:

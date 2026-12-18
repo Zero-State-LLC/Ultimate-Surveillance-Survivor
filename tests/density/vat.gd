@@ -53,6 +53,16 @@ func _run():
 			if c.b > c.g + 0.14 and c.r > c.g + 0.08:
 				purple_verts += 1
 		check(purple_verts == 0, "archetype " + str(arch) + " stays on Civic Seam palette (no purple/magenta): " + str(purple_verts))
+		# Guard enriched Civic Seam secondary surface detail (vendor goods + awning valance, cloud nozzles, warden viewports).
+		if arch == Vat.ARCH_VENDOR:
+			check(tri_count >= 450 and tri_count <= 680,
+				"victorianVendor includes counter goods, valance, and shutters: tris=" + str(tri_count))
+		elif arch == Vat.ARCH_CLOUD:
+			check(min_y <= 0.72 and tri_count <= 680,
+				"fogAnalyticsCloud includes ventral vapour nozzles below aperture: min_y=" + str(min_y) + " tris=" + str(tri_count))
+		elif arch == Vat.ARCH_WARDEN:
+			check(tri_count >= 350 and tri_count <= 680,
+				"relayWarden includes shield viewports and dorsal ribs: tris=" + str(tri_count))
 		if arch == Vat.ARCH_WITCH:
 			check(max_y >= 2.35 and max_y <= 2.75, "Sutro Signal Witch tallest silhouette (2.35..2.75 m): " + str(max_y))
 		elif arch in [Vat.ARCH_VENDOR, Vat.ARCH_WARDEN, Vat.ARCH_INFORMANT]:

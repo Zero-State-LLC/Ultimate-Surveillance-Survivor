@@ -9,10 +9,12 @@ const CYAN := "39c8d8"
 const ICE := CYAN
 const STEP := 0.86
 const BONE := 0.445
+const SETTLE_LEN := 12
 
 var _heading: Node3D
 var _coat: Node3D
 var _hood: Node3D
+var _coat_tails: Array[Node3D] = []
 var _hips: Array[Node3D]
 var _knees: Array[Node3D]
 var _boots: Array[Node3D]
@@ -25,6 +27,8 @@ var _outline := StandardMaterial3D.new()
 var _phase := 0.0
 var _tick := -1
 var _running := false
+var _was_running := false
+var _settle_ticks := 0
 var _reduced := false
 var _brace := 0.0
 var _facing := Vector3.ZERO
@@ -125,6 +129,18 @@ func _ready():
 	_part(_coat,Vector3(0,0.487,0),Vector3(0.665,0.27,0.432),COAT)
 	_part(_coat,Vector3(0,0.03,0),Vector3(0.623,0.26,0.466),COAT,_taper(0.73))
 	_part(_coat,Vector3(0,0.047,0),Vector3(0.564,0.055,0.427),OCHRE,_taper(0.95))
+	# Hinged lower coat-tail panels driven deterministically by stride phase, dodge, and stop-settle.
+	for side: int in [-1,1]:
+		var tail := _joint(_coat,Vector3(side*0.21,-0.02,0.05))
+		tail.name = "CoatTailL" if side < 0 else "CoatTailR"
+		_part(tail,Vector3(0,-0.13,0.02),Vector3(0.24,0.28,0.22),COAT,BoxMesh.new())
+		_part(tail,Vector3(0,-0.255,0.02),Vector3(0.245,0.038,0.226),OCHRE,BoxMesh.new())
+		_coat_tails.append(tail)
+	var back_tail := _joint(_coat,Vector3(0,-0.02,0.18))
+	back_tail.name = "CoatTailBack"
+	_part(back_tail,Vector3(0,-0.14,0.03),Vector3(0.42,0.30,0.08),COAT,BoxMesh.new())
+	_part(back_tail,Vector3(0,-0.275,0.03),Vector3(0.425,0.04,0.086),OCHRE,BoxMesh.new())
+	_coat_tails.append(back_tail)
 	_part(_coat,Vector3(0,0.318,-0.192),Vector3(0.033,0.495,0.027),OCHRE,BoxMesh.new()).rotation.x = -0.11
 	# Leather courier satchel with a subtle surveillance cyan signal chevron.
 	_part(_coat,Vector3(0,0.297,0.224),Vector3(0.41,0.492,0.188),HIDE,BoxMesh.new())
@@ -176,16 +192,28 @@ func presentation(state: Dictionary, reduced: bool):
 func pose(at: Vector3, normal: Vector3, tick: int):
 	basis = Basis(Quaternion(Vector3.UP,normal))
 	if tick != _tick or position != at:
+		var dt_ticks := tick - _tick
 		var travel := basis.inverse()*(at-position)
 		var distance := Vector2(travel.x,travel.z).length()
-		_running = _tick>=0 and tick>_tick and distance>0.001 and distance<1.0
-		if _running:
+		var next_running := _tick>=0 and dt_ticks>0 and distance>0.001 and distance<1.0
+		if next_running:
 			_phase = fposmod(_phase + distance/(2*STEP),1.0)
 			_heading.rotation.y = atan2(-travel.x,-travel.z)
+			_settle_ticks = 0
 		else:
+			if _was_running and dt_ticks > 0 and dt_ticks <= SETTLE_LEN and distance <= 0.001 and not _reduced and _brace <= 0.0:
+				_settle_ticks = maxi(0, SETTLE_LEN - dt_ticks)
+			elif _settle_ticks > 0 and dt_ticks > 0 and distance <= 0.001:
+				_settle_ticks = maxi(0, _settle_ticks - dt_ticks)
+			else:
+				_settle_ticks = 0
 			_phase = 0.0
 			if tick <= _tick:
 				_heading.rotation.y = 0.0
+				_was_running = false
+		_running = next_running
+		if dt_ticks > 0:
+			_was_running = next_running and not _reduced
 		position = at
 		_tick = tick
 	if not _facing.is_zero_approx() and (not _running or _brace>0):
@@ -196,10 +224,37 @@ func pose(at: Vector3, normal: Vector3, tick: int):
 func _animate():
 	var run := float(_running and not _reduced)*(1.0-_brace)
 	var sweep := cos(TAU*_phase)*run
-	var hip_y := 0.856 - 0.049*sweep*sweep - 0.233*_brace
+	var settle_env := 0.0
+	var settle_rebound := 0.0
+	if _settle_ticks > 0 and not _reduced and _brace <= 0.0 and not _running:
+		var u := 1.0 - float(_settle_ticks) / float(SETTLE_LEN)
+		var decay := (1.0 - u) * (1.0 - u)
+		settle_env = sin(PI * u) * decay
+		settle_rebound = sin(TAU * u) * decay
+	var hip_y := 0.856 - 0.049*sweep*sweep - 0.233*_brace - 0.042*settle_env
 	_coat.position.y = hip_y
-	_coat.rotation = Vector3(-0.06-0.225*run-0.71*_brace,-0.19*sweep+0.28*_brace,0.057*sweep+0.19*_brace)
-	_hood.rotation.x = 0.174*run + 0.49*_brace
+	_coat.rotation = Vector3(
+		-0.06 - 0.225*run - 0.71*_brace - 0.14*settle_rebound,
+		-0.19*sweep + 0.28*_brace,
+		0.057*sweep + 0.19*_brace
+	)
+	_hood.rotation.x = 0.174*run + 0.49*_brace + 0.08*settle_env
+	# Negative X rotation streams hanging (-Y) coat panels backward toward +Z (courier faces -Z).
+	for ti in _coat_tails.size():
+		var tail := _coat_tails[ti]
+		if ti < 2:
+			var side := 2 * ti - 1
+			tail.rotation = Vector3(
+				-(0.16*run + 0.18*side*sweep + 0.26*_brace + 0.12*settle_env),
+				0.0,
+				side*(0.06 + 0.10*run + 0.14*_brace + 0.06*settle_env)
+			)
+		else:
+			tail.rotation = Vector3(
+				-(0.24*run + 0.08*absf(sweep) + 0.30*_brace + 0.14*settle_env),
+				0.0,
+				0.06*sweep
+			)
 	for i in 2:
 		var side := 2*i-1
 		var cycle := fposmod(_phase + 0.5*i,1.0)
@@ -214,5 +269,5 @@ func _animate():
 		var bend := acos(clampf(Vector2(z,drop).length()/(2*BONE),0,1))
 		_hips[i].rotation.x = atan2(-z,drop)+bend
 		_knees[i].rotation.x = -2.0*bend
-		_arms[i].rotation = Vector3(-0.28+side*sweep*0.74+(0.56+side*0.91)*_brace,0,side*(0.134+0.41*_brace))
-		_elbows[i].rotation.x = 0.46+run*0.86+side*sweep*0.194+0.49*_brace
+		_arms[i].rotation = Vector3(-0.28+side*sweep*0.74+(0.56+side*0.91)*_brace-0.12*settle_rebound,0,side*(0.134+0.41*_brace+0.04*settle_env))
+		_elbows[i].rotation.x = 0.46+run*0.86+side*sweep*0.194+0.49*_brace+0.10*settle_env
