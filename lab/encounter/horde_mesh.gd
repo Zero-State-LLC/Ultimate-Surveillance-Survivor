@@ -34,6 +34,12 @@ var _archetype_counts: Array[int] = []
 var _active_chunks := 0
 var _setup_verified := true
 var _phase_cache := {} # id -> precomputed float phase offset (bounded <= 4096)
+var _flags_init := false
+var _last_reduced := false
+var _last_hc := false
+var _last_neon := -1.0
+var _last_focus_x := INF
+var _last_focus_z := INF
 
 
 func _init():
@@ -56,6 +62,9 @@ func reset(recipe: Dictionary = {}):
 				b.node.free()
 	_chunks.clear()
 	_phase_cache.clear()
+	_flags_init = false
+	_last_focus_x = INF
+	_last_focus_z = INF
 	_dirty_uploads = 0
 	_visible_total = 0
 	_reset_counts()
@@ -126,6 +135,7 @@ func _ensure_chunk(key: Vector2i, y_min := -4.0, y_max := 16.0) -> Dictionary:
 			"visible": 0,
 			"cursor": 0,
 			"dirty": false,
+			"shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 		})
 	var chunk := {
 		"key": key,
@@ -174,7 +184,9 @@ func _commit_pass(use_shadows: bool, sh_x: float, sh_z: float):
 		var chunk_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (use_shadows and (dx_sh * dx_sh + dz_sh * dz_sh) <= sh_rad_sq) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for arch in Vat.ARCH_COUNT:
 			var batch: Dictionary = batches[arch]
-			batch.node.cast_shadow = chunk_shadow
+			if batch.shadow != chunk_shadow:
+				batch.node.cast_shadow = chunk_shadow
+				batch.shadow = chunk_shadow
 			var count: int = batch.cursor
 			if count == 0:
 				if batch.visible != 0:
@@ -196,9 +208,18 @@ func _commit_pass(use_shadows: bool, sh_x: float, sh_z: float):
 	_dirty_uploads = uploads_this_tick
 
 
+func _sync_flags(reduced: bool, high_contrast: bool, neon: float):
+	if not _flags_init or reduced != _last_reduced or high_contrast != _last_hc or neon != _last_neon:
+		vat.set_flags(reduced, high_contrast, neon)
+		_flags_init = true
+		_last_reduced = reduced
+		_last_hc = high_contrast
+		_last_neon = neon
+
+
 func present(state: Dictionary, hits: Dictionary, reduced: bool, high_contrast: bool,
 		quality: String, camera_pos := Vector3.ZERO):
-	vat.set_flags(reduced, high_contrast, 0.35 if quality == "high" and not reduced else 0.0)
+	_sync_flags(reduced, high_contrast, 0.35 if quality == "high" and not reduced else 0.0)
 	if disabled:
 		_hide_all()
 		return
@@ -207,6 +228,10 @@ func present(state: Dictionary, hits: Dictionary, reduced: bool, high_contrast: 
 	var player: Dictionary = state.get("player", {})
 	var px: float = float(player.get("x", 0)) * INV_Q
 	var pz: float = float(player.get("z", 0)) * INV_Q
+	var same_focus: bool = absf(px - _last_focus_x) <= 1e-5 and absf(pz - _last_focus_z) <= 1e-5
+	if not same_focus:
+		_last_focus_x = px
+		_last_focus_z = pz
 	var tick: int = int(state.get("tick", 0))
 	vat.set_time(0.0 if reduced else float(tick) * 0.025)
 	var use_shadows: bool = (quality == "high")
@@ -229,7 +254,8 @@ func present(state: Dictionary, hits: Dictionary, reduced: bool, high_contrast: 
 	var kind_map := Vat.KIND_TO_ARCH
 
 	_begin_pass()
-	var last_key := Vector2i(2147483647, 2147483647)
+	var last_cx := 2147483647
+	var last_cz := 2147483647
 	var last_chunk: Dictionary = {}
 
 	for enemy in enemies:
@@ -247,9 +273,12 @@ func present(state: Dictionary, hits: Dictionary, reduced: bool, high_contrast: 
 			var cdz := ez - cam_z
 			if cdx * cdx + cdz * cdz > cull_sq:
 				continue
-		var key := Vector2i(ix >> CHUNK_SHIFT, iz >> CHUNK_SHIFT)
-		if key != last_key:
-			last_key = key
+		var cx := ix >> CHUNK_SHIFT
+		var cz := iz >> CHUNK_SHIFT
+		if cx != last_cx or cz != last_cz:
+			last_cx = cx
+			last_cz = cz
+			var key := Vector2i(cx, cz)
 			var found: Variant = _chunks.get(key)
 			last_chunk = found if found != null else _ensure_chunk(key)
 		var batch: Dictionary = last_chunk.batches[arch]
@@ -259,16 +288,6 @@ func present(state: Dictionary, hits: Dictionary, reduced: bool, high_contrast: 
 		batch.cursor = slot + 1
 
 		var ey := float(enemy.get("y", 0)) * INV_Q
-		var c := 1.0
-		var s := 0.0
-		var ddx := px - ex
-		var ddz := pz - ez
-		var len_sq := ddx * ddx + ddz * ddz
-		if len_sq > 1e-8:
-			var inv_len := 1.0 / sqrt(len_sq)
-			c = ddz * inv_len
-			s = ddx * inv_len
-
 		var hit_intensity := 0.0
 		var id_str := ""
 		if has_hits or has_winding:
@@ -305,6 +324,23 @@ func present(state: Dictionary, hits: Dictionary, reduced: bool, high_contrast: 
 		var buf: PackedFloat32Array = batch.buf
 		var off := slot * STRIDE
 		if slot < batch.visible and batch.initialized and not batch.dirty:
+			if (same_focus
+					and absf(buf[off + 3] - ex) <= 1e-5 and absf(buf[off + 7] - ey) <= 1e-5 and absf(buf[off + 11] - ez) <= 1e-5
+					and absf(buf[off + 16] - phase) <= 1e-5 and absf(buf[off + 17] - track) <= 1e-5
+					and absf(buf[off + 18] - blend) <= 1e-5 and absf(buf[off + 19] - hit_intensity) <= 1e-5):
+				continue
+
+		var c := 1.0
+		var s := 0.0
+		var ddx := px - ex
+		var ddz := pz - ez
+		var len_sq := ddx * ddx + ddz * ddz
+		if len_sq > 1e-8:
+			var inv_len := 1.0 / sqrt(len_sq)
+			c = ddz * inv_len
+			s = ddx * inv_len
+
+		if slot < batch.visible and batch.initialized and not batch.dirty:
 			if (absf(buf[off + 0] - c) <= 1e-5 and absf(buf[off + 2] - s) <= 1e-5
 					and absf(buf[off + 3] - ex) <= 1e-5 and absf(buf[off + 7] - ey) <= 1e-5 and absf(buf[off + 11] - ez) <= 1e-5
 					and absf(buf[off + 16] - phase) <= 1e-5 and absf(buf[off + 17] - track) <= 1e-5
@@ -331,7 +367,7 @@ func present(state: Dictionary, hits: Dictionary, reduced: bool, high_contrast: 
 ## without mutating kernel authority.
 func present_synthetic(entities: Array, tick: int, reduced: bool, high_contrast: bool,
 		quality: String, focus_pos := Vector3.ZERO):
-	vat.set_flags(reduced, high_contrast, 0.35 if quality == "high" and not reduced else 0.0)
+	_sync_flags(reduced, high_contrast, 0.35 if quality == "high" and not reduced else 0.0)
 	if disabled:
 		_hide_all()
 		return
@@ -339,19 +375,27 @@ func present_synthetic(entities: Array, tick: int, reduced: bool, high_contrast:
 	var use_shadows: bool = (quality == "high")
 	var px := focus_pos.x
 	var pz := focus_pos.z
+	var same_focus: bool = absf(px - _last_focus_x) <= 1e-5 and absf(pz - _last_focus_z) <= 1e-5
+	if not same_focus:
+		_last_focus_x = px
+		_last_focus_z = pz
 	var kind_map := Vat.KIND_TO_ARCH
 
 	_begin_pass()
-	var last_key := Vector2i(2147483647, 2147483647)
+	var last_cx := 2147483647
+	var last_cz := 2147483647
 	var last_chunk: Dictionary = {}
 
 	for enemy in entities:
 		var arch: int = kind_map.get(enemy.get("kind", "victorianVendor"), 0)
 		var ix: int = enemy.x
 		var iz: int = enemy.z
-		var key := Vector2i(ix >> CHUNK_SHIFT, iz >> CHUNK_SHIFT)
-		if key != last_key:
-			last_key = key
+		var cx := ix >> CHUNK_SHIFT
+		var cz := iz >> CHUNK_SHIFT
+		if cx != last_cx or cz != last_cz:
+			last_cx = cx
+			last_cz = cz
+			var key := Vector2i(cx, cz)
 			var found: Variant = _chunks.get(key)
 			last_chunk = found if found != null else _ensure_chunk(key)
 		var batch: Dictionary = last_chunk.batches[arch]
@@ -361,17 +405,8 @@ func present_synthetic(entities: Array, tick: int, reduced: bool, high_contrast:
 		batch.cursor = slot + 1
 
 		var ex := float(ix) * INV_Q
-		var ey := float(enemy.y) * INV_Q
+		var ey := float(enemy["y"]) * INV_Q
 		var ez := float(iz) * INV_Q
-		var c := 1.0
-		var s := 0.0
-		var ddx := px - ex
-		var ddz := pz - ez
-		var len_sq := ddx * ddx + ddz * ddz
-		if len_sq > 1e-8:
-			var inv_len := 1.0 / sqrt(len_sq)
-			c = ddz * inv_len
-			s = ddx * inv_len
 
 		var hit_intensity: float = enemy.get("hit", 0.0)
 		var track := 0.0
@@ -385,7 +420,7 @@ func present_synthetic(entities: Array, tick: int, reduced: bool, high_contrast:
 
 		var phase := 0.0
 		if not reduced:
-			var eid: Variant = enemy.id
+			var eid: Variant = enemy["id"]
 			var cached: Variant = _phase_cache.get(eid)
 			if cached != null:
 				phase = cached
@@ -396,6 +431,23 @@ func present_synthetic(entities: Array, tick: int, reduced: bool, high_contrast:
 
 		var buf: PackedFloat32Array = batch.buf
 		var off := slot * STRIDE
+		if slot < batch.visible and batch.initialized and not batch.dirty:
+			if (same_focus
+					and absf(buf[off + 3] - ex) <= 1e-5 and absf(buf[off + 7] - ey) <= 1e-5 and absf(buf[off + 11] - ez) <= 1e-5
+					and absf(buf[off + 16] - phase) <= 1e-5 and absf(buf[off + 17] - track) <= 1e-5
+					and absf(buf[off + 18] - blend) <= 1e-5 and absf(buf[off + 19] - hit_intensity) <= 1e-5):
+				continue
+
+		var c := 1.0
+		var s := 0.0
+		var ddx := px - ex
+		var ddz := pz - ez
+		var len_sq := ddx * ddx + ddz * ddz
+		if len_sq > 1e-8:
+			var inv_len := 1.0 / sqrt(len_sq)
+			c = ddz * inv_len
+			s = ddx * inv_len
+
 		if slot < batch.visible and batch.initialized and not batch.dirty:
 			if (absf(buf[off + 0] - c) <= 1e-5 and absf(buf[off + 2] - s) <= 1e-5
 					and absf(buf[off + 3] - ex) <= 1e-5 and absf(buf[off + 7] - ey) <= 1e-5 and absf(buf[off + 11] - ez) <= 1e-5

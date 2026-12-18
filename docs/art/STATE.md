@@ -1,6 +1,6 @@
 # Art direction pass: state and handoff
 
-Branch `integration/ultimate` (corridor pass merged via PR #46; `lab/encounter` cast & signal-spectacle port on `feat/encounter-civic-seam-cast`). Last updated 2026-12-17.
+Branch `integration/ultimate` (`6c29c92`: corridor pass merged via PR `#46`, `lab/encounter` Civic Seam cast & signal-spectacle port merged via PR `#47`, synced to `main` via PR `#37` at `563d554`, and A15/commercial-license update merged via PR `#48`). Last updated 2026-12-17.
 
 ## Done and verified in the game
 
@@ -15,11 +15,11 @@ Branch `integration/ultimate` (corridor pass merged via PR #46; `lab/encounter` 
 
 Listed under "Known limitations" in [visual QA](VISUAL_QA.md). The largest are: `lab/districts` standalone moods, frozen `lab/relay`, and title shell lighting remain unchanged; opponent secondary surface detail; courier stop settle and cloth; and no human playtest.
 
-## Decisions waiting for the owner
+## Owner decisions recorded (2026-12-17)
 
-1. Whether the corrected overcast grade is the intended mood, judged at the controls.
-2. Whether to review the generating models' terms so the quarantined concept images can be admitted. [Provenance](ASSET_PROVENANCE.md).
-3. Whether to refresh the committed U-02 evidence in `docs/evidence/u02`, which still shows the earlier look and a 15-file manifest. It was left untouched as a historical receipt.
+1. **Quarantined concept sheet ([Provenance](ASSET_PROVENANCE.md)):** Keep quarantined outside the public repository (text manifest & SHA-256 only; zero upstream model-license risk).
+2. **Historical `docs/evidence/u02`:** Keep untouched as the historical U-02 receipt.
+3. **Controls & mood at the controls:** Pending hands-on owner feel check and independent Gate 1 / Gate 2 human playtests on the Civic Seam build.
 
 ## How to reproduce
 
