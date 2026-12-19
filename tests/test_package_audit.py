@@ -465,6 +465,97 @@ class RepoAndCliAuditTests(unittest.TestCase):
             rep_path = audit.audit_repo(repo)
             self.assertFalse(rep_path["ok"])
 
+    def test_media_outside_shipped_trees_requires_an_approved_rights_record(self):
+        # Regression for the PR #53 P1 finding: generated plates under art/ reached the
+        # public tree because media outside game/ and lab/ needed no rights record.
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "art" / "references").mkdir(parents=True)
+            (repo / "docs" / "shots").mkdir(parents=True)
+            plate = repo / "art" / "references" / "plate.jpg"
+            plate.write_bytes(b"\xff\xd8\xff\xe0generated-plate")
+            shot = repo / "docs" / "shots" / "capture.jpg"
+            shot.write_bytes(b"\xff\xd8\xff\xe0native-capture")
+            clip = repo / "docs" / "shots" / "clip.mp4"
+            clip.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+
+            rep = audit.audit_repo(repo)
+            self.assertFalse(rep["ok"])
+            for name in ("plate.jpg", "capture.jpg", "clip.mp4"):
+                self.assertTrue(any(name in f and "rights record" in f for f in rep["failures"]), (name, rep["failures"]))
+
+            def entry(rel, data, **over):
+                row = {
+                    "path": rel,
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "id": "uss-test-" + Path(rel).stem,
+                    "creator": "Zero State, rendered from this repository",
+                    "license": "LicenseRef-ZeroState-Commercial",
+                    "public_redistribution": "approved",
+                    "decision": "Owner-merged PR #0 published this capture",
+                }
+                row.update(over)
+                return row
+
+            register = repo / "art" / "media-register.json"
+            plate_bytes = plate.read_bytes()
+            shot_bytes = shot.read_bytes()
+            clip_bytes = clip.read_bytes()
+            base = {
+                "schema": audit.MEDIA_REGISTER_SCHEMA,
+                "entries": [
+                    entry("docs/shots/capture.jpg", shot_bytes),
+                    entry("docs/shots/clip.mp4", clip_bytes),
+                ],
+                "quarantined": [{
+                    "id": "uss-ref-test-001",
+                    "reason": "Generator terms and redistribution rights not established",
+                    "sha256": [hashlib.sha256(plate_bytes).hexdigest()],
+                }],
+            }
+            register.write_text(json.dumps(base), encoding="utf-8")
+
+            # Quarantined digest still present in the tree fails, even when renamed.
+            rep_q = audit.audit_repo(repo)
+            self.assertFalse(rep_q["ok"])
+            self.assertTrue(any("plate.jpg" in f and "quarantined" in f for f in rep_q["failures"]), rep_q["failures"])
+            moved = repo / "docs" / "renamed.jpg"
+            plate.rename(moved)
+            rep_moved = audit.audit_repo(repo)
+            self.assertTrue(any("renamed.jpg" in f and "quarantined" in f for f in rep_moved["failures"]), rep_moved["failures"])
+
+            # Removing the quarantined binary leaves only approved, digest-matched media.
+            moved.unlink()
+            rep_ok = audit.audit_repo(repo)
+            self.assertTrue(rep_ok["ok"], rep_ok["failures"])
+
+            # Each weakened field fails closed.
+            weakened = {
+                "pending decision": {"public_redistribution": "pending"},
+                "unapproved license": {"license": "CC-BY-NC-4.0"},
+                "empty decision": {"decision": "  "},
+                "digest drift": {"sha256": "0" * 64},
+            }
+            for label, over in weakened.items():
+                bad = dict(base, entries=[entry("docs/shots/capture.jpg", shot_bytes, **over),
+                                          entry("docs/shots/clip.mp4", clip_bytes)])
+                register.write_text(json.dumps(bad), encoding="utf-8")
+                rep_bad = audit.audit_repo(repo)
+                self.assertFalse(rep_bad["ok"], label)
+                self.assertTrue(any("capture.jpg" in f for f in rep_bad["failures"]), (label, rep_bad["failures"]))
+
+            # A register row for a file that no longer exists is stale and fails.
+            stale = dict(base, entries=base["entries"] + [entry("docs/shots/gone.png", b"gone")])
+            register.write_text(json.dumps(stale), encoding="utf-8")
+            rep_stale = audit.audit_repo(repo)
+            self.assertTrue(any("gone.png" in f for f in rep_stale["failures"]), rep_stale["failures"])
+
+            # Malformed register cannot approve anything.
+            register.write_text("{not json", encoding="utf-8")
+            rep_bad_json = audit.audit_repo(repo)
+            self.assertFalse(rep_bad_json["ok"])
+            self.assertTrue(any("media-register.json" in f for f in rep_bad_json["failures"]), rep_bad_json["failures"])
+
     def test_cli_enforces_engineering_and_commercial_clearance_exit_codes(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
