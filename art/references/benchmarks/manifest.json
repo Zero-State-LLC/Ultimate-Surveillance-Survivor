@@ -1,7 +1,7 @@
 {
   "id": "uss-ref-benchmarks-001",
   "direction_version": "uss-civic-seam-3d-benchmark-001",
-  "status": "REFERENCE_BENCHMARK_ONLY",
+  "status": "QUARANTINED_RIGHTS_UNVERIFIED",
   "shipped_in_runtime_pack": false,
   "generator": "Nano Banana",
   "owner_requested": true,
@@ -11,7 +11,6 @@
     {
       "id": "01_residential_wedge",
       "file": "01_residential_wedge.jpg",
-      "repo_path": "art/references/benchmarks/01_residential_wedge.jpg",
       "category": "district",
       "title": "District 01: Residential Wedge (Master Style Anchor)",
       "width": 1344,
@@ -22,7 +21,6 @@
     {
       "id": "02_transit_cut",
       "file": "02_transit_cut.jpg",
-      "repo_path": "art/references/benchmarks/02_transit_cut.jpg",
       "category": "district",
       "title": "District 02: Transit Cut (Diagonal Rail Spine & Crossing Hazard)",
       "width": 1344,
@@ -33,7 +31,6 @@
     {
       "id": "03_civic_plaza",
       "file": "03_civic_plaza.jpg",
-      "repo_path": "art/references/benchmarks/03_civic_plaza.jpg",
       "category": "district",
       "title": "District 03: Civic Plaza (Formal Exposure & Relay Combat)",
       "width": 1344,
@@ -44,7 +41,6 @@
     {
       "id": "04_service_seam",
       "file": "04_service_seam.jpg",
-      "repo_path": "art/references/benchmarks/04_service_seam.jpg",
       "category": "district",
       "title": "District 04: Service Seam (Rain Twilight Alley & Counter-Signal)",
       "width": 1344,
@@ -55,7 +51,6 @@
     {
       "id": "05_grid_junction_daemon",
       "file": "05_grid_junction_daemon.jpg",
-      "repo_path": "art/references/benchmarks/05_grid_junction_daemon.jpg",
       "category": "district",
       "title": "District 05: Grid Junction (Night Lockdown & Improper Search Daemon)",
       "width": 1344,
@@ -66,7 +61,6 @@
     {
       "id": "06_deco_authority_court",
       "file": "06_deco_authority_court.jpg",
-      "repo_path": "art/references/benchmarks/06_deco_authority_court.jpg",
       "category": "district",
       "title": "District 06: Deco Authority Court (Algorithmic Moderate Boss Arena)",
       "width": 1344,
@@ -77,7 +71,6 @@
     {
       "id": "07_phoenix_steps",
       "file": "07_phoenix_steps.jpg",
-      "repo_path": "art/references/benchmarks/07_phoenix_steps.jpg",
       "category": "district",
       "title": "District 07: Phoenix Steps (Harbor Extraction Climax)",
       "width": 1344,
@@ -88,7 +81,6 @@
     {
       "id": "08_hero_civic_courier_sheet",
       "file": "08_hero_civic_courier_sheet.jpg",
-      "repo_path": "art/references/benchmarks/08_hero_civic_courier_sheet.jpg",
       "category": "character_sheet",
       "title": "Hero Benchmark Sheet: The Civic Courier",
       "width": 1344,
@@ -99,7 +91,6 @@
     {
       "id": "09_enemy_roster_lineup",
       "file": "09_enemy_roster_lineup.jpg",
-      "repo_path": "art/references/benchmarks/09_enemy_roster_lineup.jpg",
       "category": "character_sheet",
       "title": "Standard Enemy Roster Lineup (6 Archetypes)",
       "width": 1344,
@@ -110,7 +101,6 @@
     {
       "id": "10_boss_elite_benchmark_sheet",
       "file": "10_boss_elite_benchmark_sheet.jpg",
-      "repo_path": "art/references/benchmarks/10_boss_elite_benchmark_sheet.jpg",
       "category": "character_sheet",
       "title": "Boss & Elite Scale Benchmark Sheet",
       "width": 1344,
@@ -121,7 +111,6 @@
     {
       "id": "11_key_art_tone_anchor",
       "file": "11_key_art_tone_anchor.jpg",
-      "repo_path": "art/references/benchmarks/11_key_art_tone_anchor.jpg",
       "category": "key_art",
       "title": "Key Art / Vertical-Slice Tone Anchor",
       "width": 1344,
@@ -132,7 +121,6 @@
     {
       "id": "12_surveillance_hardware_props_kit",
       "file": "12_surveillance_hardware_props_kit.jpg",
-      "repo_path": "art/references/benchmarks/12_surveillance_hardware_props_kit.jpg",
       "category": "asset_kit",
       "title": "Surveillance Hardware, Integrity States & Civic Prop Kit",
       "width": 1344,
@@ -140,5 +128,17 @@
       "bytes": 298452,
       "sha256": "d24361a022d4ae8fade1fa1ef57c0829e16fb26f8a1fe81384a88b19e264e0ca"
     }
-  ]
+  ],
+  "public_repository": false,
+  "quarantine": {
+    "date": "2026-12-18",
+    "reason": "Codex P1 review on PR #53 (bfd9c1d): no generator model/service version, output licence or redistribution decision recorded. Asset policy: unknown terms mean quarantine.",
+    "evidence_searched": [
+      "repository",
+      "Codex session records 2026-12-12..18",
+      "Meshy text-to-image and image-to-image task history (no matching tasks)"
+    ],
+    "local_reference_env": "USS_REFERENCE_PLATES",
+    "release_requires": "Owner-recorded generator version, terms URL and redistribution approval in art/media-register.json"
+  }
 }

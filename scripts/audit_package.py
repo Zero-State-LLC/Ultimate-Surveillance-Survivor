@@ -73,6 +73,11 @@ FORBIDDEN_MEDIA_EXTS = frozenset({
     ".ttf", ".otf", ".woff", ".woff2",
     ".osm", ".pbf", ".geojson", ".shp", ".gpkg", ".mbtiles",
 })
+# Media outside the shipped trees (game/, lab/) is admitted only through an approved rights
+# record in the media register. Quarantined digests must never reappear under any path.
+REGISTERED_MEDIA_EXTS = FORBIDDEN_MEDIA_EXTS | frozenset({".mp4", ".webm", ".mov", ".mkv", ".gif", ".avi"})
+MEDIA_REGISTER_REL = "art/media-register.json"
+MEDIA_REGISTER_SCHEMA = "uss-media-register-v1"
 FORBIDDEN_KEY_EXTS = frozenset({
     ".pfx", ".p12", ".pem", ".key", ".p8", ".jks", ".keystore",
 })
@@ -1072,6 +1077,72 @@ def _repo_files(repo_root: Path) -> list[str]:
     return files
 
 
+def _load_media_register(repo_root: Path, failures: list[str]) -> tuple[dict[str, dict], dict[str, str]]:
+    """Return approved entries keyed by path and quarantined digests keyed to their record ID."""
+    path = repo_root / MEDIA_REGISTER_REL
+    if not path.is_file():
+        return {}, {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        failures.append(f"{MEDIA_REGISTER_REL} is unreadable or not valid JSON ({exc.__class__.__name__})")
+        return {}, {}
+    if not isinstance(data, dict) or data.get("schema") != MEDIA_REGISTER_SCHEMA:
+        failures.append(f"{MEDIA_REGISTER_REL} must be an object with schema {MEDIA_REGISTER_SCHEMA}")
+        return {}, {}
+    entries: dict[str, dict] = {}
+    raw_entries = data.get("entries", [])
+    if not isinstance(raw_entries, list):
+        failures.append(f"{MEDIA_REGISTER_REL} entries must be a list")
+        raw_entries = []
+    for row in raw_entries:
+        rel = row.get("path") if isinstance(row, dict) else None
+        if not isinstance(rel, str) or _validate_rel_path(rel, "media register path"):
+            failures.append(f"{MEDIA_REGISTER_REL} has an entry without a safe relative path")
+            continue
+        if rel in entries:
+            failures.append(f"{MEDIA_REGISTER_REL} lists {rel} more than once")
+        entries[rel] = row
+    quarantined: dict[str, str] = {}
+    raw_quarantine = data.get("quarantined", [])
+    if not isinstance(raw_quarantine, list):
+        failures.append(f"{MEDIA_REGISTER_REL} quarantined must be a list")
+        raw_quarantine = []
+    for record in raw_quarantine:
+        if not isinstance(record, dict) or not isinstance(record.get("sha256"), list):
+            failures.append(f"{MEDIA_REGISTER_REL} quarantined records need an id and a sha256 list")
+            continue
+        for digest in record["sha256"]:
+            if isinstance(digest, str) and HEX_SHA256_RE.match(digest):
+                quarantined[digest] = str(record.get("id") or "unnamed")
+            else:
+                failures.append(f"{MEDIA_REGISTER_REL} quarantined record {record.get('id')} has an invalid digest")
+    return entries, quarantined
+
+
+def _check_media_rights(rel: str, digest: str, entry: dict | None, failures: list[str]) -> None:
+    if entry is None:
+        failures.append(
+            f"Media file {rel} has no approved rights record in {MEDIA_REGISTER_REL} "
+            "(asset policy: unknown terms mean quarantine)"
+        )
+        return
+    problems = []
+    if entry.get("sha256") != digest:
+        problems.append("sha256 does not match the file")
+    if entry.get("public_redistribution") != "approved":
+        problems.append("public_redistribution is not 'approved'")
+    license_id = entry.get("license")
+    if not isinstance(license_id, str) or license_id.strip().lower() not in APPROVED_PROJECT_LICENSES:
+        problems.append("license is not an approved project license")
+    for field in ("id", "creator", "decision"):
+        value = entry.get(field)
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"{field} is empty")
+    if problems:
+        failures.append(f"Media file {rel} rights record is not admissible: {'; '.join(problems)}")
+
+
 def audit_repo(repo_root: Path) -> dict:
     """Audit repository files for secrets, signing keys, personal paths, media, contamination, and root LICENSE."""
     repo_root = Path(repo_root)
@@ -1094,6 +1165,12 @@ def audit_repo(repo_root: Path) -> dict:
     if not root_license_present:
         release_blockers.append("Repository root LICENSE file is missing")
 
+    media_entries, quarantined_digests = _load_media_register(repo_root, failures)
+    present = set(files)
+    for rel in sorted(media_entries):
+        if rel not in present:
+            failures.append(f"{MEDIA_REGISTER_REL} lists {rel}, which is not in the repository (stale rights record)")
+
     for rel in files:
         path = repo_root / rel
         in_shipped_tree = rel.startswith(("game/", "lab/"))
@@ -1114,6 +1191,15 @@ def audit_repo(repo_root: Path) -> dict:
             continue
 
         raw = path.read_bytes()
+        if ext in REGISTERED_MEDIA_EXTS or quarantined_digests:
+            digest = _sha256_bytes(raw)
+            if digest in quarantined_digests:
+                failures.append(
+                    f"Repository contains quarantined media {rel} "
+                    f"(matches {quarantined_digests[digest]} in {MEDIA_REGISTER_REL})"
+                )
+            elif ext in REGISTERED_MEDIA_EXTS and not in_shipped_tree:
+                _check_media_rights(rel, digest, media_entries.get(rel), failures)
         text = raw.decode("utf-8", errors="ignore")
         # Personal paths and secrets are disallowed EVERYWHERE in the repository.
         failures.extend(_scan_text(rel, text, include_contamination=False))

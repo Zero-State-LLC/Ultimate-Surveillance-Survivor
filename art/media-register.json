@@ -1,0 +1,210 @@
+{
+  "schema": "uss-media-register-v1",
+  "policy": "docs/asset-policy.md",
+  "note": "Every image, video, model, audio or font file outside game/ and lab/ needs an approved row here. scripts/audit_package.py --repo enforces it. Quarantined digests may not reappear under any path.",
+  "entries": [
+    {
+      "path": "docs/art/evidence/before-after-approach.jpg",
+      "sha256": "efa56db6bce564b0b34b528e8525c859d7329f2838894f2bceb662c3820dd01c",
+      "id": "uss-capture-before-after-approach",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/before-after-clear.jpg",
+      "sha256": "29db11a6c4d885ae4ec061d4d057350ac43ac6a656e446728668f8721f514c5e",
+      "id": "uss-capture-before-after-clear",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/before-after-frame.jpg",
+      "sha256": "8c0924ba58ff96ee97e1c5b9a760e375f40a7771be5cf103f24dd8bd80275d17",
+      "id": "uss-capture-before-after-frame",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/before-after-pre-hit.jpg",
+      "sha256": "fce9b51e1f2680b018d7d371df1efbe4889f6f72757d0360dfd198b138908dfe",
+      "id": "uss-capture-before-after-pre-hit",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/courier-closeup.mp4",
+      "sha256": "1f5263b398f4fc498b27bd5f6dbc514f613c3975aac62934b6f0e386eb47b559",
+      "id": "uss-capture-courier-closeup",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/courier-run-closeup.jpg",
+      "sha256": "29f3fc3901825c132da7246a5270deaffe0785bb7e016f948f9aac3ed563f6ca",
+      "id": "uss-capture-courier-run-closeup",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/enemies-a.jpg",
+      "sha256": "550ea39a1ba924d677fc90c535af33dcb48970f391fd0b2ed6f9cbfacf7c059e",
+      "id": "uss-capture-enemies-a",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/enemies-b.jpg",
+      "sha256": "d26286383a5b7a4f1316b617e7d932f0f659fad0f5a0ed6c2dce4613976f8364",
+      "id": "uss-capture-enemies-b",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/high-pre-hit.jpg",
+      "sha256": "333f915d24c784647c5acd44d5494fa721becabeb0fe7017daa95325039be91d",
+      "id": "uss-capture-high-pre-hit",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/art/evidence/motion-follow.mp4",
+      "sha256": "776c336ab44ba39cb656535b99c190cc92987315f8e65d25cfb238ecd464dd80",
+      "id": "uss-capture-motion-follow",
+      "kind": "Native Godot 4.7.2 capture of the corridor lab (before/after art-direction evidence)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in 2b17f66 and published to public main through owner-merged PR #46 (Restore overcast art direction in the corridor lab)"
+    },
+    {
+      "path": "docs/evidence/u02/synthetic-failure.png",
+      "sha256": "bc30c4b6bee3d8820473bc82388a48cc3f5c0426a6a75bfed3ecd662367890c1",
+      "id": "uss-capture-synthetic-failure",
+      "kind": "Native Godot 4.7.2 capture of the synthetic death-panel regression (UI only)",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: added in d8f7d91 (issue #11 work) and published to public main through owner-merged PR #35 (Integrate Ultimate Surveillance Survivor development builds and verification)"
+    },
+    {
+      "path": "docs/screenshots/01-residential-surveillance.jpg",
+      "sha256": "13965ac29ae455fe77f5afe37412055d1f9cc88f5f3370125f236087fa0f2829",
+      "id": "uss-capture-01-residential-surveillance",
+      "kind": "Native Godot 4.7.2 RTX 5060 Ti capture of CivicPulse gameplay for README",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: first added in b14ce8d (owner-merged PRs #35 and #36); these bytes come from 5403d95 (owner-merged PR #49 into integration/ultimate) and reached public main through owner-merged PR #50 (README RTX 5060 Ti screenshots)"
+    },
+    {
+      "path": "docs/screenshots/02-transit-crossing.jpg",
+      "sha256": "0dccc26af722c56219d5aeeb2df884d95e3a3d054c4c30a321bebdbf9d698cc2",
+      "id": "uss-capture-02-transit-crossing",
+      "kind": "Native Godot 4.7.2 RTX 5060 Ti capture of CivicPulse gameplay for README",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: first added in b14ce8d (owner-merged PRs #35 and #36); these bytes come from 5403d95 (owner-merged PR #49 into integration/ultimate) and reached public main through owner-merged PR #50 (README RTX 5060 Ti screenshots)"
+    },
+    {
+      "path": "docs/screenshots/03-service-seam-twilight.jpg",
+      "sha256": "ba1a8bf3538cdf1d44d0622af99c9b644ee168a46452e1e78de911fc9e5f0e13",
+      "id": "uss-capture-03-service-seam-twilight",
+      "kind": "Native Godot 4.7.2 RTX 5060 Ti capture of CivicPulse gameplay for README",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: first added in b14ce8d (owner-merged PRs #35 and #36); these bytes come from 5403d95 (owner-merged PR #49 into integration/ultimate) and reached public main through owner-merged PR #50 (README RTX 5060 Ti screenshots)"
+    },
+    {
+      "path": "docs/screenshots/04-countermeasure-workshop.jpg",
+      "sha256": "ae8ad34efd5da4968dbd02cd9088a5ed8bb1811a52ddb43db300ab89d79d676c",
+      "id": "uss-capture-04-countermeasure-workshop",
+      "kind": "Native Godot 4.7.2 RTX 5060 Ti capture of CivicPulse gameplay for README",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: first added in b14ce8d (owner-merged PRs #35 and #36); these bytes come from 5403d95 (owner-merged PR #49 into integration/ultimate) and reached public main through owner-merged PR #50 (README RTX 5060 Ti screenshots)"
+    },
+    {
+      "path": "docs/screenshots/05-authority-court-boss.jpg",
+      "sha256": "3c2203913d767d2cb30745e44cb4f2a812ee92a260bfed7883ef4ae8f42ea7fd",
+      "id": "uss-capture-05-authority-court-boss",
+      "kind": "Native Godot 4.7.2 RTX 5060 Ti capture of CivicPulse gameplay for README",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: first added in b14ce8d (owner-merged PRs #35 and #36); these bytes come from 5403d95 (owner-merged PR #49 into integration/ultimate) and reached public main through owner-merged PR #50 (README RTX 5060 Ti screenshots)"
+    },
+    {
+      "path": "docs/screenshots/06-phoenix-steps-extraction.jpg",
+      "sha256": "a259663a65fe97e8ad185c6735258a2791792d92211583b664b259fefb821d16",
+      "id": "uss-capture-06-phoenix-steps-extraction",
+      "kind": "Native Godot 4.7.2 RTX 5060 Ti capture of CivicPulse gameplay for README",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: first added in b14ce8d (owner-merged PRs #35 and #36); these bytes come from 5403d95 (owner-merged PR #49 into integration/ultimate) and reached public main through owner-merged PR #50 (README RTX 5060 Ti screenshots)"
+    },
+    {
+      "path": "docs/screenshots/hero-grid-junction-daemon.jpg",
+      "sha256": "c3cb0ddac552bd02ad568ab47093610bb5b1d0f8f4065508826e48505e6160b7",
+      "id": "uss-capture-hero-grid-junction-daemon",
+      "kind": "Native Godot 4.7.2 RTX 5060 Ti capture of CivicPulse gameplay for README",
+      "creator": "Zero State. Rendered by this repository's own procedural GDScript scene in Godot 4.7.2 (MIT); no third-party texture, model or generated pixel in frame",
+      "license": "LicenseRef-ZeroState-Commercial",
+      "public_redistribution": "approved",
+      "decision": "OBSERVED: first added in b14ce8d (owner-merged PRs #35 and #36); these bytes come from 5403d95 (owner-merged PR #49 into integration/ultimate) and reached public main through owner-merged PR #50 (README RTX 5060 Ti screenshots)"
+    }
+  ],
+  "quarantined": [
+    {
+      "id": "uss-ref-benchmarks-001",
+      "reason": "Codex P1 on PR #53 (bfd9c1d): generator recorded only as 'Nano Banana'; no model/service version, output licence or redistribution decision found in the repository, Codex session records or Meshy task history (searched 2026-12-18). Unknown terms mean quarantine.",
+      "removed_from_tree": "the quarantine change that follows efd9267 (binaries remain in public history at efd9267; purge is an owner decision)",
+      "local_reference": "USS_REFERENCE_PLATES (workstation-only sibling folder uss-quarantine/uss-ref-benchmarks-001)",
+      "release_requires": "Owner-recorded generator version, applicable terms URL and redistribution approval, then a reviewed move to entries",
+      "sha256": [
+        "bf2f145e91c2213b18fee1419a9812e8606a5c04564e28170cdedeb7f678b717",
+        "66178f1cc306e6f3002faa6e3423ed355a406abcab1a2dc360a014144b401248",
+        "20215fe613594dc43aa4f5dd323227babbe22a0e62b16a19bb8b6061fe97697a",
+        "e52c53ad3ea9d3987a92fc173fa77c6c3fd4bf7c0502db136d0b905b7a8ac3d2",
+        "de3b02a6c48019eb00efddacb2b697c9e7fba66553e0857dd18e13e5705ff384",
+        "1d4b109c4bbdff036e30ecf4dfb1b9bbd804829990a9bbc584cb859dba653522",
+        "ff0667311671b0a845232be88d6166a3c827eb45c73562e7c06930b9b24cf7ee",
+        "cc738090d110b1f2b0aa7c3e037872af498eabf5e27f28a73350287b8a78db0c",
+        "e0b540e7c3a3f02b7f95fc6eb8f18939fcdba1590a73c4b1be2f0a5e966ea42d",
+        "b6dd7bd223cd54721a89d14c09408d431370d390b96c625420a5ec35add70b9c",
+        "48383cf22aab2b545a72a1e104750edf273c341c56f1142814c364356d610384",
+        "d24361a022d4ae8fade1fa1ef57c0829e16fb26f8a1fe81384a88b19e264e0ca"
+      ]
+    }
+  ]
+}
