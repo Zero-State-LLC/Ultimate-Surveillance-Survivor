@@ -456,7 +456,11 @@ def _reconcile_pck(
     failures: list[str],
     *,
     expected_engine_version: str | None = None,
+    studio: bool = False,
 ) -> dict:
+    scene = "sdk/studio/studio.tscn" if studio else "lab/relay/main.tscn"
+    scene_pattern = re.compile(r"^\.godot/exported/[0-9]+/export-[a-f0-9]+-studio\.scn$") if studio else SAFE_EXPORTED_SCENE_RE
+    project = "sdk/studio/project.godot" if studio else "lab/encounter/project.godot"
     pck_ver = parsed_pck["godot_version"]
     if expected_engine_version:
         if expected_engine_version != pck_ver and not expected_engine_version.startswith(pck_ver + "."):
@@ -467,7 +471,11 @@ def _reconcile_pck(
     staged_to_src = {}
     expected_shaders = set()
     for rel, digest in source_sha256.items():
-        staged_name = "courier.gd" if rel == "lab/encounter/runner.gd" else Path(rel).name
+        aliases = {"lab/encounter/runner.gd": "courier.gd", "lab/corridor/courier.gd": "sdk_courier.gd",
+                   "sdk/runtime/sdk_silent.gd": "score.gd", "lab/corridor/courier.gd.uid": "sdk_courier.gd.uid"}
+        staged_name = aliases.get(rel, Path(rel).name)
+        if staged_name in staged_to_src:
+            failures.append(f"Ambiguous staged name: {staged_name}")
         staged_to_src[staged_name] = (rel, digest)
         if rel.endswith(".gdshader"):
             expected_shaders.add(staged_name)
@@ -524,27 +532,27 @@ def _reconcile_pck(
                     failures.append(f"Shader SHA-256 mismatch inside PCK for {p}")
             else:
                 failures.append(f"Unmapped shader in PCK: {p}")
-        elif p == "main.tscn.remap":
-            if "lab/relay/main.tscn" not in source_sha256:
+        elif p == Path(scene).name + ".remap":
+            if scene not in source_sha256:
                 failures.append("PCK contains main.tscn.remap without lab/relay/main.tscn in provenance.source_sha256")
-            mapped_source = "lab/relay/main.tscn"
+            mapped_source = scene
             category = "scene_remap"
             text = data.decode("utf-8", errors="replace")
             m = re.search(r'path="res://([^"]+)"', text)
-            if not m or not SAFE_EXPORTED_SCENE_RE.fullmatch(m.group(1)):
+            if not m or not scene_pattern.fullmatch(m.group(1)):
                 failures.append("Malformed or unsafe main.tscn.remap target inside PCK")
             else:
                 scene_remaps.add(m.group(1))
-        elif SAFE_EXPORTED_SCENE_RE.fullmatch(p):
-            if "lab/relay/main.tscn" not in source_sha256:
+        elif scene_pattern.fullmatch(p):
+            if scene not in source_sha256:
                 failures.append(f"PCK contains exported scene {p} without lab/relay/main.tscn in provenance.source_sha256")
-            mapped_source = "lab/relay/main.tscn"
+            mapped_source = scene
             category = "compiled_scene"
             exported_scenes.add(p)
         elif p == "project.binary":
-            if "lab/encounter/project.godot" not in source_sha256:
+            if project not in source_sha256:
                 failures.append("PCK contains project.binary without lab/encounter/project.godot in provenance.source_sha256")
-            mapped_source = "lab/encounter/project.godot"
+            mapped_source = project
             category = "compiled_project"
         elif p == ".godot/uid_cache.bin":
             if not any(rel.endswith(".uid") for rel in source_sha256):
