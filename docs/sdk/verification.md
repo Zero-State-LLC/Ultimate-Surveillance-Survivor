@@ -15,6 +15,8 @@ The initial audit and reference tapes used `2b17f66050889179a2fbdebe1ff167b9847b
 - **Packaging.** The first Studio repeat export differed in the root node identifier of the compiled scene. Pinning that identifier removed the difference. Two independent clean builds of the integrated cast produced identical program files, packs, examples, notices, manuals and complete ZIP bytes. The checked package contains no external mod code or supplied music track.
 - **Review.** Separate world, actor, Studio and integration work was followed by checks of schemas, navigation, art and runtime behavior. Issues addressed included the exact last choice in a replay, companion role collisions, stale selections, repeated imports, preview scale, functional launch results, missing-kit recovery and large-text visibility. Automated input is distinguishable from a human playthrough.
 
+- **Gate repair, 2026-12-21.** PR #55 brought `scripts/sdk/build.py` to `main` without the matching change to `scripts/audit_package.py`. On `2d8e300` the one-line gate stopped at `build`, and the package audit rejected the R6 Windows package. Restoring that change fixed both. `tests/test_sdk_build.py` now checks the builder against the audit in hosted CI without an editor.
+
 ## Local work graph
 
 | Task | Evidence | Open boundary |
@@ -27,7 +29,7 @@ The initial audit and reference tapes used `2b17f66050889179a2fbdebe1ff167b9847b
 | [P5 runtime](tasks/05.md) | menu, content, composition, library, replay, last_choice and two executable proofs | Physical input coverage |
 | [P6 qualification](tasks/06.md) | [Build protocol](build.md), [one-line gate](build.md#one-line-gate) with independent example kits, reference, old encounter suite, private review packet | Device, independent review, performance and release remain open. The gate is not yet in hosted CI |
 
-The graph and versioned [design decisions](../adr/0006-creator-sdk.md) are private engineering records. No public issue was created, claimed, closed or reassigned. Earlier integration and main refs remain intact. Do not substitute these records for an independent review.
+The graph and versioned [design decisions](../adr/0006-creator-sdk.md) began as private engineering records and became public with PR #55. No public issue was created, claimed, closed or reassigned for them. Earlier integration and main refs remain intact. Do not substitute these records for an independent review.
 
 ## Recheck a candidate
 

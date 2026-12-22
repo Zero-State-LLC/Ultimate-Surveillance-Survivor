@@ -3,7 +3,7 @@
 [![Validate Ultimate](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/workflows/validate-plan.yml/badge.svg?branch=main)](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/workflows/validate-plan.yml)
 ![Engine: Godot 4.7.2 Forward+](https://img.shields.io/badge/Godot-4.7.2%20Forward%2B-478cbf?logo=godotengine&logoColor=white)
 ![Target: Windows x64](https://img.shields.io/badge/Target-Windows%20x64%20(Offline)-0078d4)
-![Status: Commercial-Cleared RC (Unsigned)](https://img.shields.io/badge/Status-Commercial--Cleared%20RC%20(Unsigned)-10b981)
+![Status: Private Candidate R6 (Unsigned)](https://img.shields.io/badge/Status-Private%20Candidate%20R6%20(Unsigned)-d97706)
 
 **An offline, controller-friendly, top-down 3D survival-action game where a living urban surveillance network shapes your movement, build, and extraction.**
 
@@ -15,7 +15,7 @@ Built by **Zero State LLC** as a standalone real-time 3D evolution of *Surveilla
   <sub><em>Native RTX 5060 Ti Vulkan Forward+ capture of Civic Pulse in Grid Junction at night — Grid Daemon Phase 2 pulse ring, cyan dashed safe center, live Camera &amp; Relay telemetry, and Countermeasure build tray.</em></sub>
 </p>
 
-> **Honest Release Status:** Root [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`) is committed (`A16` **PASS**, `commercial_release_cleared: true`), and all autonomous engineering, determinism, persistence, native RTX 5060 Ti baseline + density A15 performance, commercial packaging, and Windows rollback gates are **PASS** on the current release candidate (`6c29c92` / pack `a93e857c…` / ZIP `87b8666b…`). External release remains **pending** physical gamepad hardware verification (`#28`), genuine independent human qualification (`#24` Gate 1, `#30`, `#33`), and optional Windows Authenticode signing (`#31`). See [`docs/release-candidate.md`](docs/release-candidate.md).
+> **Honest Release Status:** `main` carries the **Civic Seam R6** source ([PR #55](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/55), [handoff](docs/agents/civic-r6-handoff.md)). Its determinism, encounter and packaging checks pass, and [hosted CI](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/50953650040) passed on the merge commit `2d8e300`. **R6 is not a release candidate.** The 1080p Performance target (A15) is missed, and R6 has not been built or cleared for the release channel. The last commercial-cleared candidates, `6c29c92` and `0bc60ed`, predate R6, and their results do not carry over. External release also waits on physical gamepad verification (`#28`), independent human qualification (`#24` Gate 1, `#30`, `#33`) and optional Windows Authenticode signing (`#31`). See [`docs/release-candidate.md`](docs/release-candidate.md) for the earlier candidates.
 
 ---
 
@@ -43,7 +43,7 @@ Built by **Zero State LLC** as a standalone real-time 3D evolution of *Surveilla
 
 ## Screenshots
 
-All screenshots below are unedited, 100% procedural in-engine Civic Seam renders captured natively on Windows 11 x64 (`NVIDIA GeForce RTX 5060 Ti 16 GB`, Vulkan `1.4.357` Forward+) from the locked commercial-cleared RC build (`6c29c92`, pack `a93e857c…`).
+All screenshots below are unedited, 100% procedural in-engine Civic Seam renders captured natively on Windows 11 x64 (`NVIDIA GeForce RTX 5060 Ti 16 GB`, Vulkan `1.4.357` Forward+) from the earlier commercial-cleared RC build (`6c29c92`, pack `a93e857c…`). R6 has since changed the city, cast and HUD.
 
 | Dusk Surveillance Contact (Residential Wedge) | Transit Cut Crossing & Moving Tram |
 | :---: | :---: |
@@ -88,6 +88,20 @@ flowchart LR
 ---
 
 ## Verification & Performance Status
+
+### Current source: Civic Seam R6
+
+| Domain | Status | Reference |
+| --- | --- | --- |
+| **Encounter checks** | **PASS** — `615/615` on a Windows host: `205` checks each on source, Windows PCK and Linux PCK, plus standalone Windows startup. [Hosted CI](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/50953650040) passed on `2d8e300` | [R6 handoff](docs/agents/civic-r6-handoff.md) |
+| **Native performance (A15)** | **OPEN** — 1080p Performance missed the `8.33 ms` p95 limit in `4 of 5` warm full-route launches (`5.53–11.04 ms`). 1440p High met its limits in `3 of 3` | [`docs/native-performance.md`](docs/native-performance.md) |
+| **Creator SDK** | **PASS (Windows, local)** — `scripts/verify_sdk.py`, 16 of 16 steps. It needs the pinned Windows editor, so hosted CI covers only its builder and audit contract | [`docs/sdk/verification.md`](docs/sdk/verification.md) |
+| **Release clearance (A16, A17)** | **NOT TESTED on R6** — the R6 package was built for the private engineering channel, which is never cleared for distribution | [`docs/provenance-audit.md`](docs/provenance-audit.md) |
+| **Human, hardware and audio gates** | **PENDING** — independent play and scoring, physical controller, real audio, foreground performance, signing | [R6 handoff](docs/agents/civic-r6-handoff.md) |
+
+### Earlier release candidate `6c29c92`
+
+These results were measured before R6. They are kept as history and do not qualify the current source.
 
 | Domain | Verified Status (Observed on `6c29c92` / pack `a93e857c…`) | Reference |
 | --- | --- | --- |
@@ -206,5 +220,5 @@ All gameplay bindings can be remapped in-game (`P` / `R3` -> `K` / `Back`) with 
 ## Governance, Provenance & License
 
 - **Engine & Third-Party Notices:** Built on Godot Engine (`4.7.2-stable`, MIT) with all 102 bundled third-party components audited and free of GPL/LGPL/ODbL/unknown licenses (bundled inside every desktop package as `Godot-notices.json`; see [`docs/provenance-audit.md`](docs/provenance-audit.md)).
-- **Project License Status:** Zero State LLC's original project scripts and procedural assets are licensed under [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`), clearing `A16` (`scripts/audit_package.py --require-commercial-clearance` passes with `commercial_release_cleared: true`). Optional Windows Authenticode signing (`#31` A17) and external release publication (`#34`) remain pending owner authorization after hardware (`#28`) and human (`#24`, `#30`, `#33`) gates close.
+- **Project License Status:** Zero State LLC's original project scripts and procedural assets are licensed under [`LICENSE`](LICENSE) (`LicenseRef-ZeroState-Commercial`), which cleared `A16` for the earlier candidates `6c29c92` and `0bc60ed`. R6 needs its own release-channel build and clearance run. Optional Windows Authenticode signing (`#31` A17) and external release publication (`#34`) remain pending owner authorization after hardware (`#28`) and human (`#24`, `#30`, `#33`) gates close.
 - **Repository Hygiene:** Keep legacy `SS-godot`, `SS-runtime`, and `SS-specs` checkouts, historical comparison packs, raw machine logs, signing credentials, and private ZIP binaries strictly outside GitHub. Do not claim production readiness until all release gates in [`specs/acceptance.md`](specs/acceptance.md) are evidenced.
