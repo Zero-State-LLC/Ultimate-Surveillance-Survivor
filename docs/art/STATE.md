@@ -1,5 +1,7 @@
 # Art direction pass: state and handoff
 
+> This page records the state on 2026-12-17. Civic Seam R3 to R6 have since changed the city, cast, bosses and HUD on `main`. See the [R6 handoff](../agents/civic-r6-handoff.md), [R3 cast](R3_CAST.md) and [boss tells](BOSS_PROJECTION.md).
+
 Branch `integration/ultimate` (`6c29c92`: corridor pass merged via PR `#46`, `lab/encounter` Civic Seam cast & signal-spectacle port merged via PR `#47`, synced to `main` via PR `#37` at `563d554`, and A15/commercial-license update merged via PR `#48`). Last updated 2026-12-17.
 
 ## Done and verified in the game

@@ -4,6 +4,10 @@ Read [AGENTS.md](AGENTS.md), [GOAL.md](GOAL.md), the [runbook](docs/agents/runbo
 
 ## Active development
 
+[PR #55](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/55) merged the Civic Seam R6 source into `main` as `2d8e300` ([hosted CI](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/50953650040) PASS).
+Start from the [R6 handoff](docs/agents/civic-r6-handoff.md). A15 at 1080p Performance and every human, device,
+audio, signing and release gate are open. The entries below predate R6.
+
 [PR #37](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/37)
 merged `integration/ultimate` into `main` (`563d554`, push CI `49983726700` PASS) on explicit owner authorization while
 retaining `integration/ultimate` for ongoing work; [PR #48](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/48)
@@ -13,7 +17,7 @@ Keep #24 open until genuine human evidence is recorded. #26 now has playable
 require verified playback. External release, optional Authenticode signing, physical gamepad, and
 human qualification gates stay open.
 
-## Current playtest (Commercial-Cleared Private RC `6c29c92`)
+## Earlier playtest build (Commercial-Cleared Private RC `6c29c92`, before R6)
 
 See [`docs/release-candidate.md`](docs/release-candidate.md), [`docs/density-qualification.md`](docs/density-qualification.md), and [handoff.md](handoff.md) for the full A01–A20 / Gate 1–3 manifest, native Windows RTX 5060 Ti benchmarks, crash-recovery evidence, and remaining owner gates.
 

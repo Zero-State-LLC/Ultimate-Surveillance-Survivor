@@ -1,6 +1,25 @@
 # Native Windows Performance Qualification & 978 ms Outlier Archaeology (#29, Gate A15)
 
-**Gate A15 status:** **PASS (Native Windows 11 x64 + RTX 5060 Ti 16 GB, Vulkan `1.4.357` Forward+)** — All five exclusive-window Phase 2 suites (`1440p_high`, `1080p_performance`, 30-minute sustained soak, progressive stress, and 10-run literal `CivicPulse.exe` startup) passed every fail-closed A15 budget on final integrated pack `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60` (zero engine errors, zero frames >50 ms across 573,370 total steady-state gameplay frames, bounded 30-minute memory growth across all 6 five-minute buckets, exact U-14 and Director SHA-256 digests).
+**Gate A15 status for the current source (Civic Seam R6): OPEN.** 1080p Performance misses the p95 limit. The earlier pass below was measured on pack `a6e2cfd1…` and does not carry over.
+
+### Civic Seam R6 against R5 (OBSERVED, 2026-12-21)
+
+Warm full-route launches of the R6 runtime `38a9aa3` and the R5 runtime `b64c321`, in pairs on the same Windows 11 and RTX 5060 Ti host. They used offscreen, uncapped Vulkan and dummy audio.
+
+| Preset | p95 limit | R5 p95 by launch | R6 p95 by launch | R6 launches over the limit |
+|---|---:|---|---|---:|
+| 1080p Performance | 8.33 ms | 10.74, 6.13, 9.62, 5.70, 5.01 | 11.04, 10.03, 10.47, 9.35, 5.53 | 4 of 5 |
+| 1440p High | 16.67 ms | 12.37, 10.20, 7.21 | 13.12, 9.67, 11.75 | 0 of 3 |
+
+- One R6 and one R5 Performance launch also missed the 12.5 ms p99 limit.
+- The slowest frame per R6 Performance launch was 13.3 to 17.2 ms. In R5 it was 22.2 to 46.3 ms.
+- The 30-minute 1080p Performance soak had p95 9.381 ms, p99 11.741 ms and a 19.867 ms maximum. The 1440p High soak had p95 8.643 ms, p99 12.079 ms and an 18.216 ms maximum. Neither had a frame over 100 ms.
+- Launches of the same build differ by about a factor of two, so host load probably affects these numbers. That R6 is slower than R5 is **INFERRED**, not established.
+- Foreground pacing, real audio and thermal behavior are **NOT_COMPUTABLE** from these runs.
+
+### Earlier qualification
+
+**Gate A15 status for pack `a6e2cfd1…`:** **PASS (Native Windows 11 x64 + RTX 5060 Ti 16 GB, Vulkan `1.4.357` Forward+)** — All five exclusive-window Phase 2 suites (`1440p_high`, `1080p_performance`, 30-minute sustained soak, progressive stress, and 10-run literal `CivicPulse.exe` startup) passed every fail-closed A15 budget on final integrated pack `a6e2cfd11461020e7cb643994f88bb2569c62d41be0709af26e9a51b8f4eca60` (zero engine errors, zero frames >50 ms across 573,370 total steady-state gameplay frames, bounded 30-minute memory growth across all 6 five-minute buckets, exact U-14 and Director SHA-256 digests).
 
 This document preserves:
 1. The forensic root-cause investigation of the historical `0590fcf` **978.173 ms** update outlier, including every failed reproduction attempt and diagnostic follow-up (`33f0672` and `750c2c8`).
