@@ -12,6 +12,8 @@ R6 reached `main` in [PR #55](https://github.com/Zero-State-LLC/Ultimate-Surveil
 
 The results for `6c29c92` further down predate R6 and do not qualify it.
 
+Status is tracked in [GitHub Issues](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues) and on the [project board](https://github.com/orgs/Zero-State-LLC/projects/36). The issues are authoritative if the two differ. Editing the board needs a GitHub login with the `project` scope.
+
 ## Project context and definition of done
 
 Zero State LLC is building a solo desktop survival game for players who enjoy route planning and replayable builds under pressure. The primary target is Windows x64. Linux x86_64 hosts development and automated qualification. Use the private engineering channel only. No public release, production deployment, paid services or legacy uploads. Merges to `main` need explicit owner authorization. No fixed shipping date is assumed.

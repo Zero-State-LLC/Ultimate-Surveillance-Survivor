@@ -3,6 +3,8 @@
 **Status:** Engineering visual audit, occlusion/cue-conflict fixes, native Windows RTX 5060 Ti ten-scene-card captures, and anonymized human-review materials are **COMPLETE**.  
 **Human Gates (Gate 1 / A14 / A20):** **OPEN — PENDING genuine independent human participants.** Automated tests and engineering inspection never satisfy human visual qualification or unaided comprehension gates.
 
+**Build scope:** The captures and review packets described here come from builds up to `0bc60ed`. Civic Seam R6 has since changed the city, cast, bosses and HUD. Capture R6 again before a human review of the current source.
+
 ## Build, Hardware, and Rendering Disclosure
 
 | Field | Value |

@@ -2,11 +2,13 @@
 
 ## Start here
 
-Continue development on `integration/ultimate` (preserved alongside `main` after owner-authorized merge of [PR #36](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/36)). The verified private Windows x64 release candidate runtime commit is `baf530302491b6313217313dcbbf7743abe19828` (reconciled cleanly with `origin/main` merge `#35` at `cb760bac980edf8b54080286fbbc500866e24254` and seed base `a5039a11fc99bf401afe0d3104e56c22d2a3c47c`; hosted CI green on `ccc8e09` via runs [`49335604274`](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49335604274) and [`49335622234`](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/actions/runs/49335622234)). See the refreshed [`README.md`](README.md) with native RTX 5060 Ti screenshots (`docs/screenshots/`) and the complete single-build manifest in [`docs/release-candidate.md`](docs/release-candidate.md).
+Start from `main`, which carries the Civic Seam R6 source ([PR #55](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/55), `2d8e300`). `integration/ultimate` stops at [PR #52](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/52) and is kept as history. The [R6 handoff](docs/agents/civic-r6-handoff.md) states what changed and how to verify it. [handoff.md](handoff.md) lists the open work. The 1080p Performance target (A15) is open on R6.
 
 Read [AGENTS.md](AGENTS.md), [handoff.md](handoff.md), [release-candidate.md](docs/release-candidate.md), [engineering evidence](CODEX-HANDOFF.md), the [runbook](docs/agents/runbook.md) and [acceptance](specs/acceptance.md). Use `python3 -B scripts/resume.py --check-only` (now compatible with stock Ubuntu `gh 2.46.0`) to verify the live tracker graph. Keep district promotion behind Gate 1 (`#24`). Do not merge into `main`, sign binaries, incur spending, or publish externally without separate owner authorization. Keep private packs, raw machine logs, and personal paths outside Git.
 
-## Current private Windows x64 engineering RC
+## Earlier private Windows x64 engineering RC (`baf5303`, 2026-12-14)
+
+Everything from here down describes `baf5303`. It predates R6 and does not qualify the current source.
 
 Run CivicPulse from the private encounter build (`uss-builds/neon-rc-final/`). The historical default shell and `SS-godot`/`SS-runtime`/`SS-specs` remain untouched.
 
@@ -33,7 +35,9 @@ Private outputs on the development machine are under the sibling directory `uss-
 * Native Windows x64 + RTX 5060 Ti: A11 crash recovery (6 `TerminateProcess` boundaries + OS matrices + exact-PID `CivicPulse.exe` kill) PASS; A15 exclusive benchmarks + 30-min soak + stress + startup PASS; A17 Unicode launch, replay parity, and downgrade/return rollback PASS.
 * Independent two-axis code, security, determinism, and spec reviews passed on all 6 lanes plus the complete `cb13300..baf5303` branch with **0 hard blockers**.
 
-## Remaining owner actions to promote beyond private RC
+## Owner actions as listed for `baf5303`
+
+The root `LICENSE` in item 1 has since been added. Items 2 to 4 are still open. Their packets need a rebuild from the current source.
 
 1. **Rights & License (`#31`, A16):** Add root `LICENSE` and authorize replacing `NOASSERTION` / private-review scope in `scripts/verify_encounter.py` and `scripts/private_desktop.py`.
 2. **Physical Gamepad (`#28`, A02):** Run title-to-exit + unplug/reconnect check on Windows x64 with one physical controller.
