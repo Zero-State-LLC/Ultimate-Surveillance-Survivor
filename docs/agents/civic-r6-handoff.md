@@ -26,7 +26,9 @@ The Windows export is produced by `scripts/private_desktop.py` from the verified
 
 ## Evidence and scope
 
-The tested private runtime was `38a9aa3` with 187 staged inputs. The public handoff stages those same 187 inputs, verified by digest. The source and both exported packs previously matched 205 encounter checks each. The private Windows ZIP has SHA-256 `656101cdb82fbb098efe069817e51f25945ee728d93a155a77815c8584b4de4d`. The public commit has a different identity and requires a fresh build for release qualification.
+The tested private runtime was `38a9aa3` with 187 staged inputs. On a Windows checkout with `core.autocrlf=true`, the public handoff stages those same inputs, verified by digest. The source and both exported packs previously matched 205 encounter checks each. The private Windows ZIP has SHA-256 `656101cdb82fbb098efe069817e51f25945ee728d93a155a77815c8584b4de4d`.
+
+A clean byte-preserving checkout also passed all 615 encounter checks. Its 182 differing input hashes were traced to line endings, and its pack SHA-256 was `54c20af76da37de16a012441eb28687f602a6fbe7bd9c11151e0e6398dc46f79`. Use the recorded private build for byte matching. A fresh public-source build requires its own release qualification.
 
 The repository rights audit and plan checks passed locally. The Windows Python suite ran 90 tests with three symlink privilege errors and two skips. The three errors require a host with symlink privileges. Timing included five paired 1080p launches, three paired 1440p launches and two 30-minute soaks. Recorded 1080p misses remain open. The timing runs used offscreen Vulkan and dummy audio.
 
