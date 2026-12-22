@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uss.invalid/sdk/001/character.schema.json",
+  "title": "Stock role with presentation settings",
+  "type": "object",
+  "required": ["role", "binding", "rig", "palette", "shape", "parts"],
+  "additionalProperties": false,
+  "properties": {
+    "role": {"type": "string"},
+    "binding": {"type": "string"},
+    "rig": {"type": "string"},
+    "palette": {"enum": ["slate", "harbor", "moss"]},
+    "shape": {"enum": ["standard", "pilot", "guard"]},
+    "parts": {"type": "array", "minItems": 0, "maxItems": 1, "items": {"$ref": "#/$defs/part"}}
+  },
+  "oneOf": [
+    {"properties": {"role": {"const": "player"}, "binding": {"const": "courier"}, "rig": {"const": "courier-1"}}},
+    {
+      "properties": {
+        "role": {"const": "enemy"},
+        "binding": {"const": "victorianVendor"},
+        "rig": {"const": "vendor-1"},
+        "parts": {"maxItems": 0}
+      }
+    },
+    {
+      "properties": {
+        "role": {"const": "boss"},
+        "binding": {"const": "algorithmicModerate"},
+        "rig": {"const": "moderate-1"},
+        "parts": {"maxItems": 0}
+      }
+    }
+  ],
+  "$defs": {
+    "part": {
+      "type": "object",
+      "required": ["bone", "sha256", "vertices", "indices"],
+      "additionalProperties": false,
+      "properties": {
+        "bone": {"enum": ["head", "chest", "upper_arm_L", "upper_arm_R"]},
+        "sha256": {"$ref": "pin.schema.json#/$defs/sha256"},
+        "vertices": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 1152,
+          "items": {"type": "integer", "minimum": -270, "maximum": 420}
+        },
+        "indices": {"type": "array", "minItems": 3, "maxItems": 384, "items": {"type": "integer", "minimum": 0, "maximum": 383}}
+      }
+    }
+  }
+}

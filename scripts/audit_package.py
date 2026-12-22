@@ -16,6 +16,7 @@ import zlib
 _UNSET = object()
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_ZIP_MEMBERS = frozenset({
+    "Civic Seam.cmd",
     "CivicPulse.exe",
     "CivicPulse.pck",
     "Godot-notices.json",
@@ -27,6 +28,7 @@ EXPECTED_ZIP_MEMBERS = frozenset({
 DEFAULT_BUDGET_BYTES = 200 * 1024 * 1024
 DECIMAL_BUDGET_BYTES = 200_000_000
 EXPECTED_LAUNCHERS = {
+    "Civic Seam.cmd": b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n"%~dp0CivicPulse.exe" -- --civic-seam\r\n',
     "Tutorial.cmd": b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n"%~dp0CivicPulse.exe" -- --tutorial\r\n',
     "Operations.cmd": b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n"%~dp0CivicPulse.exe" -- --operations\r\n',
 }

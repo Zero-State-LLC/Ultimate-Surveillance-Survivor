@@ -13,6 +13,7 @@ var operation := ""
 const Archive := preload("res://archive.gd")
 const Awards := preload("res://awards.gd")
 const Options := preload("res://options.gd")
+const SESSION_WARNING := "Session only. Esc or gamepad B to leave."
 var options := Options.new()
 var show_ghost := true
 var rumble := false
@@ -21,6 +22,15 @@ var unsaved := false
 var home := preload("res://home.gd").new()
 var history := preload("res://history.gd").new()
 var history_row := 0
+const Kit := preload("res://sdk_kit.gd")
+var content := preload("res://sdk_content.gd").new()
+var custom_run := preload("res://sdk_run.gd").new()
+var custom := {}
+var playback := {}
+var replay_banner := Label.new()
+var temporary := false
+var studio_ticket := ""
+var studio_project := ""
 var from_title := false
 var explicit_seed := false
 var earns_progress := false
@@ -28,6 +38,8 @@ var journal := preload("res://journal.gd").new()
 var ghost := preload("res://ghost.gd").new()
 var controls := preload("res://bindings.gd").new()
 var lessons: RefCounted
+var report_page := -1
+var _report_held := false
 var rehearsal := false
 var copied := false
 var run_seed := SEED
@@ -41,9 +53,11 @@ var info := Info.new()
 var exit_cursor := 0
 var mix := [100,100,100]
 var score := preload("res://score.gd").new()
+var ambience := preload("res://ambience.gd").new()
 var rain: Node3D
 var quay: Node3D
 var transit: Node3D
+var watchworks: Node3D
 var cues := Cues.new()
 var large := preload("res://large.gd").new()
 var impact := preload("res://impact.gd").new()
@@ -51,6 +65,7 @@ const HordeMesh := preload("res://horde_mesh.gd")
 var horde := HordeMesh.new()
 var projectiles := preload("res://projectile_mesh.gd").new()
 var spectacle := preload("res://spectacle.gd").new()
+var civic_rules := false
 var density_rules := false
 var enlarged := false
 var captions := true
@@ -63,7 +78,16 @@ var previous := Vector2i.ZERO
 var steps := 0.0
 var cycle := false
 var vendors := {}
+var _spare_car: Node3D
+var _relief_car: Node3D
+var _assembling := false
+var _detail := false
+var _timing := {}
+
+var _staged_principals := {}
 var _actor_meshes := {}
+# One immutable kit for the title and all independently animated trams.
+var _tram_kit := {}
 var _actor_mats := {}
 var quality := "performance"
 var gamepad := false
@@ -107,7 +131,8 @@ func _ready():
 	workshop = not contracts and args.has("--workshop") and not shooting
 	patrol = (contracts or workshop or args.has("--patrol")) and not shooting
 	network = patrol or args.has("--network")
-	density_rules = args.has("--density") and not shooting
+	civic_rules = args.has("--civic-seam") and not shooting
+	density_rules = args.has("--density") and not shooting and not civic_rules
 	var preferences: Dictionary = {} if shooting else Archive.new().load().get("preferences",{})
 	if preferences.get("controls") is Dictionary:
 		controls.restore(preferences.controls)
@@ -118,6 +143,7 @@ func _ready():
 	add_child(ghost)
 	add_child(cues)
 	add_child(score)
+	add_child(ambience)
 	add_child(impact)
 	add_child(horde)
 	add_child(projectiles)
@@ -135,6 +161,21 @@ func _ready():
 	ui.add_child(home)
 	ui.add_child(history)
 	ui.add_child(options)
+	ui.add_child(content)
+	ui.add_child(replay_banner)
+	replay_banner.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	replay_banner.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	replay_banner.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	replay_banner.accessibility_live=AccessibilityServer.LIVE_POLITE
+	var banner_style := StyleBoxFlat.new()
+	banner_style.bg_color=Color("06141ff9")
+	banner_style.border_color=Color("79ffda")
+	banner_style.set_border_width_all(2)
+	replay_banner.add_theme_stylebox_override("normal",banner_style)
+	replay_banner.hide()
+	content.launch.connect(_custom_picker)
+	content.back.connect(_title)
+	content.watch.connect(_watch)
 	large.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	large.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	signals.hide()
@@ -146,9 +187,24 @@ func _ready():
 	if (args.has("--operations") or args.has("--tutorial")) and not shooting:
 		_open_picker("tutorial" if args.has("--tutorial") else "quick")
 		_show_state()
-	if args.has("--home") or (args.is_empty() and not OS.has_feature("editor")):
+	if args.size()==2 and args[0]=="--sdk-review" and args[1] in ["proof","cards","bench","soak","sample"] and OS.get_environment("USS_SDK_REVIEW")=="disposable-001":
+		set_physics_process(false)
+		await preload("res://sdk_accept.gd").new().run(self,args[1])
+		return
+	elif args.has("--sdk-test"):
+		_playtest(args)
+	elif args.has("--home") or (civic_rules and _title_flags(args)) or (args.is_empty() and not OS.has_feature("editor")):
 		_title()
 	print("READY Civic Pulse ", course.world.recipeDigest)
+	if args.has("--civic-trace"):
+		set_physics_process(false)
+		set_process_input(false)
+		var ok := false
+		if civic_rules and home.visible and not shooting and OS.get_environment("USS_CIVIC_TRACE")=="disposable-001":
+			ok = await preload("res://civic_trace.gd").new().record(self,args)
+		await silence()
+		get_tree().quit(0 if ok else 27)
+		return
 	if shooting:
 		get_window().set_flag(Window.FLAG_NO_FOCUS,true)
 		set_physics_process(false)
@@ -168,10 +224,104 @@ func _ready():
 		else:
 			get_tree().quit(19)
 
-func _install_scenery():
-	if installed == course.world.recipeDigest:
+func _title_flags(args: PackedStringArray) -> bool:
+	for flag in args:
+		if flag not in ["--civic-seam", "--high", "--large", "--reduced", "--density"]:
+			return false
+	return true
+
+func _custom_picker(context: Dictionary, mode: String):
+	custom=context.duplicate(true)
+	playback={}
+	temporary=false
+	content.hide()
+	home.hide()
+	info.show()
+	from_title=true
+	_open_picker(mode)
+	_show_state()
+
+func _watch(prepared: Dictionary):
+	playback=prepared
+	custom=prepared.selection
+	temporary=false
+	content.hide()
+	home.hide()
+	info.show()
+	var id: Dictionary=prepared.receipt.identity
+	operation=id.mode
+	run_seed=id.seed
+	kit=KITS.find(id.loadout)
+	difficulty=LEVELS.find(id.difficulty)
+	contracts=true
+	network=true
+	patrol=true
+	earns_progress=false
+	reset()
+
+func _studio_result(reason := ""):
+	if not studio_ticket:
 		return
-	installed = course.world.recipeDigest
+	var response := {"project":studio_project,"ticks":course.clock(),"outcome":"started","recipe":course.world.recipeDigest}
+	if reason:
+		response.outcome="rejected"
+		response.reason=reason
+	elif custom_run.last:
+		var r: Dictionary=custom_run.last.receipt
+		response.merge({"outcome":r.outcome,"events":r.eventsDigest,"state":r.stateDigest,"ticks":r.durationTicks},true)
+	Kit.Wire.write_file("user://studio-"+studio_ticket+".json",response)
+
+
+func _playtest(args: PackedStringArray):
+	_title()
+	home.hide()
+	content.open(enlarged,false)
+	var index := args.find("--sdk-test")+1
+	var seed_index := args.find("--seed")+1
+	var mode_index := args.find("--mode")+1
+	var seed := args[seed_index] if seed_index>0 and seed_index<args.size() else SEED
+	var mode := args[mode_index] if mode_index>0 and mode_index<args.size() else "quick"
+	if index>=args.size() or not Course.World.Stream.valid_seed(seed) or mode not in ["quick","standard"]:
+		content.tell("Check the playtest file, mode and seed in Studio.")
+		return
+	var r := Kit.read(args[index])
+	if not r.ok:
+		content.tell(Kit.diagnostic(r))
+		return
+	var ticket_index := args.find("--studio-ticket")+1
+	if ticket_index>0 and ticket_index<args.size() and Kit.Wire.matches(args[ticket_index],"[0-9a-f]{32}"):
+		studio_ticket=args[ticket_index]
+		studio_project=r.sha256
+	var pool: Dictionary=content.db.data.get("catalog",{}).duplicate()
+	pool[r.sha256]=r.project
+	var selected := Kit.resolve(pool,[r.sha256])
+	if not selected.ok:
+		_studio_result(Kit.diagnostic(selected))
+		content.tell(Kit.diagnostic(selected))
+		return
+	_custom_picker(selected,mode)
+	temporary=true
+	_selection.seed=seed
+	_selection.kit=KITS.find("chorus")
+	_selection.difficulty=0
+	choosing=false
+	_launch()
+	if custom:
+		print("STUDIO PLAYTEST ",mode," ",seed," ",custom.lock.set," ",course.world.recipeDigest)
+		_studio_result()
+		if args.has("--probe") and DisplayServer.get_name()=="headless":
+			for i in 12:
+				_advance({"moveX":127,"moveZ":0,"dodge":false,"targetCycle":false,"interact":false,"choiceId":null})
+			close_lab()
+
+func _skin(slot: String) -> Dictionary:
+	return custom.get("slots",{}).get(slot,{})
+
+func _install_scenery():
+	var key: String = course.world.recipeDigest+Kit.sha(_skin("city"))
+	if installed == key:
+		return
+	installed = key
 	if scenery:
 		scenery.free()
 	scenery = Node3D.new()
@@ -191,10 +341,23 @@ func _install_scenery():
 	var plaza := preload("res://plaza.gd").new()
 	scenery.add_child(plaza)
 	plaza.install(course.world.recipe)
+	watchworks = preload("res://watchworks.gd").new()
+	scenery.add_child(watchworks)
+	watchworks.install(course.world.recipe)
+	info.lenses = watchworks.lenses()
+	if _skin("city"):
+		var streets := preload("res://sdk_streets.gd").new()
+		scenery.add_child(streets)
+		streets.install(course.world.recipe,_skin("city"))
 
 func reset(prefix = null) -> bool:
+	var missed: bool = prefix != null and journal.has_missed_fight()
+	custom_run.leave(course)
 	journal.leave(course)
 	lessons = null
+	signals.book.clear()
+	report_page = -1
+	_report_held = false
 	rehearsal = prefix != null
 	copied = false
 	exit_cursor = 0
@@ -210,7 +373,7 @@ func reset(prefix = null) -> bool:
 	steps = 0
 	cycle = false
 	for model in vendors.values():
-		model.free()
+		_retire(model)
 	vendors.clear()
 	info.clear_feedback()
 	signals.hide()
@@ -224,9 +387,13 @@ func reset(prefix = null) -> bool:
 	elif operation=="tutorial":
 		lessons = preload("res://lessons.gd").new()
 		lessons.controls = controls
-		admitted = course.operation("quick",SEED,"chorus","assist")
+		admitted = course.operation("quick",SEED,"chorus","assist",false,civic_rules)
+	elif playback:
+		admitted = custom_run.replay(content.db,playback,course)
+	elif custom:
+		admitted = custom_run.start(content.db,custom,course,operation,run_seed,KITS[kit],LEVELS[difficulty],run_date,temporary)
 	elif operation:
-		admitted = course.operation(operation,run_seed,KITS[kit],LEVELS[difficulty],density_rules)
+		admitted = course.operation(operation,run_seed,KITS[kit],LEVELS[difficulty],density_rules,civic_rules)
 	elif contracts:
 		admitted = course.extraction(SEED,KITS[kit],LEVELS[difficulty],density_rules)
 	elif workshop:
@@ -236,20 +403,45 @@ func reset(prefix = null) -> bool:
 	else:
 		admitted = course.begin(SEED,network)
 	if not admitted or not city.reset(course.world.recipe, generation):
+		if temporary:
+			_studio_result("The world failed validation for this seed.")
+			studio_ticket=""
+			close_lab()
+			return false
+		if custom:
+			_title()
+			home.hide()
+			content.open(enlarged,gamepad)
+			content.tell("Unavailable for this seed or replay. Check versions and validate in Studio.")
+			return false
 		push_error("Could not load encounter study")
 		get_tree().quit(1)
 		return false
+	city._actor.bind_skin(_skin("player"))
+	horde.bind_skin(_skin("enemy"))
 	horde.reset(course.world.recipe)
+	var aliases: Array = _skin("city").get("districts",[]).map(func(d):return d.name)
+	info.district_names=aliases
+	signals.district_names=aliases
 	_install_scenery()
+	if civic_rules and operation and not custom:
+		_reserve_car()
+		_prepare_principals()
+		# City.reset creates a fresh Courier. Bind the stencil once to this
+		# actual suit before play, retaining no active reveal or gameplay cue.
+		city._actor.prepare_outline()
 	signals.operation = operation
+	info.operation=operation
 	info.run_label = ""
 	if operation:
 		var key := run_date+" UTC" if operation=="daily" else "Seed "+run_seed
 		info.run_label = "     /     "+operation.capitalize()+"     /     "+key
 		if rehearsal:
-			info.run_label = "     /     COURT REHEARSAL     /     UNRANKED"
+			info.run_label = "     /     FIGHT PRACTICE     /     UNRANKED" if missed else "     /     COURT REHEARSAL     /     UNRANKED"
 		elif lessons:
-			info.run_label = "     /     TUTORIAL"
+			info.run_label = "     /     FIELD TRAINING"
+		elif custom:
+			info.run_label = "   /   CUSTOM "+operation.to_upper()+"   /   "+key
 		elif not shooting:
 			journal.begin(course,run_date,earns_progress)
 	info.layout = course.world.recipe
@@ -257,14 +449,53 @@ func reset(prefix = null) -> bool:
 	_show_state()
 	return true
 
+func _replay_status():
+	replay_banner.visible=not playback.is_empty()
+	if not playback:
+		return
+	var live := custom_run.watching
+	var hold := live and gate.paused
+	replay_banner.visible=hold or not live
+	var status := ("Paused" if hold else "Replay") if live else custom_run.message.get_slice("   /   ",0)
+	var hint := "Start" if gamepad else "Space"
+	var action := ("  •  "+hint+("   Resume" if hold else "   Pause")) if live else ""
+	replay_banner.text=status+action+("  •  B   Title" if gamepad else "  •  Home   Title")
+	replay_banner.add_theme_font_size_override("font_size",38 if enlarged else 23)
+	replay_banner.size=Vector2(1140,70) if enlarged else Vector2(758,48)
+	replay_banner.position=Vector2(960-replay_banner.size.x*0.5,440 if hold or not live else 180)
+	if hold or not live:
+		info.hide()
+		large.hide()
+		signals.hide()
+	else:
+		info.show()
+
 func _show_state() -> Dictionary:
+	signals.replay=not playback.is_empty()
+	info.custom=not custom.is_empty()
 	city._actor.presentation(course.state,reduced)
 	var p: Dictionary = course.state.player
-	ghost.present(journal.positions if show_ghost else PackedVector3Array(),course.clock(),Vector3(p.x,p.y,p.z)/256.0,reduced)
+	if _detail:_timing.courier=Time.get_ticks_usec()
+	ghost.present(journal.positions if show_ghost and not custom else PackedVector3Array(),course.clock(),Vector3(p.x,p.y,p.z)/256.0,reduced)
 	info.lesson = lessons.hint(course.state,gamepad) if lessons else ""
+	if lessons and civic_rules and not gate.paused and not choosing and not course.complete() and course.clock()<100:
+		var incoming:bool=course.state.pulse.forecasts.any(func(f):return f.kind=="interceptorDrone" and not f.get("spent",false))
+		if incoming and not course.state.player.dodgeTicks and course.state.player.cooldownTicks<=1:
+			info.lesson=controls.label("dodge",gamepad)+" · Dodge across the Drone line."
+		else:
+			info.lesson=info.lesson.get_slice("\n",0)
 	info.record = journal.status(gamepad) if operation and not rehearsal else ""
-	if operation and not lessons and course.complete() and journal.last and not gamepad and not rehearsal:
+	if custom:
+		info.record = custom_run.message if not choosing else ""
+		if not playback and (gate.paused or course.complete()):
+			info.record += "   /   "+(("LB   Studio" if gamepad else "Home   Studio") if temporary else ("LB   Title" if gamepad else "Home   Title"))
+	if not custom and operation and not lessons and course.complete() and journal.last and not gamepad and not rehearsal:
 		info.record += "     /     "+("Copied" if copied else "F6   Copy summary")
+	info.incident = {}
+	if civic_rules and operation and not (shooting or custom or lessons or rehearsal or playback) and course.complete() and journal.last:
+		var receipt: Dictionary = journal.last
+		if receipt.get("identity")==course.state.identity and receipt.get("durationTicks")==course.clock() and receipt.get("outcome")==course.state.terminal:
+			info.incident = journal.Receipt.incident(receipt)
 	info.mix = mix
 	var zones: Array = course.state.get("extraction",{}).get("routes",[])
 	for i in zones.size():
@@ -272,30 +503,59 @@ func _show_state() -> Dictionary:
 			exit_cursor = i
 	info.exit_cursor = exit_cursor
 	signals.exit_cursor = exit_cursor
-	score.present(course.state,course.events,cues.muted or shooting,
-		gate.paused or choosing or _offered() or course.complete() or _front_visible())
+	var hush: bool = gate.paused or choosing or _offered() or course.complete() or _front_visible()
+	if _detail:_timing.notes=Time.get_ticks_usec()
+	score.present(course.state,course.events,cues.muted or shooting,hush)
 	if rain:
 		rain.present(course.state,reduced)
 	if quay:
 		quay.present(course.state,reduced)
 	if transit:
 		transit.present(course.state,reduced)
-	var report := city.present(course.state,course.events,quality)
+	if _detail:_timing.props=Time.get_ticks_usec()
+	watchworks.present(course.state,reduced,VIEW)
+	if _detail:_timing.world=Time.get_ticks_usec()
+	if not _front_visible():home.leave_corner(city._camera)
+	var report := city.present(course.state,course.events,quality,VIEW)
+	info.lure_at = city._actor.lure_ground()
 	report.time_of_day = preload("res://evening.gd").present(city,course.state.tick,reduced)
+	if _detail:_timing.reserve=Time.get_ticks_usec()
+	# Share another cab only after demand. Shell and running gear enter the
+	# tree in separate presentations. Neither exists in the simulation.
+	if civic_rules and not custom and not is_instance_valid(_spare_car) and operation:
+		if _assembling:_finish_relief()
+		elif not is_instance_valid(_relief_car) and vendors.values().filter(func(actor):return actor is Correlator).size()==1:
+			_relief_car=Correlator.new()
+			_relief_car.hide()
+			add_child(_relief_car)
+			_relief_car.build(self,true)
+			_assembling=true
+	if _detail:_timing.actors=Time.get_ticks_usec()
 	var present := {}
 	for enemy in course.state.pulse.enemies:
 		if not HordeMesh.is_mass_kind(enemy.kind):
 			present[enemy.id] = true
 	for id in vendors.keys():
 		if not present.has(id):
-			vendors[id].queue_free()
+			_retire(vendors[id])
 			vendors.erase(id)
 	for enemy in course.state.pulse.enemies:
 		if HordeMesh.is_mass_kind(enemy.kind):
 			continue
 		if not vendors.has(enemy.id):
-			vendors[enemy.id] = _actor(enemy.kind)
-			city._actor.mark_occluder(vendors[enemy.id])
+			if enemy.kind=="cableCarCorrelator" and is_instance_valid(_spare_car) and civic_rules and not custom:
+				vendors[enemy.id] = _spare_car
+				_spare_car = null
+			elif enemy.kind=="cableCarCorrelator" and civic_rules and not custom and is_instance_valid(_relief_car):
+				_finish_relief()
+				vendors[enemy.id]=_relief_car
+				_relief_car=null
+			elif civic_rules and not custom and _staged_principals.has(enemy.kind):
+				vendors[enemy.id]=_staged_principals[enemy.kind]
+				_staged_principals.erase(enemy.kind)
+			else:
+				vendors[enemy.id] = _actor(enemy.kind)
+				city._actor.mark_occluder(vendors[enemy.id])
 		var model: Node3D = vendors[enemy.id]
 		model.position = Vector3(enemy.x,enemy.y,enemy.z)/256.0
 		var dx: int = course.state.player.x - enemy.x
@@ -303,8 +563,12 @@ func _show_state() -> Dictionary:
 		model.rotation.y = atan2(dx,dz)
 		if enemy.kind in ["improperSearchDaemon","algorithmicModerate"]:
 			model.present(course.state,reduced)
+		elif enemy.kind == "cableCarCorrelator":
+			model.present(course.state,enemy,reduced)
 		model.visible = enemy.hp > 0
+	if _detail:_timing.impacts=Time.get_ticks_usec()
 	impact.present(course.state,vendors,reduced,reduced)
+	if _detail:_timing.crowd=Time.get_ticks_usec()
 	horde.present(course.state, impact.hits(), reduced, info.contrast, quality, city._camera.position)
 	projectiles.present(course.state, info.contrast)
 	var district_idx := 0
@@ -313,18 +577,26 @@ func _show_state() -> Dictionary:
 			district_idx = di
 			break
 	spectacle.present(course.state, district_idx, quality, reduced, info.contrast)
+	ambience.present(course.state,course.events,report.district,cues.muted or shooting,hush,reduced)
+	if _detail:_timing.layout=Time.get_ticks_usec()
 	info.reduced = reduced
 	info.enlarged = enlarged or (choosing and _selection.has("row"))
 	info.caption = cues.caption() if captions else ""
 	info.captions = captions
 	info.quality = quality
 	signals.enlarged = enlarged
-	info.set_view(course.state, report.district, gate.paused, cues.muted, gamepad)
+	signals.compact = course.state.has("contracts") and not lessons and not gate.paused
+	info.set_view(course.state, info.district_names[district_idx] if info.district_names else report.district, gate.paused, cues.muted, gamepad)
 	info.selection = _selection if choosing else {}
 	info.cursor = cursor
 	if network and not choosing and not _offered():
 		signals.present(course.state,course.events,gamepad,gate.paused)
 
+	if not gate.paused or choosing or course.complete(): report_page = -1
+	info.reports = {}
+	if civic_rules and gate.paused and network and not choosing and not course.complete():
+		info.reports = {"kit":signals.kit_record(course.state),"id":report_page,"count":signals.book.count(),"rows":signals.report_page(report_page),
+			"searching":course.state.pulse.enemies.filter(func(e):return e.get("mode")=="investigation" and e.hp>0).size()}
 	large.visible = info.enlarged
 	if large.visible:
 		var text := {}
@@ -332,21 +604,62 @@ func _show_state() -> Dictionary:
 			text = signals.captions()
 		elif not network:
 			text.target = info.guidance(course.state.contact.cameras.any(func(cam): return cam.contact))
-		text.merge({"lesson":info.lesson,"record":info.record,"run_label":info.run_label,"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
+		text.merge({"reports":info.reports,"lesson":info.lesson,"record":info.record,"incident":info.incident,"run_label":info.run_label,"mix":mix,"quality":quality,"reduced":reduced,"captions":captions})
 		large.present(course.state,gate.paused,gamepad,info.selection,cursor,info.caption,text,cues.muted)
 
+	if _detail:_timing.draw=Time.get_ticks_usec()
+	_replay_status()
 	if _front_visible():
 		_title_view()
 	return report
 
+# Gameplay camera, encounter view v2 (docs/art/CIVIC_PULSE_LIGHTING.md).
+# Same 29.5 m range, bearing (1,0,2) and 43° field of view as the frozen
+# district presenter, lowered from 58° to 45° elevation. The city applies
+# the offset before testing sightlines, avoiding two passes over every solid.
+const VIEW := Vector3(9.328125,20.859375,18.65625)
+
+# The presenter's sightline cutaway (lab/districts/city.gd present) for any
+# eye: a visible solid whose grown bounds meet the segment from just above the
+# feet to the eye drops to a kerb. lab/districts is frozen, so the rule cannot
+# move onto the presenter; tests/art/detour.gd pins this copy to the
+# presenter's own result on its own eye, so the two cannot drift apart. Reads
+# the presenter's solids (no public accessor) and changes only their height.
+static func cut_sightline(presenter, feet: Vector3, eye: Vector3) -> int:
+	var cutaways := 0
+	for node: MeshInstance3D in presenter._solids:
+		if not node.visible:
+			continue
+		var shape: Vector3 = node.mesh.size
+		var root_y: float = node.get_meta("ground")
+		var bounds := AABB(Vector3(node.position.x-shape.x/2,root_y,node.position.z-shape.z/2),shape)
+		var cut := bounds.grow(0.21).intersects_segment(feet+Vector3.UP*0.12,eye) != null
+		cutaways += int(cut)
+		node.scale.y = 0.038 if cut else 1.0
+		node.position.y = root_y+shape.y*node.scale.y*0.5
+	return cutaways
+
 func _front_visible() -> bool:
-	return home.visible or history.visible or options.visible
+	return home.visible or history.visible or options.visible or content.visible
 
 func _title_view():
 	info.hide()
 	large.hide()
 	signals.hide()
 	score.present(course.state,[],cues.muted or shooting,true)
+	if civic_rules:
+		home.frame_corner(city._camera,city._actor,city._weather._weather,info.lenses.get("71",Vector3.ZERO))
+		if not home._corner.has_node("LastCar"):
+			var tram := Correlator.new()
+			tram.name = "LastCar"
+			home._corner.add_child(tram)
+			tram.build(self)
+			impact.prepare_surface()
+			city._actor.mark_occluder(tram)
+			tram.position = city._actor.position+Vector3(-4.90,0,-4.0)
+			tram.rotation.y = 0.41
+			tram._pose(0.29,0.87,0)
+		return
 	# Frame the courier against the far side of the crossing.
 	var at := city._actor.position
 	city._camera.position = at+Vector3(4.6,3.9,7)
@@ -373,10 +686,23 @@ func _apply_settings(values: Dictionary):
 func _apply_mix():
 	cues.set_gains(mix[0]/100.0,mix[1]/100.0,mix[1]/100.0)
 	score.set_level(linear_to_db(maxf(0.00001,mix[0]*mix[2]/10000.0)))
+	ambience.set_gains(mix[0]/100.0,mix[1]/100.0)
 
 func _title():
+	if temporary:
+		close_lab()
+		return
+	content.hide()
+	if custom:
+		run_seed=SEED
+		kit=0
+		difficulty=1
+	custom={}
+	playback={}
+	temporary=false
 	options.hide()
 	history.hide()
+	custom_run.leave(course)
 	journal.leave(course)
 	operation = ""
 	choosing = false
@@ -395,6 +721,9 @@ func _title():
 
 func _front_input(event: InputEvent):
 	gamepad = event is InputEventJoypadButton
+	if content.visible:
+		content.event_action(event)
+		return
 	if options.visible:
 		match options.event_action(event):
 			"changed":
@@ -408,7 +737,7 @@ func _front_input(event: InputEvent):
 					options.set_error("Could not back up profile.")
 			"save":
 				if not unsaved and not journal.save_preference("settings",_settings()):
-					options.set_error("Session only. Back again to exit.")
+					options.set_error(SESSION_WARNING,true)
 					unsaved = true
 					return
 				options.hide()
@@ -445,7 +774,9 @@ func _front_input(event: InputEvent):
 		close_lab()
 		return
 	home.hide()
-	if action=="settings":
+	if action=="content":
+		content.open(enlarged,gamepad)
+	elif action=="settings":
 		unsaved = false
 		options.open(_settings(),gamepad)
 	elif action=="history":
@@ -485,7 +816,7 @@ func _notification(what):
 		focused = true
 
 func _interrupt_play():
-	gate.pause()
+	if not course.complete():gate.pause()
 	confirm = false
 	pointer_confirm = false
 	decision = ""
@@ -521,15 +852,17 @@ func _on_joy_connection_changed(device: int, connected: bool):
 	_interrupt_play()
 
 func _exit_tree():
+	_tram_kit.clear()
 	_actor_meshes.clear()
 	_actor_mats.clear()
 	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
+	custom_run.leave(course)
 	journal.leave(course)
 
 func _active_playbacks() -> Array[AudioStreamPlayback]:
 	var active: Array[AudioStreamPlayback] = []
-	for voice in score._voices + cues.players + cues._voices:
+	for voice in score._voices + cues.players + cues._voices + ambience.voices():
 		if voice.has_stream_playback():
 			active.append(voice.get_stream_playback())
 	return active
@@ -552,11 +885,15 @@ func _wait_audio_mix(count: int, draining: Array[AudioStreamPlayback] = [], max_
 func silence():
 	if pad_id in Input.get_connected_joypads():
 		Input.stop_joy_vibration(pad_id)
+	custom_run.leave(course)
+	if temporary:
+		_studio_result()
 	journal.leave(course)
 	leaving = true
 	set_physics_process(false)
 	set_process_input(false)
 	score.set_process(false)
+	ambience.set_process(false)
 	# Yield to the audio mixer thread so queued play commands run before stop(),
 	# then confirm stopped playbacks are released before teardown.
 	await get_tree().process_frame
@@ -565,6 +902,7 @@ func silence():
 		await _wait_audio_mix(1, [], 1500)
 		draining = _active_playbacks()
 	score.shutdown()
+	ambience.shutdown()
 	cues.shutdown()
 	await _wait_audio_mix(2, draining, 2000)
 	draining.clear()
@@ -588,7 +926,10 @@ func _open_picker(mode: String):
 
 func _select_mode(mode: String):
 	_selection.mode = mode
-	_selection.eligible = not shooting and (mode=="daily" or (not explicit_seed and mode in ["quick","standard"]))
+	if custom:
+		_selection.custom=true
+		_selection.shortcut=_skin("city").districts[2].name if _skin("city") else "Civic Plaza"
+	_selection.eligible = not custom and not shooting and (mode=="daily" or (not explicit_seed and mode in ["quick","standard"]))
 	_selection.locked = _selection.eligible and not _selection.loom
 	if _selection.locked and _selection.kit==KITS.find("arcLoom"):
 		_selection.kit = 0
@@ -627,16 +968,16 @@ func _edit_bindings(event, key: int, button: int):
 			_selection.erase("unsaved")
 			_selection.notice = "Assigned"
 		else:
-			_selection.notice = "Reserved. Try another input."
+			_selection.notice = "Unavailable. Try another key or gamepad button."
 	elif key==KEY_ESCAPE or button==JOY_BUTTON_B:
-		if journal.save_preference("controls",controls.preferences()):
+		if custom or journal.save_preference("controls",controls.preferences()):
 			_selection.erase("row")
 			_selection.erase("unsaved")
 		elif _selection.has("unsaved"):
 			_selection.erase("row")
 			_selection.erase("unsaved")
 		else:
-			_selection.notice = "Session only. Press Back again to leave."
+			_selection.notice = SESSION_WARNING
 			_selection.unsaved = true
 	elif key==KEY_UP or button==JOY_BUTTON_DPAD_UP:
 		_selection.row = posmod(_selection.row-1,controls.ACTIONS.size())
@@ -702,18 +1043,23 @@ func _menu(event) -> bool:
 		_selection.row = 0
 		_selection.listening = false
 		_selection.erase("unsaved")
-		_selection.notice = "Choosing an assigned input swaps the two actions"
+		_selection.notice = "Reusing a key or button swaps the two actions."
 	elif key==KEY_HOME or button==JOY_BUTTON_LEFT_SHOULDER:
+		gamepad = event is InputEventJoypadButton
 		_title()
 	elif key == KEY_ESCAPE or button == JOY_BUTTON_B:
 		choosing = false
 		if from_title:
+			gamepad = event is InputEventJoypadButton
 			_title()
 	elif key in [KEY_ENTER,KEY_KP_ENTER] or button == JOY_BUTTON_A:
 		choosing = false
 		launching = true
 	elif key == KEY_TAB or button == JOY_BUTTON_X:
-		_select_mode(MODES[(MODES.find(_selection.mode)+1)%MODES.size()])
+		if custom:
+			_select_mode("quick" if _selection.mode=="standard" else "standard")
+		else:
+			_select_mode(MODES[(MODES.find(_selection.mode)+1)%MODES.size()])
 	elif _selection.mode=="tutorial":
 		return true
 	elif key == KEY_G or button == JOY_BUTTON_Y:
@@ -733,7 +1079,7 @@ func _menu(event) -> bool:
 	return true
 
 func _access(event) -> bool:
-	if not gate.paused or choosing:
+	if not gate.paused or choosing or course.complete():
 		return false
 	var key: int = event.keycode if event is InputEventKey else -1
 	var button: int = event.button_index if event is InputEventJoypadButton else -1
@@ -756,9 +1102,27 @@ func _access(event) -> bool:
 	gamepad = event is InputEventJoypadButton
 	return true
 
+func _report_input(event: InputEvent) -> bool:
+	if event is InputEventJoypadMotion and event.axis==JOY_AXIS_TRIGGER_RIGHT and event.axis_value<0.25:
+		_report_held = false
+	if not civic_rules or not gate.paused or not network or course.complete() or choosing or playback or _front_visible():
+		return false
+	if event is InputEventJoypadMotion and event.axis==JOY_AXIS_TRIGGER_RIGHT and event.axis_value>0.7:
+		if _report_held: return true
+		_report_held = true
+		gamepad = true
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F4 and not event.alt_pressed:
+		gamepad = false
+	else:
+		return false
+	report_page = report_page+1 if report_page+1<maxi(1,signals.book.count()) else -1
+	_show_state()
+	return true
+
 func _input(event):
 	if shooting or leaving or not focused:
 		return
+	if _report_input(event): return
 	if home.visible and event is InputEventMouseMotion:
 		home.event_action(event)
 		return
@@ -766,23 +1130,39 @@ func _input(event):
 		return
 	if event is InputEventJoypadButton:
 		pad_id = event.device
-	if home.visible or history.visible or options.visible:
+	if home.visible or history.visible or options.visible or content.visible:
 		_front_input(event)
 		return
-	if not choosing and (gate.paused or course.complete()) and event is InputEventKey and event.keycode==KEY_HOME:
+	if playback:
+		gamepad = event is InputEventJoypadButton
+		if (event is InputEventKey and event.keycode in [KEY_HOME,KEY_ESCAPE]) or (event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_B,JOY_BUTTON_LEFT_SHOULDER]):
+			_title()
+		elif custom_run.watching and ((event is InputEventKey and event.keycode==KEY_SPACE) or (event is InputEventJoypadButton and event.button_index==JOY_BUTTON_START)):
+			gate.paused=not gate.paused
+			_show_state()
+		return
+	if not choosing and (gate.paused or course.complete()) and ((event is InputEventKey and event.keycode==KEY_HOME) or (custom and event is InputEventJoypadButton and event.button_index==JOY_BUTTON_LEFT_SHOULDER)):
+		gamepad = event is InputEventJoypadButton
 		_title()
 		return
 	if launching or _access(event) or _menu(event):
 		decision = ""
 		return
-	if operation and not lessons and not rehearsal and (gate.paused or course.complete()):
+	if not custom and operation and not lessons and not rehearsal and (gate.paused or course.complete()):
+		if course.complete() and journal.has_missed_fight() and ((event is InputEventKey and event.keycode==KEY_F5) \
+				or (event is InputEventJoypadButton and event.button_index==JOY_BUTTON_X)):
+			gamepad = event is InputEventJoypadButton
+			journal.rehearse(true)
+			return
 		if (event is InputEventKey and event.keycode==KEY_J) or (event is InputEventJoypadButton and event.button_index==JOY_BUTTON_LEFT_STICK):
+			gamepad = event is InputEventJoypadButton
 			journal.rehearse()
 			return
 		if event is InputEventKey and event.keycode==KEY_F6 and course.complete() and journal.last:
 			var summary := journal.Receipt.share(journal.last)
 			if summary and DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
 				DisplayServer.clipboard_set(summary)
+				gamepad = false
 				copied = true
 			return
 	var action := controls.action_for(event)
@@ -792,7 +1172,8 @@ func _input(event):
 			if not course.state.extraction.active and course.state.contracts.sideState!="active":
 				exit_cursor = (exit_cursor+1)%course.state.extraction.routes.size()
 		elif contracts and action in ["accept","decline"] and course.state.contracts.sideState=="available" and course.state.contracts.side:
-			decision = action
+			if not _offered() and signals.confirm_offer(course.state,action=="accept"):
+				decision = action
 		elif action=="dodge":
 			dash = true
 		elif action=="target":
@@ -849,7 +1230,14 @@ func _held(action: String) -> bool:
 
 
 func _physics_process(_delta):
-	if shooting or not focused or home.visible or history.visible or options.visible:
+	if shooting or not focused or home.visible or history.visible or options.visible or content.visible:
+		return
+	if playback:
+		if custom_run.watching and not gate.paused:
+			var before := course.state
+			custom_run.step(course)
+			_review_feedback(before)
+			_show_state()
 		return
 	if launching:
 		launching = false
@@ -860,7 +1248,9 @@ func _physics_process(_delta):
 			_selection.date = utc.call()
 		_show_state()
 		return
-	if not _switch_mode and not _retry:
+	if custom:
+		_switch_mode=false
+	if not custom and not _switch_mode and not _retry:
 		var prefix: Variant = journal.poll()
 		if prefix:
 			reset(prefix)
@@ -925,6 +1315,8 @@ func _advance(command: Dictionary):
 	var before := course.state
 	if not course.move(command,decision):
 		return
+	if _detail:_timing.kernel=Time.get_ticks_usec()
+	if civic_rules and network: signals.listen(course.clock(),course.events,course.state)
 	if lessons:
 		lessons.observe(course.state,course.events)
 	info.consume(course.events,before)
@@ -939,8 +1331,15 @@ func _advance(command: Dictionary):
 				signals.present(course.state,course.events,gamepad,true)
 				cursor = 0
 				signals.hide()
+	city._actor.consume(course.events)
+	horde.consume(course.events)
+	for model in vendors.values():
+		if model.has_method("consume"):
+			model.consume(course.events)
+	if _detail:_timing.effects=Time.get_ticks_usec()
 	impact.consume(before,course.state,course.events)
 	spectacle.consume(course.state,course.events)
+	if _detail:_timing.audio=Time.get_ticks_usec()
 	cues.present(before,course.state,course.events)
 	if before.tick == course.clock():
 		return
@@ -956,6 +1355,11 @@ func _advance(command: Dictionary):
 	previous = point
 
 func _review_feedback(before: Dictionary):
+	city._actor.consume(course.events)
+	horde.consume(course.events)
+	for model in vendors.values():
+		if model.has_method("consume"):
+			model.consume(course.events)
 	impact.consume(before,course.state,course.events)
 	spectacle.consume(course.state,course.events)
 	info.consume(course.events,before)
@@ -1296,38 +1700,280 @@ func _cached_mat(key: String, color: Color, unshaded: bool, metallic := 0.0, rou
 	return _actor_mats[key]
 
 # Hero/boss individual Node3D silhouettes (mass fodder renders via HordeMesh MultiMesh + VAT).
+# Reserve one initialized model for the first actual reinforcement. A spare
+# has no simulation id and cannot take part in effects, tracking or occlusion.
+func _reserve_car() -> Node3D:
+	if not is_instance_valid(_spare_car):
+		_spare_car = _actor("cableCarCorrelator")
+		_spare_car.hide()
+		city._actor.mark_occluder(_spare_car)
+	return _spare_car
+
+# The first Bell and Court materials used to compile inside their opening
+# warnings. Each prepared principal is consumed once, never replayed with
+# old phase, hit or pose state. A reset retains only unused instances.
+func _prepare_principals():
+	for kind in ["improperSearchDaemon","algorithmicModerate"]:
+		if _staged_principals.has(kind):continue
+		var standby := _actor(kind)
+		standby.hide()
+		city._actor.mark_occluder(standby)
+		_staged_principals[kind]=standby
+
+func _finish_relief():
+	if _assembling:
+		_relief_car.running_gear(self)
+		city._actor.mark_occluder(_relief_car)
+		_assembling=false
+
+func _retire(model: Node3D):
+	if model is Correlator and civic_rules and not custom and not is_instance_valid(_spare_car):
+		model.park()
+		_spare_car = model
+	elif model is Correlator and civic_rules and not custom and not is_instance_valid(_relief_car):
+		model.park()
+		_relief_car = model
+	else:
+		model.free()
+
 func _actor(kind: String) -> Node3D:
 	if kind == "algorithmicModerate":
 		var scales := preload("res://moderate_view.gd").new()
 		add_child(scales)
+		scales.bind_skin(_skin("boss"))
 		return scales
 	if kind == "improperSearchDaemon":
 		var bell := preload("res://daemon_view.gd").new()
 		add_child(bell)
 		return bell
-	# Civic Seam Cable-Car Correlator (maroon body, brass belt, bone clerestory, ink windows, navy roof, amber lamps).
-	var body := Node3D.new()
+	var body := Correlator.new()
 	add_child(body)
-	var ink := Color("141a22")
-	var navy := Color("26323f")
-	var steel := Color("3a4754")
-	var maroon := Color("6e2a2c")
-	var bone := Color("cfc5ae")
-	var brass := Color("a68449")
-	var amber := Color("ffb648")
-	_block(body,Vector3(0,0.68,0),Vector3(0.98,0.48,1.76),maroon)
-	_block(body,Vector3(0,0.95,0),Vector3(1.04,0.07,1.82),brass)
-	_block(body,Vector3(0,1.18,0),Vector3(0.92,0.40,1.66),bone)
-	_block(body,Vector3(0,1.18,0),Vector3(0.95,0.24,1.34),ink)
-	_block(body,Vector3(0,1.44,0),Vector3(1.08,0.10,1.86),navy)
-	_block(body,Vector3(0,1.56,0),Vector3(0.62,0.14,1.42),steel)
-	_block(body,Vector3(0,1.56,0.73),Vector3(0.42,0.09,0.04),amber,true)
-	_block(body,Vector3(0,1.72,0.46),Vector3(0.16,0.18,0.16),brass)
-	_block(body,Vector3(0,0.34,0),Vector3(0.76,0.22,1.38),ink)
-	for side in [-1,1]:
-		_block(body,Vector3(0.38*side,0.20,0.12),Vector3(0.20,0.40,0.26),ink)
-		_block(body,Vector3(0.32*side,0.74,0.90),Vector3(0.18,0.16,0.06),amber,true)
+	body.build(self)
 	return body
+
+# R4 Cable-Car. Only the presenter moves the model's root. The accepted charge
+# names its own start and end, so turning the player cannot steer the visual lane.
+class Correlator extends Node3D:
+	const ROLE := preload("res://roles.gd")
+	const WINDUP := float(ROLE.PROFILES.cableCarCorrelator.windup)
+	const HIP := 0.82
+	const STEP := 1.78
+	var cab := Node3D.new()
+	var bell:Node3D
+	var grille:MeshInstance3D
+	var thighs: Array[MeshInstance3D] = []
+	var shins: Array[MeshInstance3D] = []
+	var pivots: Array[Node3D] = []
+	var boots: Array[Node3D] = []
+	var previous := Vector3.ZERO
+	var last_tick := -1
+	var walked := 0.0
+	var travel := false
+	var fittings:Dictionary
+
+	func park():
+		hide()
+		transform = Transform3D.IDENTITY
+		last_tick = -1
+		previous = Vector3.ZERO
+		walked = 0.0
+		travel = false
+		grille.hide()
+		_pose(0.0,0.0,0.0)
+
+	func _round(parent: Node3D, p: Vector3, length: float, lower: float, upper: float, paint: Material) -> MeshInstance3D:
+		var key:=[length,lower,upper,paint]
+		if not fittings.has(key):
+			var shape:=CylinderMesh.new()
+			shape.height=length
+			shape.top_radius=upper
+			shape.bottom_radius=lower
+			shape.radial_segments=10
+			shape.rings=0
+			shape.material=paint
+			fittings[key]=shape
+		var mesh:Mesh=fittings[key]
+		var part := MeshInstance3D.new()
+		parent.add_child(part)
+		part.mesh = mesh
+		part.position = p
+		return part
+
+	func build(host,shell_only:=false):
+		fittings=host._tram_kit
+		add_child(cab)
+		var surfaces:Array=host._tram_kit.get("cab",[])
+		if surfaces.is_empty():
+			_bake_cab(host,surfaces)
+			host._tram_kit["cab"]=surfaces
+		for surface in surfaces:
+			var shell:=MeshInstance3D.new()
+			shell.mesh=surface[0]
+			shell.material_override=surface[1]
+			cab.add_child(shell)
+		if not shell_only:running_gear(host)
+
+	func running_gear(host):
+		var ink:=Color("141a22")
+		var steel:=Color("4b5b65")
+		var brass:=Color("b28a4b")
+		var trim:Material=host._actor_mats["car-rim"]
+		var hub:Material=host._actor_mats["car-pivot"]
+		# A moving brass edge opens below the lamp only on commitment.
+		# One extra instance shares the fixed lamp paint and box surface.
+		grille=host._block(cab,Vector3(0,-0.10,1.056),Vector3(1.17,0.090,0.096),brass)
+		grille.name="ChargeGrille"
+		grille.material_override=host._actor_mats["car-lamp"]
+		grille.hide()
+		bell=Node3D.new()
+		cab.add_child(bell)
+		bell.position = Vector3(0,1.169,0.648)
+		_round(bell,Vector3(0,-0.11,0),0.23,0.157,0.087,trim)
+		_round(bell,Vector3(0,-0.221,0),0.058,0.185,0.185,trim)
+		_round(bell,Vector3(0,0.015,0),0.056,0.047,0.047,hub)
+		for side in [-1.0,1.0]:
+			var pivot := Node3D.new()
+			var foot := Node3D.new()
+			add_child(pivot)
+			add_child(foot)
+			pivots.append(pivot)
+			boots.append(foot)
+			thighs.append(host._block(self,Vector3.ZERO,Vector3(0.205,1,0.17),ink))
+			shins.append(host._block(self,Vector3.ZERO,Vector3(0.14,1,0.14),steel))
+			_round(pivot,Vector3.ZERO,0.225,0.14,0.14,hub).rotation.z = PI/2
+			_round(pivot,Vector3(0.116*side,0,0),0.041,0.08,0.08,trim).rotation.z = PI/2
+			host._block(foot,Vector3(0,0.049,0.052),Vector3(0.36,0.098,0.56),ink)
+			host._block(foot,Vector3(0,0.124,0.085),Vector3(0.279,0.094,0.406),steel).rotation.x = 0.12
+			host._block(foot,Vector3(0,0.113,0.239),Vector3(0.33,0.072,0.122),brass)
+		_pose(0.0,0.0,0.0)
+
+	func _bake_cab(host,surfaces:Array):
+		var ink := Color("141a22")
+		var glass := Color("253842")
+		var steel := Color("4b5b65")
+		var maroon := Color("812f35")
+		var shade := Color("4b2028")
+		var brass := Color("b28a4b")
+		var gold := Color("e6b552")
+		var trim := host._cached_mat("car-rim",brass,false,0.4,0.32) as StandardMaterial3D
+		var hub := host._cached_mat("car-pivot",steel,false,0.34,0.5) as StandardMaterial3D
+		var lamp := host._cached_mat("car-lamp",Color("ffd88c"),true) as StandardMaterial3D
+		var lacquer := host._cached_mat("car-enamel",maroon,false,0.12,0.39) as StandardMaterial3D
+		# Deep window recesses, stained wood sill and the raised clerestory catch the overhead key.
+		host._block(cab,Vector3(0,-0.04,0),Vector3(0.92,0.14,1.47),ink)
+		host._block(cab,Vector3(0,0.16,0),Vector3(1.00,0.33,1.60),maroon).material_override = lacquer
+		host._block(cab,Vector3(0,0.045,0),Vector3(1.02,0.042,1.63),brass)
+		host._block(cab,Vector3(0,0.29,0),Vector3(1.04,0.056,1.65),gold)
+		host._block(cab,Vector3(0,0.55,0),Vector3(0.97,0.47,1.54),glass)
+		for side in [-1.0,1.0]:
+			host._block(cab,Vector3(0.50*side,0.15,0),Vector3(0.021,0.032,1.50),gold)
+			host._block(cab,Vector3(0.512*side,0.16,0.51),Vector3(0.03,0.152,0.152),brass).rotation.x = PI/4
+			for i in 6:
+				host._block(cab,Vector3(0.487*side,0.54,0.30*(i-2.5)),Vector3(0.05,0.46,0.046),brass)
+			for i in 5:
+				host._block(cab,Vector3(0.49*side,0.61,0.30*(i-2)),Vector3(0.013,0.12,0.191),steel).rotation.x = -0.32
+			host._block(cab,Vector3(0,0.55,0.775*side),Vector3(0.05,0.47,0.039),gold)
+			host._block(cab,Vector3(0,0.66,0.773*side),Vector3(0.92,0.057,0.016),steel)
+			host._block(cab,Vector3(0.473*side,0.54,0.78),Vector3(0.064,0.47,0.041),gold)
+		host._block(cab,Vector3(0,0.772,0),Vector3(1.04,0.07,1.64),brass)
+		host._block(cab,Vector3(0,0.82,0),Vector3(1.10,0.081,1.74),shade)
+		host._block(cab,Vector3(0,0.905,-0.125),Vector3(0.56,0.125,1.02),ink)
+		for side in [-1.0,1.0]:
+			for i in 4:
+				host._block(cab,Vector3(0.28*side,0.91,0.235*(i-2)),Vector3(0.03,0.055,0.16),brass)
+		host._block(cab,Vector3(0,0.981,-0.125),Vector3(0.701,0.089,1.13),maroon).material_override = lacquer
+		# Rounded sunroof and scuffed outer lip face the street camera.
+		# These rake lines echo the bars at the front of the car.
+		for side in [-1.0,1.0]:
+			host._block(cab,Vector3(0.43*side,0.876,-0.125),Vector3(0.247,0.043,1.13),maroon).rotation.z = -0.296*side
+			host._block(cab,Vector3(0.541*side,0.849,-0.125),Vector3(0.039,0.052,1.14),brass)
+			host._block(cab,Vector3(0.294*side,1.027,-0.125),Vector3(0.041,0.023,1.125),gold)
+		for i in 4:
+			host._block(cab,Vector3(0,1.023,0.13*i-0.104),Vector3(0.433,0.039,0.083),shade).rotation.x = -0.264
+		host._block(cab,Vector3(0,1.054,-0.36),Vector3(0.17,0.14,0.16),steel)
+		host._block(cab,Vector3(0,1.174,-0.41),Vector3(0.095,0.25,0.11),ink).rotation.x = -0.54
+		host._block(cab,Vector3(0,1.265,-0.46),Vector3(0.496,0.076,0.097),brass)
+		# The headlight and open rake point along the actual swept segment.
+		_round(cab,Vector3(0,0.174,0.839),0.137,0.207,0.199,hub).rotation.x = 1.291
+		_round(cab,Vector3(0,0.189,0.902),0.058,0.20,0.184,trim).rotation.x = 1.291
+		_round(cab,Vector3(0,0.204,0.95),0.08,0.163,0.139,lamp).rotation.x = 1.291
+		host._block(cab,Vector3(0,-0.037,0.84),Vector3(1.04,0.09,0.14),steel)
+		host._block(cab,Vector3(0,-0.265,1.02),Vector3(1.093,0.079,0.077),ink)
+		for i in range(-3,4):
+			host._block(cab,Vector3(0.15*i,-0.153,0.93),Vector3(0.071,0.34,0.075),brass if i%2==0 else ink).rotation.x = -0.67
+		# Combine only fixed parts. One draw per paint, retain the courier stencil on every mesh.
+		var batches := {}
+		for m: MeshInstance3D in cab.get_children():
+			var paint := m.get_active_material(0)
+			if not batches.has(paint):
+				batches[paint] = SurfaceTool.new()
+			batches[paint].append_from(m.mesh,0,m.transform)
+			m.free()
+		for paint in batches:
+			surfaces.append([batches[paint].commit(),paint])
+
+	func _link(mesh: MeshInstance3D, a: Vector3, b: Vector3):
+		var diff := b-a
+		mesh.position = (a+b)*0.5
+		mesh.rotation.x = atan2(-diff.z,-diff.y)
+		mesh.scale.y = diff.length()
+
+	func _pose(load_fraction: float, drive: float, phase: float):
+		cab.position.y = HIP - load_fraction*0.23 + 0.044*drive*absf(sin(phase*TAU))
+		cab.rotation.x = 0.115*load_fraction+0.080*drive
+		bell.rotation.x = -0.69*load_fraction + 0.31*drive*sin(phase*TAU)
+		for i in 2:
+			var t := fposmod(phase+0.5*i,1.0)
+			var x := (i-0.5)*(0.65+0.16*load_fraction)
+			var hip := Vector3(x,cab.position.y-0.046,-0.08)
+			var swing := maxf(0,(t-0.5)*2)
+			var lift := 0.206*drive*sin(PI*swing)
+			var stride := 1.0-4.0*t if t<0.5 else 2.0*smoothstep(0.0,1.0,swing)-1.0
+			var foot := Vector3(x,lift,drive*STEP*0.25*stride)
+			var ankle := foot + Vector3.UP*0.131
+			var axis := ankle-hip
+			var reach := sqrt(maxf(0.0,0.47*0.47-0.25*axis.length_squared()))
+			var knee := hip.lerp(ankle,0.5) + Vector3(0,-axis.z,axis.y).normalized()*reach
+			boots[i].position = foot
+			boots[i].rotation.x = -0.18*drive*sin(TAU*swing)
+			pivots[i].position = knee
+			_link(thighs[i],hip,knee)
+			_link(shins[i],knee,ankle)
+
+	func present(state: Dictionary, enemy: Dictionary, reduced_motion: bool):
+		var tick: int = state.tick
+		if tick != last_tick:
+			var distance := position.distance_to(previous)
+			travel = last_tick >= 0 and tick > last_tick and tick-last_tick <= 60 and distance > 0.001
+			walked = fposmod(walked+distance,STEP) if travel else 0.0
+			last_tick = tick
+			previous = position
+		var loaded := 0.0
+		var drive := 1.0 if travel else 0.0
+		var phase := walked/STEP
+		var committed:=false
+		for f in state.pulse.forecasts:
+			if f.sourceId != enemy.id:
+				continue
+			committed=not f.get("spent",false)
+			var lane := Vector2(f.x-f.originX,f.z-f.originZ)
+			if not lane.is_zero_approx():
+				rotation.y = atan2(lane.x,lane.y)
+			if tick < f.hitTick:
+				loaded = 0.85 if reduced_motion else 0.08+0.92*smoothstep(0.0,1.0,1.0-(f.hitTick-tick)/WINDUP)
+				drive = 0.0
+			else:
+				phase = fposmod(Vector2(f.frontX-f.originX,f.frontZ-f.originZ).length()/(256.0*STEP),1.0)
+				drive = 1.0
+			break
+		# Let the suspension settle on the existing recovery ticks.
+		if not reduced_motion and not loaded and not drive and enemy.has("stillUntil"):
+			var resting: int = enemy.stillUntil-tick
+			if resting>0 and resting<=30: loaded = 0.48*smoothstep(0.0,30.0,float(resting))
+		grille.visible=committed
+		grille.position.z=1.056+0.17*loaded
+		grille.position.y=-0.12-0.09*loaded
+		_pose(loaded,0.0 if reduced_motion else drive,phase)
 
 func _block(body: Node3D, point: Vector3, extent: Vector3, color: Color, unshaded := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()

@@ -57,6 +57,7 @@ func end() -> Dictionary:
 	var result := _report
 	if OS.get_name() == "Windows":
 		result["rss_end_bytes"] = _windows_rss_bytes()
+		result["working_set"] = "unavailable" if _win_rss_bytes == null or result.rss_end_bytes == null else "begin_end"
 	_report = {}
 	_win_rss_bytes = null
 	return result
@@ -82,19 +83,41 @@ func _rss_bytes() -> Variant:
 	return null
 
 # Sample Windows process WorkingSet outside frame timing (called only in begin/end).
-# Resolve %SystemRoot%\System32\tasklist.exe explicitly to prevent CWD binary hijacking.
+# The desktop utility can block indefinitely in a restricted session.
+# Bound a single local read of this process, outside the timed interval. No
+# user input, profile scripts or PATH lookup. No guessed RSS on failure.
 static func _windows_rss_bytes() -> Variant:
-	var sys_root := OS.get_environment("SystemRoot").strip_edges()
-	if sys_root.is_empty():
+	# The isolated Windows harness cannot launch child processes. When it opts in,
+	# the parent samples GetProcessMemoryInfo on its own child handle. No kernel
+	# access or timing input.
+	if OS.get_environment("USS_RSS_MONITOR")=="process-handle-001":
+		var path := OS.get_environment("TMP").path_join("working-set-%d.txt" % OS.get_process_id())
+		if not FileAccess.file_exists(path) or absf(Time.get_unix_time_from_system()-FileAccess.get_modified_time(path))>3.0:
+			return null
+		var file := FileAccess.open(path,FileAccess.READ)
+		if not file or file.get_length()>18:
+			return null
+		var sample := file.get_as_text()
+		if not sample.is_valid_int() or sample.to_int()<=0 or sample.to_int()%1024:
+			return null
+		return sample.to_int()
+	var root := OS.get_environment("SystemRoot")
+	var exe := root.path_join("System32/WindowsPowerShell/v1.0/powershell.exe")
+	if not root.is_absolute_path() or not FileAccess.file_exists(exe):
 		return null
-	var exe := sys_root.path_join("System32").path_join("tasklist.exe")
-	if not FileAccess.file_exists(exe):
+	var query := "[Console]::Write([Diagnostics.Process]::GetProcessById(%d).WorkingSet64)" % OS.get_process_id()
+	var child := OS.execute_with_pipe(exe, ["-NoLogo","-NonInteractive","-NoProfile","-Command",query],false)
+	if child.is_empty():
 		return null
-	var out := []
-	var code := OS.execute(exe, ["/FI", "PID eq %d" % OS.get_process_id(), "/FO", "CSV", "/NH"], out, false)
-	if code != 0 or out.is_empty():
-		return null
-	return parse_windows_tasklist_rss(String(out[0]))
+	var deadline := Time.get_ticks_msec() + 2500
+	while OS.is_process_running(child.pid):
+		if Time.get_ticks_msec() >= deadline:
+			OS.kill(child.pid)
+			return null
+		OS.delay_msec(10)
+	var value: String = child.stdio.get_buffer(64).get_string_from_ascii().strip_edges()
+	return value.to_int() if value.is_valid_int() and value.to_int() > 0 else null
+
 
 static func parse_windows_tasklist_rss(output: String) -> Variant:
 	for raw_line in output.split("\n", false):

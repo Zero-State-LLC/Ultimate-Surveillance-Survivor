@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uss.invalid/sdk/001/project.schema.json",
+  "title": "Creator project ready for validation",
+  "type": "object",
+  "required": ["manifest", "declaration"],
+  "additionalProperties": false,
+  "properties": {"manifest": {"$ref": "manifest.schema.json"}, "declaration": {"type": "object"}},
+  "oneOf": [
+    {
+      "properties": {"manifest": {"properties": {"type": {"const": "city"}}}, "declaration": {"$ref": "city.schema.json"}}
+    },
+    {
+      "properties": {
+        "manifest": {"properties": {"type": {"const": "character"}}},
+        "declaration": {"$ref": "character.schema.json"}
+      }
+    }
+  ]
+}

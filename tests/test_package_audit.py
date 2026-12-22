@@ -249,6 +249,7 @@ def make_synthetic_package(tmp_dir: Path, *,
         "README.txt": readme_raw,
         "Tutorial.cmd": tut_raw,
         "Operations.cmd": ops_raw,
+        "Civic Seam.cmd": desktop.launcher("civic-seam"),
     }
     payload_sha = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     build_lock = {

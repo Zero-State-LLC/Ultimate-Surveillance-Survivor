@@ -1,5 +1,5 @@
 extends RefCounted
-## WorldRecipe, candidate 001. All arguments are materialized values.
+## Versioned WorldRecipe. All arguments are materialized values.
 
 const Source := preload("res://world_source.gd")
 const Stream := preload("res://world_rng.gd")
@@ -7,6 +7,13 @@ const Geometry := preload("res://world_geometry.gd")
 const PLAN := Source.PLAN
 const U := Source.TUNING.unit
 const TUNING := Source.TUNING
+
+
+static func civic_request(seed: String, mode: String) -> Dictionary:
+	return {"generatorVersion":Source.CIVIC_TUNING.generatorVersion,
+		"arenaVersion":Source.CIVIC_TUNING.arenaVersion, "seed":seed, "mode":mode,
+		"sourceDigest":Source.CIVIC_SOURCE, "contentDigest":Source.CIVIC_CONTENT}
+
 
 static func _error(code: String, path: String) -> Dictionary:
 	return {"ok": false, "error": {"code": code, "path": path}}
@@ -18,6 +25,8 @@ static func _request_error(request: Variant) -> Dictionary:
 	for key in request:
 		if typeof(key) != TYPE_STRING:
 			return _error("shape", "request")
+	var civic: bool = typeof(request.get("generatorVersion")) == TYPE_STRING and request.generatorVersion == Source.CIVIC_TUNING.generatorVersion
+	var tuning := Source.CIVIC_TUNING if civic else TUNING
 	for key in ["generatorVersion", "arenaVersion", "seed", "mode", "sourceDigest", "contentDigest"]:
 		var value: Variant = request.get(key)
 		if key == "seed":
@@ -30,12 +39,19 @@ static func _request_error(request: Variant) -> Dictionary:
 				return _error("mode", "request.mode")
 		elif key == "sourceDigest" or key == "contentDigest":
 			var pin := Source.SOURCE if key == "sourceDigest" else Source.CONTENT
+			if civic:
+				pin = Source.CIVIC_SOURCE if key == "sourceDigest" else Source.CIVIC_CONTENT
 			if value != pin:
 				return _error("digest", "request." + key)
-		elif value != TUNING[key]:
+		elif value != tuning[key]:
 			return _error("version", "request." + key)
 	if JSON.stringify(PLAN).sha256_text() != Source.SOURCE:
 		return _error("digest", "request.sourceDigest")
+	if civic:
+		if JSON.stringify({"base":Source.SOURCE, "plan":Source.CIVIC_PLAN}).sha256_text() != Source.CIVIC_SOURCE:
+			return _error("digest", "request.sourceDigest")
+		if JSON.stringify({"base":Source.CONTENT, "tuning":tuning}).sha256_text() != Source.CIVIC_CONTENT:
+			return _error("digest", "request.contentDigest")
 	return {}
 
 
@@ -59,7 +75,7 @@ static func validate(recipe: Variant) -> Dictionary:
 	return _admit(recipe, expected)
 
 
-# Bound depth and length by the trusted 001 record schema before reading caller values.
+# Bound depth and length by the requested edition before reading caller values.
 static func _shape(value: Variant, template: Variant, path: String) -> Dictionary:
 	if typeof(value) != typeof(template):
 		return _error("shape", path)
@@ -115,6 +131,18 @@ static func _solid(s: Dictionary, id: int, x: int, z: int, rx: int, rz: int, kin
 		"z0": s.z + (z - rz) * U, "z1": s.z + (z + rz) * U, "y0": s.y, "y1": s.y + 3 * U}
 
 
+static func _civic_station(s: Dictionary, id: String, side: int) -> Array:
+	var plan := Source.CIVIC_PLAN
+	if plan.cameras.has(id):
+		return plan.cameras[id]
+	# Mirrored wall pairs outside the three introductory encounters.
+	var pair: Array = plan.paired[s.id]
+	var inner: int = (16 - pair[1]) * side
+	var outer := 18 * side
+	return [pair[0], 19 * side, -14, 16 * side, -14, mini(inner,outer), -14 - pair[2],
+		maxi(inner,outer), -14 + pair[2]]
+
+
 static func _district(r: Dictionary, i: int, rng: Stream):
 	var row: Array = PLAN.districts[i]
 	r.districts.append({"id": str(i + 1), "name": row[0]})
@@ -129,8 +157,17 @@ static func _district(r: Dictionary, i: int, rng: Stream):
 	for side in 2:
 		var sign_x := 2 * side - 1
 		var mount := base + 1 + side
-		r.solids.append(_solid(s, mount, 19 * sign_x, -14, 1, 1, "mount"))
-		var camera := _point(s, base + 30 + side, 16 * sign_x, -14, "camera")
+		var id := base + 30 + side
+		var camera: Dictionary
+		if r.request.generatorVersion == Source.CIVIC_TUNING.generatorVersion:
+			var station := _civic_station(s, str(id), sign_x)
+			r.solids.append(_solid(s, mount, station[1], station[2], 1, 1, "mount"))
+			camera = _point(s, id, station[3], station[4], "camera")
+			camera["sensor"] = station[0]
+			camera["aperture"] = [s.x + station[5]*U, s.z + station[6]*U, s.x + station[7]*U, s.z + station[8]*U]
+		else:
+			r.solids.append(_solid(s, mount, 19 * sign_x, -14, 1, 1, "mount"))
+			camera = _point(s, id, 16 * sign_x, -14, "camera")
 		camera["mount"] = str(mount)
 		r.sockets.append(camera)
 		r.edges.append({"from": camera.id, "to": str(base + 32)})
@@ -161,6 +198,17 @@ static func _link(r: Dictionary, i: int):
 		"z0": mini(az, bz) - dx * half, "z1": maxi(az, bz) + dx * half})
 
 
+static func _residential_cover(r: Dictionary):
+	var pad: Dictionary = r.surfaces[0]
+	var unit: Array = Source.CIVIC_PLAN.hvac
+	r.solids.append(_solid(pad, 64, unit[0], unit[1], unit[2], unit[3], "column"))
+	# Mist masks a fixed lens only. It is absent from movement and ballistic solids.
+	var mist: Array = Source.CIVIC_PLAN.mist
+	r["screens"] = [{"id":"65", "surface":pad.id, "kind":"mist", "coverMask":Source.CIVIC_TUNING.sightMask,
+		"x0":pad.x + mist[0]*U, "z0":pad.z + mist[1]*U, "x1":pad.x + mist[2]*U, "z1":pad.z + mist[3]*U,
+		"y0":pad.y, "y1":pad.y + mist[4]*U}]
+
+
 static func _build(request: Dictionary) -> Dictionary:
 	var rng := Stream.new(request.seed)
 	var r := {"request": request.duplicate(), "districts": [], "sectors": [], "surfaces": [], "links": [],
@@ -171,6 +219,10 @@ static func _build(request: Dictionary) -> Dictionary:
 		_link(r, i)
 	r.solids.append(_solid(r.surfaces[5], 62, -22, 0, 1, 3, "gate", "daemon"))
 	r.solids.append(_solid(r.surfaces[6], 63, -22, 0, 1, 3, "gate", "moderate"))
+	if request.generatorVersion == Source.CIVIC_TUNING.generatorVersion:
+		_residential_cover(r)
+		r["strips"] = Source.CIVIC_TUNING.strips.duplicate(true)
+		r["dispatch"] = Source.CIVIC_TUNING.dispatch.duplicate(true)
 	for i in PLAN.slots.size():
 		var row: Array = PLAN.slots[i]
 		var p := _point(r.surfaces[row[1] - 1], 111 + i, row[2], row[3], row[0])

@@ -79,3 +79,18 @@ The private original JSONL has SHA-256
 `c20469092cf2e38871ad5b90a1e59a8bc1d631c154acb163bfab0dc15a864bd9`.
 The report digest excludes per-attempt wall time. It matched the runner's
 own digest after rechecking every row, the complete case set and manifest.
+
+## Civic Seam steering test
+
+[`test_civic_policy.py`](test_civic_policy.py) guards the two steering fixes
+in [balance analysis §8.4](../../docs/balance-analysis.md#84-bot-changes).
+It replays grid cases 1818 (Quiet) and 25 (Jobs) under `--civic-seam`. It
+requires no dodge into a live Camera field in case 1818 and no stall of 60
+ticks or more in either case. It also replays the stock 001 route witness
+and requires identical events, state, ticks and HP. It needs a Godot 4.7.2
+console binary in `USS_GODOT` or on `PATH`, and skips otherwise. It stages
+the encounter game unless `USS_CIVIC_GAME` names a staged game directory.
+
+```sh
+USS_GODOT=/path/to/godot python3 -B tests/balance/test_civic_policy.py
+```

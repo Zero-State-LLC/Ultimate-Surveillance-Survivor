@@ -10,9 +10,9 @@ Under [delegated engineering authority](../specs/product.md), exercise the publi
 
 The [presenter](../lab/districts/city.gd) admits a complete [U‑03 recipe](u03-recipe.md) through `reset(recipe,generation)` after entering the tree. An invalid reset preserves the previous city. Call `present(snapshot, [], quality)` each rendered frame with player x, y, z in Q8, surface or link ID, unlocked gate tokens including open, and a tick. Use high or performance. The shell owns commands and movement. This lab has no combat event consumer. Do not connect it to a release scene. Its standalone runner uses fixed reference poses without HUD.
 
-Ground, ramp decks, gates and all 23 cover shapes remain resident. The courier follows the supplied anchor. A wall on the sightline collapses visually to a marked footprint and returns to height once clear. The camera follows from (7,25,14) metres at a 43° vertical field of view. The historical standalone study switches moods at the nearest hub for comparison. The playable encounter uses the shared evening clock below.
+Ground, ramp decks, gates and all 23 cover shapes remain resident. The courier follows the supplied anchor. A wall on the sightline collapses visually to a marked footprint and returns to height once clear. The camera follows from (7,25,14) metres at a 43° vertical field of view. The historical standalone study switches moods at the nearest hub for comparison. The playable encounter uses the shared evening clock below and, since encounter view v2, frames the courier from 45° at the same range, bearing and lens ([Civic Pulse lighting](art/CIVIC_PULSE_LIGHTING.md)).
 
-[Residency](../lab/districts/residency.gd) prefetches cosmetic lots within 48 m of a 128 m cell, then retires them beyond 60 m. Up to two [workers](../lab/districts/frontage.gd) prepare transform and color buffers from detached copies. Each piece belongs to one cell by its center. Matching [tickets](../lab/districts/stream.gd) require the run, complete recipe digest, cell and request serial. Only the main thread installs MultiMeshes. Buildings beyond 96 m from the hub are culled, facade detail disappears at 60 m and Performance omits the closest trim layer. A stale request can finish but cannot install after eviction, reentry or reset.
+[Residency](../lab/districts/residency.gd) prefetches cosmetic lots within 48 m of a 128 m cell, then retires them beyond 60 m. Up to two [workers](../lab/districts/frontage.gd) prepare transform and color buffers from detached copies. Each piece belongs to one cell by its center. Matching [tickets](../lab/districts/stream.gd) require the run, complete recipe digest, cell and request serial. Only the main thread installs MultiMeshes. Buildings beyond 96 m from the hub are culled, facade detail disappears at 60 m and Performance omits the closest trim layer. A stale request can finish but cannot install after eviction, reentry or reset. The playable encounter stages its own residency and city presenter instead. Far stand-ins replace the 96 m cut, detail fades by visibility range, ramps draw in per-cell batches and frontage masses and solids occlude. The [frontage payload contract](frontage-payload.md) separates the bake from that install.
 
 | Site | Art study |
 |---|---|
@@ -94,7 +94,7 @@ Service Seam adds an original tick-driven rain study in a single mesh. Reduced m
 
 Run the [encounter build](residential-trace.md) with the [card procedure](review-packet.md).
 The [detour](../lab/encounter/detour.gd) moves behind the east mount. Cover opens on tick
-558 and returns on 591. Compare the three stops at 550, 574 and 594 across Performance
+551 (558 before encounter view v2) and returns on 591. Compare the three stops at 550, 574 and 594 across Performance
 and High, then inspect the two motion strips for sightline interruptions. The
 [detour test](../tests/art/detour.gd) checks all 45 samples per preset and compares the
 authoritative digest. The north pier stops at 11900, 11928 and 12356 belong to a separate
@@ -119,10 +119,15 @@ lighting and window emissions rise during twilight. Cool moonlight stays in plac
 from tick 7200, two minutes at 60 Hz, through extraction. Short practice traces
 may finish before nightfall. Retries restore dusk. Pause and upgrade choices hold
 the light with the simulation. Reduced motion fixes the shadow angle while colors change. The clock has no effect on sensing, movement or AI.
+Each district grades the clock with its own key, fill, fog, lamp colour and haze,
+blended continuously by distance to each hub ([Civic Pulse lighting](art/CIVIC_PULSE_LIGHTING.md)).
 
-The presenter reuses one directional shadow map and five local lights. Four
-pools frame each intersection and a fifth illuminates the nearest crossing.
-Local lights fade before reassignment. The HUD and field geometry keep their
+The frozen study presenter reuses one directional shadow map and five local
+lights. Four pools frame each intersection and a fifth illuminates the nearest
+crossing. Local lights fade before reassignment. The playable encounter keeps
+that shadowed key and the five reused pools, and adds an unshadowed rim
+directional and an unshadowed cyan glow under the lens of each of the 14
+non-relay watchtower cameras ([Civic Pulse lighting](art/CIVIC_PULSE_LIGHTING.md)). The HUD and field geometry keep their
 original colors. The [clock test](../tests/art/evening.gd) checks replay seeks,
 both presets, the full district circuit, restart and unchanged state. The
 [street test](../tests/art/lamplight.gd) checks light reuse on a hub crossing.

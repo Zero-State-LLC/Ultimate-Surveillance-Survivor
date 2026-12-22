@@ -1,6 +1,6 @@
 # Lighting bible
 
-Implemented in `light_scene`, `pool` and `grade` in [street.gd](../../lab/corridor/street.gd).
+Implemented in `light_scene`, `pool` and `grade` in [street.gd](../../lab/corridor/street.gd). The playable Civic Pulse encounter uses its own dusk-to-night grade: see [Civic Pulse lighting](CIVIC_PULSE_LIGHTING.md).
 
 ## Hierarchy
 

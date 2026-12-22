@@ -20,6 +20,15 @@ func _init():
 	_surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_surface)
 
+# Allocate the material layout while still hidden behind the title. This
+# off-map sample is cleared on the first real presentation, with no hit event.
+func prepare_surface():
+	if _count or _surface.visible:return
+	var origin:=Vector3(0,-512,0)
+	_shard(origin,origin+Vector3.RIGHT,0.01,INK)
+	_mesh.surface_end()
+	_count=0
+
 func reset():
 	_hits.clear()
 	_wake.clear()

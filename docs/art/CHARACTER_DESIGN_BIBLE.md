@@ -1,5 +1,7 @@
 # Character design bible
 
+For the staged **Civic Seam R3** encounter, see [Courier and street cast](R3_CAST.md). Plates 08 and 09 guide that candidate. The Vendor uses a uniform and ticket reel, the Correlator follows its committed heading on articulated legs and the Warden and Drone remain independent actors. The table below records the original corridor study.
+
 All cast geometry is authored as code in [hostiles.gd](../../lab/corridor/hostiles.gd) and [courier.gd](../../lab/corridor/courier.gd), on the builder in [parts.gd](../../lab/corridor/parts.gd), and generated when the lab loads. There are no model files. Colour is per vertex. There are no textures. Each model has a matte surface and one emissive "glow" surface.
 
 ## Rules

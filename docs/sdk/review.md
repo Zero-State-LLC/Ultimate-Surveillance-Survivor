@@ -1,0 +1,29 @@
+# Creator SDK review · 16 December 2026 PT
+
+## Decision
+
+Proceed as a private Windows engineering branch. Both proposals describe the right player journey. They leave several decisions open that affect whether installed kits can run safely and whether an old run can be reproduced. The next document resolves them before implementation. Original Downloads files stay intact.
+
+## Baseline
+
+I checked [integration/ultimate](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/commit/2b17f66050889179a2fbdebe1ff167b9847b7011) against [main](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/commit/3b75a9f9fe10c9977d6a1408c78852fc1301ee08). The proposed audit pins still match, 13 commits ahead and zero behind. [The roadmap PR](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/37) tracks integration and [the density spec PR](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/pull/38) targets main. Both were open. The spec is already in integration. The active repository is public despite plan.json's bootstrap setting. No PR, publication or new live claim belongs in a private delivery.
+
+The read-only resume check verified 34 seed issues, 69 edges, no ready seed tickets and an existing claim on U-15. The plan and candidate-001 checks passed. The separate SDK task graph avoids rewriting that historical seed. Python 3.14.10, Godot 4.7.2 ed1daf0bf and Windows templates matched build-lock hashes. Isolated baseline Windows PCK SHA-256 was 488b620eba11ec17d4a4840e582138e7cf6e8b9ac31a07d43cbda08ca0396b70. This is an audio-independent test build. The non-supplied music module is omitted in staging. The tree itself is unchanged. Both source and pack passed the mode kernel and density qualification with the latter digest 88dd93d396fb576c81bbfb8601ceedc18a32070641d64445702e9e39799d098f. Capture and time measurements on old revisions cannot qualify this branch.
+
+## Findings in order of impact
+
+| Priority | Evidence and risk | Resolution and test |
+|---|---|---|
+| Critical | lab/encounter/journal.gd loads, records and verifies even with scored false. The best-tape key is the identity alone. Skins can share a Civic identity. | Bypass that journal for every Custom run. Give the custom recorder its own store and immutable exact lock. Hash official saves before and after install, play, retry and replay. |
+| Critical | Only changing route.gd would fail movement.gd, contracts.gd and districts/city.gd, all of which call World.validate. The 001 recipe is regenerated against exact pins. | Introduce a separate reproducible provider and dispatch at validation. Reject Custom Daily and density combinations. Retain the old compiler and tape oracles. Test route completion and reject edited recipes. |
+| High | Hardcoded IDs include surfaces 21–27, links 31–37, gates 62–63, slots 111–123, player 124 and Camera/Relay ordering. Gate direction and key names affect traversal, Director, boss and exit decisions. Some UI text assumes the original names. | Keep the roles and use independent labels. Rebuild ramps, gate orientation, chunks and cover together. Test a bent final leg and stage reachability for both modes. |
+| High | A ZIP directory example does not specify path handling, expansion, allowed types, digest coverage, conflict rules or transitive selection. | Use one bounded, canonical, checksummed JSON envelope with inline cooked geometry, exact dependency pins, no extracted names, scripts, scene loads, binary extensions or unbounded archives. Validate again on use. |
+| High | The courier in the playable manifest is runner.gd. The restored corridor's seven clips and 17 bones belong to a different presenter. Its dodge clip is 12 frames. Movement's dodge is 18 ticks. | Stage the real rig separately. Drive movement from committed distance and retime visual dodge. Keep enemy batches and warning timing. Restrict GLB cooking to documented supported rigid geometry. |
+| High | Existing tests assume seven title rows and wrap up to Quit. The launch script and bare game project do not build the playable encounter. | Add a separate Content entry with explicit keyboard, pad and pointer paths. Build with the encounter staging manifest and a separate Studio entry. Verify with the release template and PCK. |
+| High | The proposal asks for new gameplay tuning once proven. There is no custom rules fixture. 002 is opt-in and official history and awards validate 001. | In v1, select stock roles and loadouts with cosmetics only. Keep 002 opt-in. Defer gameplay extensions until separately versioned and qualified. |
+| Medium | The art state covers one overcast corridor and the encounter has an evening cycle. Historical density timings used a 2560 × 1421 viewport. | Keep scene-specific lighting, inspect native tactical and close views and log exact sizes. Measure new runs independently. |
+| Medium | Corridor asset rules prohibit raw models in lab. Generated concepts lack clearance. External rights and independent device and player gates remain open. | Keep imported source outside lab. Store only validated cooked numeric data and provenance. Restrict samples to private review. Keep independent gates open. |
+
+## Change map and challenge
+
+One provider admits city geometry. One kit module serves the runtime, Studio and headless checks. The title locks the resolved modules before Route opens, while the custom recorder observes accepted commands. Existing world, RNG, receipt and tape definitions remain reference points. Compare source and exported results, deliberately remove a required version, then reinstall its exact bytes. Challenge geometry by varying the route, labels and seed independently. Challenge the interface by completing a fresh project and recovering after an invalid edit. An engineering pass cannot establish independent creator comprehension or publication rights.

@@ -28,11 +28,13 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var route := {"kind": "roof", "required": 120, "pressure": 1}
-	frame.extraction = {"routes": [route, route], "active": false}
-	if "O   Switch guide" not in hud.captions().policy:
-		push_error("Exit guide ignores the assigned key")
-		quit(1)
-		return
+	# Fixtures can use a boolean, while an actual route uses an empty ID.
+	for inactive in [false,""]:
+		frame.extraction = {"routes": [route, route], "active": inactive}
+		if "O   Switch guide" not in hud.captions().get("policy",""):
+			push_error("Exit guide ignores the assigned key")
+			quit(1)
+			return
 	var button := InputEventJoypadButton.new()
 	button.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	button.pressed = true
@@ -40,7 +42,7 @@ func _initialize() -> void:
 	hud.present(frame, [], true, false)
 	text = hud.captions()
 	if "RB   Cycle" not in text.hints or "Hold X" not in text.action or "X + RB" not in text.action \
-			or "LB   Switch guide" not in text.policy or "L3   Accept" not in text.side:
+			or "LB   Switch guide" not in text.get("policy","") or "L3   Accept" not in text.side:
 		push_error("Controller prompts must reflect both sides of a conflict swap")
 		quit(1)
 		return

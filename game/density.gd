@@ -25,7 +25,7 @@ static func identity_for(world: Dictionary, loadout := "civicPulse", difficulty 
 
 
 static func is_valid_identity(id: Variant, world: Dictionary) -> bool:
-	if not Movement._shape(id, 12):
+	if world.recipe.request.generatorVersion != VERSIONS_DENSITY.generatorVersion or not Movement._shape(id, 12):
 		return false
 	for k in id:
 		if typeof(id[k]) != TYPE_STRING:

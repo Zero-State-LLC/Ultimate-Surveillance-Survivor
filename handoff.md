@@ -1,5 +1,9 @@
 # Ultimate Surveillance Survivor engineering handoff
 
+## Civic Seam R6 source handoff
+
+The playable source, verification steps and outstanding gates are recorded in [the R6 engineering handoff](docs/agents/civic-r6-handoff.md). Private candidate packages and review materials remain with the owner. Release qualification remains open.
+
 ## Project context and definition of done
 
 Zero State LLC is building a solo desktop survival game for players who enjoy route planning and replayable builds under pressure. The primary target is Windows x64. Linux x86_64 hosts development and automated qualification. Use the private engineering channel only. No public release, production deployment, paid services, legacy uploads or main merge. No fixed shipping date is assumed.

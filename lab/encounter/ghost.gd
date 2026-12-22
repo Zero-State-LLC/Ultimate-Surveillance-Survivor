@@ -26,6 +26,15 @@ func _ready() -> void:
 		# Retain the visor, cuff stripes and parcel chevron as pale highlights.
 		var bright := paint.albedo_color.is_equal_approx(Color(ICE))
 		part.material_override = _inks[2 if bright else (1 if paint.emission_enabled else 0)]
+	# A pair of quiet parallel strokes replaces the live compass points.
+	# Reuse the tab meshes and the same depth test and clearance fade as the ghost.
+	for i in _tabs.size():
+		var tab := _tabs[i]
+		tab.visible = i<2
+		tab.rotation = Vector3.ZERO
+		tab.position = Vector3(0,0.028,0.42+0.147*i)
+		tab.scale = Vector3(0.575,0.02,0.084)
+		tab.material_override = _inks[2]
 
 
 func present(positions: PackedVector3Array, tick: int, player: Vector3, reduced: bool) -> void:

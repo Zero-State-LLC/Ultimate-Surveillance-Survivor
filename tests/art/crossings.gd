@@ -78,7 +78,8 @@ func _valid(report: Dictionary,preset: String) -> bool:
 			return false
 		var p: Array = frame.player_q8
 		var c: Array = frame.camera
-		if Vector3(c[0],c[1],c[2]) != Vector3(p[0],p[1],p[2])/256.0 + Vector3(7,25,14) or c[6] != 43:
+		# Encounter view v2: 45 degrees, same range, bearing and lens (main.gd VIEW).
+		if Vector3(c[0],c[1],c[2]) != Vector3(p[0],p[1],p[2])/256.0 + Vector3(9.328125,20.859375,18.65625) or c[6] != 43:
 			return false
 		if frame.cell != cell:
 			cell = frame.cell

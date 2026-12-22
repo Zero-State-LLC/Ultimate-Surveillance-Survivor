@@ -118,6 +118,8 @@ func check_art(frame: Dictionary):
 		check(frame == before,"read-only actor")
 		pose = geometry(actor)
 	check(actor.position == Vector3(72,4,0),"ground anchor")
+	verdict(frame)
+	kernel_verdict()
 
 func geometry(actor: Node3D) -> Array:
 	var pose := []
@@ -125,3 +127,75 @@ func geometry(actor: Node3D) -> Array:
 		if mesh.is_visible_in_tree() and mesh.mesh:
 			pose.append(mesh.global_transform)
 	return pose
+
+func fresh_court() -> Node3D:
+	var view: Node3D = load("res://moderate_view.gd").new()
+	root.add_child(view)
+	return view
+
+# Verdict telegraph: within budget, anticipation depends only on the forecast, and the drop plays only for a
+# resolution (a transition that clears the forecast is not a verdict).
+func verdict(frame: Dictionary):
+	var court := fresh_court()
+	var total := 0
+	for mesh in court.find_children("*","MeshInstance3D",true,false):
+		if mesh.mesh:
+			total += mesh.mesh.get_faces().size()/3
+	check(total > 0 and total <= 2500,"Moderate within the 2,500-triangle boss budget: "+str(total))
+	var line := {"shape":"line","charge":false,"radius":128,"dueTick":500,"originX":0,"originZ":0,"x":0,"z":-1024}
+	var state := {"tick":470,"moderate":{"status":"active","phase":1,"policy":"","transitionUntil":0,"vulnerableFrom":0,
+		"vulnerableUntil":0,"ready":440,"forecast":line}}
+	var seen := fresh_court()
+	for t in [441,499,450]:
+		state.tick = t
+		seen.present(state,false)
+	state.tick = 470
+	seen.present(state,false)
+	var direct := fresh_court()
+	direct.present(state,false)
+	check(geometry(seen) == geometry(direct),"verdict anticipation depends only on the forecast")
+	var rest := fresh_court()
+	state.tick = 500
+	state.moderate.merge({"forecast":{},"ready":440},true)
+	rest.present(state,false)
+	var resolved := fresh_court()
+	state.tick = 499
+	state.moderate.merge({"forecast":line,"ready":440},true)
+	resolved.present(state,false)
+	state.tick = 500
+	state.moderate.merge({"forecast":{},"ready":605},true)
+	resolved.present(state,false)
+	check(resolved.court.position.y < rest.court.position.y - 0.1,"a resolved verdict drops the Court on its due tick")
+	var changed := fresh_court()
+	state.tick = 499
+	state.moderate.merge({"forecast":line,"ready":440},true)
+	changed.present(state,false)
+	state.tick = 500
+	state.moderate.merge({"forecast":{},"ready":440,"transitionUntil":590},true)
+	changed.present(state,false)
+	var still := fresh_court()
+	still.present(state,false)
+	check(changed.court.position.y >= still.court.position.y - 1e-5,"a phase change that clears the forecast is not a verdict")
+
+# A verdict from the real kernel model, so the view's recovery timer follows moderate.gd. Phase two with the
+# safety policy aims a disk, which needs no level geometry.
+func kernel_verdict():
+	var actor := {"id":"78","x":0,"y":0,"z":0,"surface":"plaza"}
+	var player := {"x":256,"y":0,"z":0,"surface":"plaza"}
+	var model: RefCounted = load("res://moderate.gd").new()
+	model.reset("normal")
+	model._state.phase = 2
+	model._state.policy = "safety"
+	var events := []
+	model.step(100,player,actor,false,events)
+	var due: int = model.snapshot().forecast.dueTick
+	var view := fresh_court()
+	var rest := fresh_court()
+	for t in range(100,due):
+		view.present({"tick":t,"moderate":model.snapshot()},false)
+	var idle: Dictionary = model.snapshot()
+	idle.forecast = {}
+	model.step(due,player,actor,false,events)
+	view.present({"tick":due,"moderate":model.snapshot()},false)
+	rest.present({"tick":due,"moderate":idle},false)
+	check(view.court.position.y < rest.court.position.y - 0.1,"kernel verdict drops the Court on its due tick")

@@ -1,6 +1,6 @@
 extends Node3D
 ## Isolated presentation study. Feed committed poses only.
-const World := preload("res://world_recipe.gd")
+const World := preload("res://sdk_city.gd")
 const Stream := preload("res://stream.gd")
 const Q := 256.0
 

@@ -3,10 +3,16 @@ extends RefCounted
 const Movement := preload("res://movement.gd")
 
 
-static func seed(date: String) -> String:
+static func civic_enabled() -> bool:
+	return OS.get_cmdline_user_args().has("--civic-seam")
+
+
+# New launches use the selected edition. Replay uses the receipt's edition,
+# even if the player has since launched the game with different flags.
+static func seed(date: String, civic: bool = civic_enabled()) -> String:
 	if not _valid_date(date):
 		return ""
-	var identity := Movement.VERSIONS.duplicate()
+	var identity := (Movement.VERSIONS_CIVIC if civic else Movement.VERSIONS).duplicate()
 	identity.merge({"mode": "daily", "difficulty": "normal", "date": date})
 	var digest := JSON.stringify(identity, "", true).sha256_buffer()
 	# Keep the first 63 bits signed-safe. Divide by five before restoring

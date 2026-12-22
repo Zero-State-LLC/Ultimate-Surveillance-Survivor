@@ -55,6 +55,58 @@ func check_lessons() -> bool:
 	return true
 
 
+func check_civic_lessons() -> bool:
+	var route := preload("res://route.gd").new()
+	if not route.operation("quick","20261212","chorus","assist",false,true):
+		return false
+	var coach := Lessons.new()
+	var s := route.state
+	s.tick = 1200
+	s.contracts.core = "pulse"
+	# Quick may skip Transit. The Plaza strip must teach the same crossing.
+	for strip in s.strips:
+		s.player.merge({"surface":strip.surface,"x":strip.x0,"y":strip.y,"z":strip.z},true)
+		coach.observe(s,[])
+		var hint := coach.hint(s,false)
+		for phrase in ["Cable Car","strip","Sidestep",strip.reader]:
+			if phrase not in hint:
+				print("FAIL crossing lesson ",strip.id," ",hint)
+				return false
+		for line in hint.split("\n"):
+			if line.length()>46 or ThemeDB.fallback_font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x>720:
+				print("FAIL crossing lesson width ",line)
+				return false
+		var reader: Dictionary = s.nodes.nodes.filter(func(n): return n.id==strip.reader).front()
+		reader.status = "suppressed"
+		if "Cable Car" in coach.hint(s,false):
+			print("FAIL teaching a shut reader")
+			return false
+		reader.status = "active"
+	# The Plaza Relay lies in the overlap. Leaving one lens still leaves
+	# another with contact. Never announce a break at the first edge.
+	s.player.merge({"surface":"23","x":0,"z":1536},true)
+	var pair: Array = s.contact.cameras.filter(func(c): return c.surface=="23")
+	for camera in pair:
+		camera.contact = true
+	coach.observe(s,[])
+	if "both" not in coach.hint(s,true) or "Camera contact" not in coach.hint(s,false):
+		print("FAIL overlap lesson ",coach.hint(s,false))
+		return false
+	s.player.x = 769
+	pair[0].contact = false
+	coach.observe(s,[])
+	if "Camera contact" not in coach.hint(s,false) or "both" in coach.hint(s,true):
+		print("FAIL first edge ",coach.hint(s,false))
+		return false
+	s.player.z = 1793
+	pair[1].contact = false
+	coach.observe(s,[])
+	if "Contact broken" not in coach.hint(s,false):
+		print("FAIL last edge ",coach.hint(s,false))
+		return false
+	return true
+
+
 func check_kp_enter() -> bool:
 	if not game.home.visible:
 		print("FAIL not on home")
@@ -92,7 +144,7 @@ func _run():
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
-	var ok := check_lessons() and check_kp_enter()
+	var ok := check_lessons() and check_civic_lessons() and check_kp_enter()
 	print("PASS lesson comprehension and kp_enter" if ok else "FAIL lesson comprehension and kp_enter")
 	if not game.leaving:
 		await game.silence()

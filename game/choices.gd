@@ -96,35 +96,35 @@ static func title(id: String) -> String:
 static func description(id: String) -> String:
 	match id:
 		"signalJammer":
-			return "Exposure from contact −35%, pulses −25%. Suppress for 180 ticks. Block 12 Exposure to earn Sync."
+			return "Contact adds 35% less Exposure, pulses 25% less. Suppress nodes for 3 s. Block 12 Exposure to earn Sync."
 		"ricochetPulse":
-			return "A kill or Camera hit bounces once for 5 damage within 5 m. Damage node integrity for Sync."
+			return "A kill or Camera hit can bounce to one alerted enemy within 5 m for 5 damage. Damage a node to earn Sync."
 		"ghostStep":
-			return "Dodge hides you from Cameras for 30 ticks. Cross a field cleanly or evade a shot unharmed to earn Sync."
+			return "A dodge hides you from Cameras for 0.5 s. Dodge out of live fields or past a shot unharmed for Sync."
 		"deadAir":
-			return "Cancel one pulse in the first 36 ticks of each dodge. Suppression lasts 60 ticks longer."
+			return "Block one Exposure pulse within 0.6 s of starting a dodge. Suppression lasts 4 s."
 		"shortMemory":
-			return "After 30 clear ticks, recover 4 Exposure per tick."
+			return "Lose 240 Exposure per second after 0.5 s clear, or 0.3 s with Field Discipline."
 		"longWire":
 			return "Increase bounce range from 5 m to 8 m."
 		"closedCircuit":
 			return "A direct hit can also bounce when the enemy survives."
 		"longFade":
-			return "Hide from Cameras for 48 ticks. Leave a decoy at your dodge start for 60 ticks."
+			return "Dodge to hide from Cameras for 0.8 s. Leave a decoy where you started for 1 s."
 		"slipstream":
-			return "A clean field crossing cuts dodge cooldown to 54 ticks."
+			return "Dodge clear of live fields unharmed for a 0.9 s cooldown (0.7 s with Quick Recovery)."
 		"vitality":
 			return "+20 max HP. Heal 20 HP now."
 		"quickRecovery":
-			return "Dodge cooldown drops by 12 ticks, down to 42."
+			return "Reduce dodge cooldown by 0.2 s, down to a minimum of 0.7 s."
 		"fieldDiscipline":
-			return "Exposure recovery starts 12 ticks sooner, after at least 18 clear ticks."
+			return "Exposure recovery starts 0.2 s sooner, after at least 0.3 s clear."
 		"kineticCadence":
-			return "Fire 3 ticks sooner, down to 18 ticks between shots."
+			return "Reduce the time between shots by 0.05 s."
 		"breachGuard":
-			return "After each future core clear, block one hit within 180 ticks."
+			return "After each core contract or Workshop checkpoint, block the next hit within 3 s."
 		"tacticalReserve":
-			return "Heal 12 HP after each future core clear, up to max HP."
+			return "Heal up to 12 HP after each core contract or Workshop checkpoint."
 		"heal":
 			return "Heal 20 HP now, up to max HP."
 	return ""

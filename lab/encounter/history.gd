@@ -11,6 +11,7 @@ var _used := 0
 var _large := false
 var _active := -1
 var _peak := 0
+var _civic := false
 
 
 func _ready():
@@ -50,7 +51,8 @@ func _draw():
 		if summary:
 			draw_rect(Rect2(746,388,1068,8),Palette.INK)
 			draw_rect(Rect2(746,388,1068*_peak/1000.0,8),Palette.GOLD)
-			draw_rect(Rect2(1280,440,2,399),Palette.INK)
+			if not _civic:
+				draw_rect(Rect2(1280,440,2,399),Palette.INK)
 
 
 func mouse_action(event: InputEventMouseButton, index: int, count: int) -> Dictionary:
@@ -74,20 +76,23 @@ func present(receipts: Array, index: int, pad: bool, large: bool) -> void:
 	_used = 0
 	_large = large
 	_active = -1
+	_civic = false
 	summary = ""
 	var count := mini(50,receipts.size())
+	accessibility_description = "No saved runs" if count == 0 else "Unreadable run"
 	_line(64,40,850,"Run history",Palette.MINT,56)
 	_line(940,52,916,"PRIVATE   /   ON THIS DEVICE",DIM,24,HORIZONTAL_ALIGNMENT_RIGHT)
 	if count == 0:
 		_line(260,390,1400,"No saved runs",Palette.MINT,52,HORIZONTAL_ALIGNMENT_CENTER)
-		_line(260,490,1400,"Play an operation to start your history.",DIM,30,HORIZONTAL_ALIGNMENT_CENTER)
+		_line(260,490,1400,"Saved Quick, Standard and Daily runs appear here.",DIM,30,HORIZONTAL_ALIGNMENT_CENTER)
 	else:
 		_list(receipts,clampi(index,0,count-1),count)
 		_line(64,962,620,"D-pad   Browse" if pad else "↑ ↓   Browse",Palette.BLUE)
 	if summary:
 		_line(700,962,660,("X" if pad else "C")+"   Copy summary",Palette.MINT)
 	_line(1420,962,436,("B" if pad else "Esc")+"   Back",DIM,26,HORIZONTAL_ALIGNMENT_RIGHT)
-	accessibility_description = summary if summary else ("No saved runs" if count == 0 else "Unreadable run")
+	if summary:
+		accessibility_description = summary
 	for i in range(_used,get_child_count()):
 		var unused: Label = get_child(i)
 		unused.accessibility_name = ""
@@ -105,10 +110,17 @@ func _list(receipts: Array, index: int, count: int):
 		var y := 196+row*144
 		var tint := Palette.INK if row == _active else DIM
 		if not share:
-			_line(84,y+32,556,"Unreadable run",tint,28)
+			var density: bool = receipt is Dictionary and receipt.get("identity") is Dictionary \
+				and receipt.identity.get("rulesetVersion") == Info.Study.Density.VERSIONS_DENSITY.rulesetVersion
+			_line(84,y+32,556,"Density run" if density else "Unreadable run",tint,28)
 			if row == _active:
 				_line(746,240,1068,"Run details unavailable",Palette.GOLD,46)
-				_line(746,350,1068,"This local record is incomplete or incompatible.",DIM)
+				if density:
+					accessibility_description = "Density runs are unavailable in Run history."
+					_line(746,350,1068,accessibility_description,DIM)
+					_line(746,430,1068,"Play without density mode to earn awards.",DIM)
+				else:
+					_line(746,350,1068,"This local record is incomplete or incompatible.",DIM)
 			continue
 		_line(84,y,556,receipt.date+"   /   "+receipt.identity.mode.capitalize(),tint,24)
 		_line(84,y+56,350,receipt.outcome.capitalize(),tint,32)
@@ -132,16 +144,30 @@ func _details(record: Dictionary, index: int, count: int):
 	_peak = record.peakExposure
 	var stats: Dictionary = record.counters
 	var cameras: Dictionary = record.cameras
-	_stat(746,0,"Peak state",record.highestDetection.capitalize(),Palette.GOLD)
-	_stat(746,1,"Peak exposure",str(_peak),Palette.GOLD)
-	_stat(746,2,"Final exposure",str(record.finalExposure))
-	_stat(746,3,"Cameras live","%d / %d" % [cameras.active,cameras.total])
-	_stat(746,4,"Core jobs","%d / 3" % record.contracts.cleared.size())
+	_civic = Receipt.is_civic(id)
+	if _civic:
+		var brief := Receipt.incident(record)
+		_line(746,420,1068,brief.verdict,Palette.GOLD,32)
+		_line(746,482,1068,brief.chain,Color.WHITE,30)
+		_line(746,544,1068,brief.tip,Palette.MINT,30)
+		_line(746,606,1068,brief.network,Palette.BLUE,28)
+		var nodes := "%d live Cameras  ·  %d destroyed" % [cameras.active,cameras.destroyed]
+		_line(746,668,1068,brief.priority if brief.priority else nodes,Palette.BLUE,28)
+		_line(746,730,1068,"Peak %s  ·  Exposure %d peak, %d final" % [
+			record.highestDetection.capitalize(),_peak,record.finalExposure],DIM)
+		_line(746,792,1068,"Damage %d  ·  %d defeated  ·  Sync spent %d" % [
+			stats.damageTaken,stats.defeated,stats.syncSpent],DIM)
+		return
+	_stat(746,0,"Peak detection",record.highestDetection.capitalize(),Palette.GOLD)
+	_stat(746,1,"Peak Exposure",str(_peak),Palette.GOLD)
+	_stat(746,2,"Final Exposure",str(record.finalExposure))
+	_stat(746,3,"Live Cameras","%d / %d" % [cameras.active,cameras.total])
+	_stat(746,4,"Core contracts","%d / 3" % record.contracts.cleared.size())
 	_stat(746,5,"Side jobs","%d / 3" % record.contracts.history.values().count("complete"))
 	_stat(1320,0,"Damage taken",str(stats.damageTaken),Palette.ALERT)
 	_stat(1320,1,"Damage dealt",str(stats.damageDealt))
 	_stat(1320,2,"Defeated",str(stats.defeated))
-	_stat(1320,3,"Shots",str(stats.shots))
+	_stat(1320,3,"Auto-fire shots",str(stats.shots))
 	_stat(1320,4,"Dodges",str(stats.dodges))
 	_stat(1320,5,"Sync spent",str(stats.syncSpent))
 
@@ -209,9 +235,13 @@ func _validated_summary(record: Variant) -> String:
 	if not share or record.durationTicks > 216000:
 		return ""
 	var id: Dictionary = record.identity
-	for field in Movement.VERSIONS:
-		if not id.get(field) is String or id[field] != Movement.VERSIONS[field]:
+	if Receipt.is_civic(id):
+		if not Receipt.incident(record):
 			return ""
+	else:
+		for field in Movement.VERSIONS:
+			if not id.get(field) is String or id[field] != Movement.VERSIONS[field]:
+				return ""
 	if id.get("loadout") not in Arsenal.LOADOUTS or id.get("difficulty") not in ["assist","normal","hard"]:
 		return ""
 	if not preload("res://world_rng.gd").valid_seed(id.get("seed")) or not _digest(id.get("recipeDigest")):

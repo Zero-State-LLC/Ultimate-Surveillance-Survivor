@@ -1,0 +1,29 @@
+{
+  "manifest": {
+    "schema": "uss-kit-001",
+    "id": "canalworks.lantern-locks",
+    "version": "1.0.0",
+    "type": "city",
+    "name": "Lantern Locks",
+    "author": "Zero State LLC",
+    "license": "original",
+    "source": "Original example city written for the Creator SDK 0.1 proof",
+    "scope": "private",
+    "sdk": "0.1",
+    "rules": "uss-rules-001",
+    "dependencies": []
+  },
+  "declaration": {
+    "layout": "compact",
+    "theme": "moss",
+    "districts": [
+      {"name": "Lockkeeper Row", "x": -1, "z": 0, "height": 0, "cover": 0, "spawn": 0, "camera": -14, "relay": 6, "facade": "glass"},
+      {"name": "Sluice Market", "x": -1, "z": -1, "height": 1, "cover": 10, "spawn": 8, "camera": -12, "relay": 5, "facade": "brick"},
+      {"name": "Weir Plaza", "x": 0, "z": 0, "height": 2, "cover": 0, "spawn": 0, "camera": -14, "relay": 6, "facade": "steel"},
+      {"name": "Pumphouse Lane", "x": 0, "z": -1, "height": 3, "cover": -13, "spawn": -8, "camera": -13, "relay": 7, "facade": "brick"},
+      {"name": "Signal Basin", "x": 1, "z": 0, "height": 4, "cover": 0, "spawn": 0, "camera": -14, "relay": 6, "facade": "steel"},
+      {"name": "Tollhouse Court", "x": 1, "z": -1, "height": 3, "cover": 13, "spawn": 0, "camera": -12, "relay": 7, "facade": "glass"},
+      {"name": "Northern Locks", "x": 1, "z": -2, "height": 1, "cover": -10, "spawn": 8, "camera": -13, "relay": 5, "facade": "brick"}
+    ]
+  }
+}

@@ -134,6 +134,8 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 	if network:
 		_state.study = "civic-network-002"
 		_state.nodes = _nodes.reset(recipe)
+		if recipe.has("strips"):
+			_state.strips = recipe.strips.duplicate(true)
 	if patrol:
 		_state.study = "civic-patrol-002"
 		_state.director = _director.snapshot()
@@ -156,7 +158,7 @@ func reset(identity: Variant, recipe: Variant, network := false, patrol := false
 		_director.reserve_boss(_boss.relay.surface)
 		_state.director = _director.snapshot()
 	if _exit:
-		_state.study = "civic-extraction-001"
+		_state.study = "civic-priority-001" if identity.rulesetVersion == Movement.VERSIONS_CIVIC.rulesetVersion else "civic-extraction-001"
 		_state.extraction = _exit.step(_state)
 	return {"ok":true, "snapshot":snapshot(), "events":[]}
 
@@ -194,10 +196,11 @@ func step(command: Variant, decision := "") -> Dictionary:
 	var combat := _pulse.resolve(_state.tick, _state.player, command, events, action)
 	if _density and _arsenal and not combat.dead:
 		Density.apply_hit_evolutions(_state.tick, _state.player, _state.contact, _state.get("nodes", {}), _state.get("build", {}), _arsenal, events, pre_enemies)
+	var crossings := []
 	var fog := 0
 	if _roles:
 		var live := _arsenal.live()
-		_roles.step(_state.tick,_state.player,live,events)
+		_roles.step(_state.tick,_state.player,live,events,crossings)
 		if _density and live.hp > 0:
 			Density.step_patterns(_state.tick, _state.player, _state.contact, live, _roles._solids, _density_scale, events)
 		if _boss:
@@ -209,7 +212,7 @@ func step(command: Variant, decision := "") -> Dictionary:
 		fog = live.fogPulse
 	var disabled := {}
 	if _nodes:
-		var result := _nodes.step(_state.tick, _state.player, command, combat.hurt, combat.ready)
+		var result := _nodes.step(_state.tick, _state.player, command, combat.hurt, combat.ready, crossings)
 		_state.nodes = result.snapshot
 		disabled = result.disabled
 		for event in result.events:

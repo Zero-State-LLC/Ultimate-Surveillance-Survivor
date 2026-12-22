@@ -46,6 +46,45 @@ func _test():
 	view.present(route.state,false,false,{},0,"Signal acquired",{"target":"Stay in a Camera field for half a second"},true)
 	screen(["100 HP","HIDDEN","Exposure 0","Confidence 0","SYNC","Stay in a Camera field","Signal acquired","Dodge"])
 	check(route.state == before,"snapshot mutated")
+	# C1 / A03. Breaking local contact cannot end a latched Lockdown.
+	check(route.operation("standard","20261212","chorus","normal",false,true),"Civic operation")
+	var civic := route.state
+	var status := preload("res://signals.gd").new()
+	civic.contact.detection = "lockdown"
+	for after_daemon in [false,true]:
+		if after_daemon:
+			civic.gates.append("daemon")
+		status.present(civic,[],false,false)
+		view.present(civic,false,false,{},0,"",status.captions(),false)
+		screen(["LOCKDOWN","Exposure 0","CLEAR","Until exit" if after_daemon else "Beat Daemon"])
+		for label in view.get_children():
+			if label.visible and "LOCKDOWN" in label.text:
+				check(label.get_theme_color("font_color")==view.ALERT,"Lockdown stays urgent at zero Exposure")
+	# At the Plaza Relay both lenses watch. Each reading belongs to its own Camera.
+	var sensors: Array = civic.contact.cameras.filter(func(c): return c.surface=="23")
+	check(sensors.size()==2,"Plaza pair")
+	civic.player.merge({"x":0,"z":1536,"surface":"23"},true)
+	sensors[0].merge({"contact":true,"confidence":1000},true)
+	sensors[1].merge({"contact":true,"confidence":108},true)
+	civic.contact.exposure = 1000
+	for amount in [108,1000]:
+		sensors[1].confidence = amount
+		status.present(civic,[],false,false)
+		view.present(civic,false,false,{},0,"",status.captions(),false)
+		screen(["CAM 77+78","1000/"+str(amount),"Until exit","Exposure 1000"])
+	sensors[0].contact = false
+	sensors[1].confidence = 120
+	status.present(civic,[],false,false)
+	view.present(civic,false,false,{},0,"",status.captions(),false)
+	screen(["CAM 78","Confidence 120"])
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.physical_keycode = KEY_BRACKETRIGHT
+	check(view.controls.capture("dodge",key),"long dodge remap")
+	view.present(civic,false,false,{},0,"",status.captions(),false)
+	screen(["Dodge",view.controls.label("dodge",false)])
+	view.controls.reset()
+	status.free()
 	check(route.workshop("20261212","afterimage","normal"),"workshop")
 	var frame := route.state
 	frame.tick = 90
@@ -91,7 +130,7 @@ func _test():
 		var setup := {"mode":preset,"locked":true,"kit":1,"difficulty":1,"seed":"18446744073709551615","date":"2026-12-13"}
 		for pad in [true,false]:
 			view.present(frame,false,pad,setup,0,"",{},false)
-			screen([preset.capitalize(),"Controls"])
+			screen(["Field training" if preset=="tutorial" else preset.capitalize(),"Controls"])
 			var editor := {"row":4,"listening":false,"notice":"Choosing an assigned input swaps the two actions"}
 			view.present(frame,false,pad,editor,0,"",{},false)
 			screen(["Dodge","Select exit","Defaults"])
@@ -100,7 +139,7 @@ func _test():
 	for kind in ["branch","specialization","perk","optional"]:
 		check(choices.offer(kind),"offer "+kind)
 		frame.build = choices.snapshot()
-		var expected := ["Equip","Browse","› "+choices.title(frame.build.options[1])]
+		var expected := ["Confirm","Browse","› "+choices.title(frame.build.options[1])]
 		for option in frame.build.options:
 			expected.append(choices.title(option))
 			expected.append(choices.description(option))

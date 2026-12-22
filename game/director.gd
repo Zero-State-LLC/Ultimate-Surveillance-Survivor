@@ -95,6 +95,10 @@ func _setup(recipe: Dictionary, difficulty: String):
 	_state = {"reports":{},"districts":{},"pending":{},"ready":120,"respiteUntil":0}
 	if density_mode:
 		_state.densityDetection = "hidden"
+	# Reserve the first eight earned tokens for the crossing. Debit
+	# only on actual admission. Quick may never visit this pad.
+	if recipe.has("dispatch") and recipe.request.mode != "quick":
+		_state.dispatch = recipe.dispatch.duplicate()
 	_pads = {}
 	_solids = recipe.solids
 	# Encounter removes open gates before reset. Re-index this private geometry.
@@ -242,6 +246,11 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 			var token_cap := 240 if density_mode else 120
 			budget.tokens = mini(token_cap,budget.tokens + gain/100)
 			budget.carry = gain % 100
+			if _state.has("dispatch") and pad.district == "1":
+				var crossing: Dictionary = _state.districts["2"]
+				var transfer := mini(budget.tokens,maxi(0,PROFILES.cableCarCorrelator.cost-crossing.tokens))
+				budget.tokens -= transfer
+				crossing.tokens += transfer
 	var pending: Dictionary = _state.pending
 	if pending and tick >= pending.dueTick:
 		_state.pending = {}
@@ -256,6 +265,8 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 				s.enemies.back().summoned = true
 				_accept(s.enemies.back(),p,tick,tick)
 			else:
+				if pending.has("priority"):
+					_state.erase("dispatch")
 				budget.tokens -= pending.cost
 				budget.next = _draw()
 				if density_mode and contact.detection != "hidden":
@@ -294,6 +305,16 @@ func settle(tick: int, p: Dictionary, contact: Dictionary, s: Dictionary, events
 					"cost":price,"summoned":true},true)
 				_emit(events,tick,"arrivalWarning",_state.pending)
 				return
+		return
+	if _state.has("dispatch") and p.surface == _state.dispatch.surface:
+		var bay: Dictionary = _state.dispatch
+		var fare: int = PROFILES.cableCarCorrelator.cost
+		if tick >= budget.ready and budget.tokens >= fare and _eligible(bay,p,s):
+			_state.pending = bay.duplicate()
+			_state.pending.merge({"kind":"cableCarCorrelator","dueTick":tick+bay.warningTicks,
+				"cost":fare,"priority":true})
+			_state.ready = tick + 90
+			_emit(events,tick,"arrivalWarning",_state.pending)
 		return
 	var cost: int = PROFILES[budget.next].cost
 	if tick < budget.ready or cost > budget.tokens:

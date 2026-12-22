@@ -11,6 +11,7 @@ const PROFILES := {
 	"fogAnalyticsCloud":{"windup":48, "cooldown":150, "damage":8, "shape":"ring", "radius":512},
 	"victorianVendor":{"windup":48, "cooldown":150, "damage":10, "shape":"disk", "radius":512},
 }
+var _strips := []
 var _scale: int
 var _solids: Array
 
@@ -18,6 +19,7 @@ var _solids: Array
 func reset(recipe: Dictionary, difficulty: String):
 	_scale = {"assist":75, "normal":100, "hard":125}[difficulty]
 	_solids = recipe.solids.duplicate(true)
+	_strips = recipe.get("strips",[]).duplicate(true)
 
 
 func _emit(events: Array, tick: int, phase: int, kind: String, data: Dictionary):
@@ -123,7 +125,19 @@ static func in_segment(a: Dictionary,b: Dictionary,p: Dictionary,radius: int) ->
 	return cross*cross <= square*_dist(a,b)
 
 
-func step(tick: int, p: Dictionary, s: Dictionary, events: Array) -> void:
+# Open at the old front, closed at the new front. Compare rational
+# intersection with the strip using integers. Moving along it is inert.
+static func crossed(a: Dictionary, b: Dictionary, line: Dictionary) -> bool:
+	if a.surface != line.surface or b.surface != line.surface or a.z == b.z:
+		return false
+	if not ((a.z < line.z and b.z >= line.z) or (a.z > line.z and b.z <= line.z)):
+		return false
+	var depth := absi(b.z-a.z)
+	var cross_x: int = a.x*depth + (b.x-a.x)*absi(line.z-a.z)
+	return line.x0*depth <= cross_x and cross_x <= line.x1*depth
+
+
+func step(tick: int, p: Dictionary, s: Dictionary, events: Array, crossings := []) -> void:
 	if not s.hp:
 		return
 	s.fogPulse = 0
@@ -165,6 +179,12 @@ func step(tick: int, p: Dictionary, s: Dictionary, events: Array) -> void:
 				s.forecasts.erase(f)
 				_emit(events,tick,5,"interrupted",f)
 				continue
+			if not f.spent and not f.get("tripped",false):
+				for strip in _strips:
+					if crossed(source,{"x":f.frontX,"z":f.frontZ,"surface":f.surface},strip):
+						f.tripped = true
+						crossings.append({"charger":source.id,"strip":strip})
+						break
 			source.x = f.frontX
 			source.z = f.frontZ
 			if f.spent:

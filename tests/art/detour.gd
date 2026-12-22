@@ -14,13 +14,40 @@ func _check():
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.shooting = true
-	var ok := await _verify(game)
+	var ok: bool = await _verify(game)
+	ok = ok and _same_cutaway(game)
 	await game.silence()
 	if ok:
 		print("PASS detour ",game.course.kernel.digest())
 	else:
 		print("FAIL detour")
 	quit(0 if ok else 1)
+
+# The encounter's cutaway (main.gd cut_sightline) must reproduce the frozen
+# presenter's rule exactly when given the presenter's own 58 degree eye.
+func _same_cutaway(game) -> bool:
+	var city = game.city
+	var state: Dictionary = game.course.state.duplicate(true)
+	var cut_seen := 0
+	for x in range(-12192,-11347,16):
+		state.player.x = x
+		var feet := Vector3(state.player.x,state.player.y,state.player.z)/256.0
+		var frozen: int = city.present(state,[],game.quality).cutaways
+		var heights := []
+		for node in city._solids:
+			heights.append(node.scale.y)
+		var ours: int = game.cut_sightline(city,feet,feet+Vector3(7,25,14))
+		var again := []
+		for node in city._solids:
+			again.append(node.scale.y)
+		if ours != frozen or again != heights:
+			print("FAIL encounter cutaway drifted from the presenter at x=%d (%d against %d)" % [x,ours,frozen])
+			return false
+		cut_seen += int(frozen > 0)
+	if cut_seen == 0:
+		print("FAIL cutaway comparison never met a cut solid")
+		return false
+	return true
 
 func _verify(game) -> bool:
 	var recorder = load("res://detour.gd").new()
@@ -42,9 +69,11 @@ func _verify(game) -> bool:
 				last = sample.cutaways
 			if sample.player_q8.y != 0 or sample.player_q8.z != -4320:
 				return false
-			if sample.camera != Vector3(sample.player_q8)/256.0 + Vector3(7,25,14):
+			# Encounter view v2: 45 degrees, same range, bearing and lens (main.gd VIEW).
+			if sample.camera != Vector3(sample.player_q8)/256.0 + Vector3(9.328125,20.859375,18.65625):
 				return false
-		if transitions != [[550,0],[558,1],[591,0]] or recorder.frames.size()!=45:
+		# The lower eye meets the east mount 7 ticks sooner (was [558,1] at 58 degrees).
+		if transitions != [[550,0],[551,1],[591,0]] or recorder.frames.size()!=45:
 			return false
 		if recorder.frames[0].player_q8.x != -12192 or recorder.frames[24].player_q8.x != -11732 or recorder.frames.back().player_q8.x != -11348:
 			return false
