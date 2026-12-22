@@ -1,12 +1,12 @@
 # Authority Court · U-13
 
-Start [District Contracts](district-contracts.md), defeat the [Daemon](grid-daemon.md), take your second milestone and follow the east ramp. At the Court, approach within five metres of the scales. The fight has three phases. The red marks follow the same fixed attack geometry used for damage.
+Start [District Contracts](district-contracts.md), defeat the [Daemon](grid-daemon.md), take your second milestone and follow the east ramp. Move within 5 m of the scales to face the Algorithmic Moderate. Watch the lines and disks for the next attack.
 
 1. Sidestep the marked charge and the two line volleys. During a charge warning the Moderate stops moving. Walls restrict line attacks.
-2. Public Safety projects three-metre zones. Civil Liberties halves direct sensing gain and speeds up pursuit. Each policy lasts six seconds while this phase continues. The next policy appears one second early.
-3. Alternating offset disks and two announced reinforcements apply pressure. Recovery exposes the scales for 150 ticks. A hit during this opening gets 50% extra damage rounded up.
+2. Public Safety projects three-metre zones. Civil Liberties halves Exposure from Camera contact and speeds up pursuit. Each policy lasts six seconds while this phase continues. The next policy appears one second early.
+3. Watch for offset disks and incoming reinforcements. After each attack the scales are vulnerable for 2.5 seconds. Hits in this window deal 50% more damage, rounded up.
 
-The thresholds are 70% and 35%. Both close damage for 90 ticks and announce the next phase. A simultaneous player death prevents the unlock. Victory retains Court Lockdown and opens the Phoenix Steps gate. [Extraction](extraction.md) adds the holds in its own study identity.
+At 70% and 35% HP, damage stops for 1.5 seconds while the next phase is announced. Survive the final hit to open [Extraction](extraction.md). Phoenix Steps is always available. If Lockdown is active in the Court, it stays active.
 
 ## Reproduction
 

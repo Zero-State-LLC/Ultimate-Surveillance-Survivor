@@ -1,19 +1,25 @@
 extends RefCounted
 ## U-18. Accepted inputs only. Identity, pending offers and terminal verification
 ## belong to the enclosing receipt and the replaying authority.
+const Calendar := preload("res://calendar.gd")
 const MAX_TICKS := 216000
 # Branch, specialization, two milestones and up to three optional rewards.
 const MAX_PICKS := 7
 const HEADER := 69
 const MAX_BYTES := HEADER + 6 * (MAX_TICKS + MAX_PICKS)
 const DECISIONS := ["", "accept", "decline"]
-# Wire order is fixed for UT1, independent of presentation or offer order.
+# Command 001 preserves frame order and bounds across both replay envelopes.
 const PICKS := ["signalJammer", "ricochetPulse", "ghostStep", "deadAir", "shortMemory",
 	"longWire", "closedCircuit", "longFade", "slipstream", "vitality", "quickRecovery",
 	"fieldDiscipline", "kineticCadence", "breachGuard", "tacticalReserve", "heal"]
 var _bytes := PackedByteArray()
 var _ticks := 0
 var _picks := 0
+var _civic: bool
+
+
+func _init(civic: bool = Calendar.civic_enabled()):
+	_civic = civic
 
 
 func append(command: Dictionary, decision: String) -> bool:
@@ -52,16 +58,20 @@ func encode() -> String:
 	if _bytes.is_empty():
 		return ""
 	var payload := _bytes.hex_encode()
-	return "UT1:"+payload.sha256_text()+":"+payload
+	return ("UT2:" if _civic else "UT1:") + _checksum(payload,_civic) + ":" + payload
 
 
-static func decode(text: String) -> Array:
+static func _checksum(payload: String, civic: bool) -> String:
+	return ("UT2:" + payload).sha256_text() if civic else payload.sha256_text()
+
+
+static func decode(text: String, civic: bool = Calendar.civic_enabled()) -> Array:
 	if text.length()>MAX_BYTES or text.length()<=HEADER or (text.length()-HEADER)%6:
 		return []
-	if not text.begins_with("UT1:") or text[HEADER-1]!=":":
+	if not text.begins_with("UT2:" if civic else "UT1:") or text[HEADER-1]!=":":
 		return []
 	var payload := text.substr(HEADER)
-	if payload[0] in ["+","-"] or payload.sha256_text()!=text.substr(4,64) or not payload.is_valid_hex_number(false):
+	if payload[0] in ["+","-"] or _checksum(payload,civic)!=text.substr(4,64) or not payload.is_valid_hex_number(false):
 		return []
 	var data := payload.hex_decode()
 	if data.hex_encode()!=payload:

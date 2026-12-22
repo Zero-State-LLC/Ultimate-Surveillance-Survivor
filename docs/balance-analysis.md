@@ -285,7 +285,165 @@ Record from the private run receipt (kept outside Git) + observer stopwatch:
 
 ---
 
-## 8. Reproduction Commands
+## 8. uss-rules-003 Standard Grid Diagnostic
+
+**OBSERVED, 2026-12-18.** This is the first Standard grid under the opt-in Civic Seam identity (`uss-rules-003`, `uss-content-003`, arena `uss-civic-seam-002`, `uss-worldgen-002`). It uses the same 100 seeds × 24 builds × 3 policies (7,200 attempts) as §1, and `scripts/civic_grid.py` staged it from the Civic Seam line at `401cd4a`. Summary digest: `a5b8fd4279baa47e8221e099e1724aa1a58aaad9fd4d08abcd8ce5a539e6fd1d`. The per-case records stay on the workstation (`work/grid/`) and are not published.
+
+| Policy | Extracted (003) | §1 baseline | Win median | Damage taken p50 | Deaths by loadout (Civic Pulse / Chorus / Afterimage / Arc Loom, of 600 each) |
+|---|---:|---:|---:|---:|---|
+| Quiet | 2,197 | 2,395 | `10,181` t | 57 | 14 / 20 / 64 / 105 |
+| Jobs | 2,075 | 2,385 | `14,109` t | 83 | 26 / 17 / 92 / 190 |
+| Blackout | 89 | 273 | `18,364` t | 100 | 572 / 544 / 600 / 595 |
+
+- No attempt took an unintended branch (`wrongBuild = []`). Twenty Blackout attempts ended before specialization (`unreachedBuild`).
+- Objective at death: Quiet daemon 126, exit 48, moderate 19, walk 10. Jobs exit 237, daemon 50, moderate 24, walk 14. Blackout daemon 675, disrupt 611, walk 503, destroy 297, exit 132, moderate 77, pulse 16.
+- Last hit at death: Quiet Improper Search Daemon 83, Sutro Signal Witch 53, Relay Warden 31. Jobs Fog Analytics Cloud 91, Relay Warden 81, Victorian Vendor 59.
+- All 89 Blackout wins destroyed every Camera. No Quiet or Jobs win destroyed any.
+
+**INFERRED before the diagnosis below.** The ruleset, arena and world recipe all differ from §1, so the baseline column is context, not a like-for-like comparison. The losses concentrate on Afterimage and Arc Loom, on the Daemon objective in Quiet, and on the exit in Jobs. The Civic Seam brief treats this grid as a diagnostic. The next step is to inspect Warden, Daemon and exit traces for these cases before any tuning, without forcing equal win rates or inflating HP. Bot results remain a diagnostic and do not replace the human pacing protocol in §7.
+
+### 8.1 Diagnosis method
+
+**OBSERVED, 2026-12-18.** Grid cases were replayed headless on the staged 003 game with at most eight workers. The unchanged driver reproduces the recorded `eventDigest` and `stateDigest` for every replayed case. It does so on the grid source and on the integration line after the SDK merge (cases 0, 1, 2, 5, 25 and 1818), so the merge did not move 003 outcomes on that sample. Per-tick traces logged position, target, Exposure, Camera contact and Daemon forecasts for:
+
+- representative Warden, Daemon and exit deaths (cases 115, 130, 186, 205, 279, 294, 1074 and 1818);
+- all 32 attempts that recorded a blocked tick;
+- after the bot fix, paired original-versus-fixed traces of Quiet case 330 and Blackout cases 392, 1292 and 3200.
+
+Paired runs replayed the same seed and build on the stock arena (no `--civic-seam`). Case numbers index `scripts/balance.py` `GRID`.
+
+### 8.2 Where the losses come from
+
+**OBSERVED.** Lockdown separates the losses. In §1 every Quiet and Jobs attempt peaked at exactly 700 Exposure, the value a Daemon defeat sets, so none reached Lockdown. Under 003 a third of those attempts reach Lockdown, and that third holds most of the deaths.
+
+| Policy | Attempts reaching Lockdown | Deaths among them | Other attempts | Deaths among them |
+|---|---:|---:|---:|---:|
+| Quiet | 806 | 189 | 1,594 | 14 |
+| Jobs | 809 | 294 | 1,591 | 31 |
+
+Lockdown follows the branch, because concealment and attenuation hide the same dodges:
+
+- Ghost Step conceals the courier through each dodge. It reached Lockdown in 2 of 800 Quiet attempts and none of 800 Jobs attempts.
+- Signal Jammer reached Lockdown in 292 of 800 attempts in each policy.
+- Ricochet Pulse reached Lockdown in 512 of 800 Quiet and 517 of 800 Jobs attempts.
+
+| Policy | Deaths with Ghost Step | Deaths with Signal Jammer | Deaths with Ricochet Pulse |
+|---|---:|---:|---:|
+| Quiet | 11 | 80 | 112 |
+| Jobs | 18 | 126 | 181 |
+
+**OBSERVED. Mechanism 1: wave dodges into the Plaza rosettes.** During the pulse wave the bot stands on the Plaza pad at (0, 0). It dodges along z, away from the side it stands on: −z if z > 0, otherwise +z. On the pad z is 0, so every dodge goes +z. A dodge carries the courier 4.05 m (1,036 Q8) into the overlapping fields of rosettes 77 and 78, which cover z = 2–7 m. Each dodge out of a forecast therefore lands in Camera view, and Exposure climbs to the Lockdown latch before the wave ends. In case 279, Lockdown came at tick 4,265 and the wave finished at 4,474. The stock arena has no Camera there, so the same rule was harmless.
+
+**OBSERVED. Mechanism 2: a drifted courier pinned against geometry.** The route steers along x first, then z. When a sideways dodge leaves the courier about 4 m off the lane, the x-first walk pushes it into geometry and holds it there. Every grid attempt with a blocked tick died: 14 Quiet, 13 Jobs and 5 Blackout. All 32 stalled at one of two places:
+
+- **Plaza, (10, 4), heading for (64, 0).** 10 Quiet attempts were held beside mount 78 at Lockdown. Case 1818 was held there for 1,096 ticks.
+- **Court link, (87, 4), heading for Moderation at (128, 0).** 22 attempts (4 Quiet, 13 Jobs, 5 Blackout). The Daemon dies while the courier stands at z = 4, and the walk east meets the edge of the Grid pad beside the 4 m Court link. These attempts had 5–104 HP at the first blocked tick. Case 25 was held there for 3,495 ticks with 104 HP.
+
+**OBSERVED. Daemon and exit losses.**
+
+- The median Improper Search Daemon damage is 32 in attempts that reached Lockdown and 16 in the rest, in both Quiet and Jobs.
+- Cases 115, 186, 205, 279, 294 and 1818 all extract on the stock arena. Their Daemon damage there is 0–16, against 16–94 on 003.
+- Exit deaths mostly follow an earlier Lockdown: 43 of 48 in Quiet and 218 of 237 in Jobs. For example, case 186 reached Phoenix Steps with 2 HP after taking 80 Daemon damage.
+
+**INFERRED.** Director income rises with detection, from 1 token per 60 ticks while hidden to 5 at Lockdown, which means more add forecasts. The traces show the bot spending its one dodge (75-tick cooldown) on those forecasts, leaving the 1 m eye and taking the 16-damage ring.
+
+### 8.3 Bot defect or rules difficulty
+
+| Finding | Classification | Label |
+|---|---|---|
+| The wave dodge ignores live fields and always dodges +z from the Plaza pad | Bot-policy defect that does not fit the 002 arena | OBSERVED |
+| x-first steering pins a courier that drifted off the lane | Bot-policy defect that does not fit the 002 arena | OBSERVED |
+| The straight Transit lane (x = −64) crosses readers 74 and 75, and the Plaza entry crosses the rosette band. Exposure reaches about 408 (Tracked), then decays | Authored stealth cost. Deliberately kept in the baseline bot | OBSERVED |
+| A Victorian Vendor line lands about 40 ticks before each Daemon ring. The bot spends its dodge on the line and is still on cooldown, outside the eye, when the ring lands | Bot weakness on both arenas, not specific to 002. Case 1074 died on 003 with the original bot. It extracts with 12 HP on the stock arena, and with 14 HP after 96 Daemon damage on 003 with the fixed bot | OBSERVED |
+| The residual losses gather on Arc Loom and Afterimage | Lower damage output lengthens fights | INFERRED |
+| Whether people dodge into the Plaza band during the wave | Encounter-design question | NOT_COMPUTABLE from bots |
+
+### 8.4 Bot changes
+
+The changes are in `tests/balance/attempt.gd` and apply only under `--civic-seam`. Stock rows keep their fields and digests.
+
+- **Wave dodge (commit `bc78860`).** If the planned 4.05 m dodge would sweep through a live field on the courier's surface and the opposite dodge would not, the bot dodges the other way.
+- **Lane return (commit `bc78860`).** When the courier is off target on both axes and within 6 m (1,536 Q8) of the lane on z, it closes z before x. Six metres is one dodge plus 1.95 m.
+- **Diagnostics (commit `9d33cab`).** Civic rows now carry `dodgesIntoFields` and `longestStall`. These are observation-only: the replays of cases 0, 25 and 1818 kept their digests.
+
+`tests/balance/test_civic_policy.py` was added red at commit `d571775`. On case 1818 it recorded 5 dodges into fields, and the longest stalls were 1,096 ticks (case 1818) and 3,495 ticks (case 25). It is green at `bc78860`. The test also replays the stock 001 route witness and requires identical events, state, ticks and HP, with no Civic-only fields. It needs a Godot 4.7.2 console binary and skips otherwise.
+
+### 8.5 Fixed-bot grid
+
+**OBSERVED, 2026-12-18.** The full 7,200-attempt grid was rerun with the driver at commit `bc78860`, using `scripts/civic_grid.py` with seven workers. It ran on a fresh staging of this branch, whose `game/` is unchanged from the integration line at `7353297`. On that line the original driver reproduces the first grid's digests (§8.1). The run manifest differs from the first grid's because it also fingerprints the changed driver and the checkout's line endings. One attempt was missing when the first pass ended. A resumed pass validated the 7,199 saved rows and ran it. The final summary covers 7,200 attempts with digest `076e31a24792aebd4c2fe27e0d64d59a7ad42609f1c903d56729a3c9fab69b43`. The per-case records stay on the workstation (`work/grid-lane-d/`) and are not published. Rules, content, arena and generator identities are unchanged from the first 003 grid, so every row pairs with the same case from that grid.
+
+| Policy | §1 stock arena | 003, original bot | 003, fixed bot | Extracted → died | Died → extracted |
+|---|---:|---:|---:|---:|---:|
+| Quiet | 2,395 | 2,197 | 2,365 | 27 | 195 |
+| Jobs | 2,385 | 2,075 | 2,352 | 25 | 302 |
+| Blackout | 273 | 89 | 55 | 73 | 39 |
+
+Each column counts extractions out of 2,400 attempts. The last two columns pair each attempt with the same case under the original bot.
+
+The 3 attempts with the same seed, loadout and branch share their route until the specialization choice, and the 6 paths of one seed and loadout often diverge late. Paired flips are therefore not independent. The table below gives an exact two-sided sign test over cases and a more conservative one over seed-and-loadout groups. A group is the 6 attempts of one seed and loadout under one policy. It counts as worse when it has more extracted → died flips than died → extracted flips.
+
+| Policy | Sign test, cases | Groups worse / better | Sign test, groups |
+|---|---:|---:|---:|
+| Quiet | p = 1.4 × 10⁻³² | 8 / 88 | p = 3.7 × 10⁻¹⁸ |
+| Jobs | p = 1.5 × 10⁻⁶¹ | 7 / 142 | p = 8.3 × 10⁻³⁴ |
+| Blackout | p = 0.0017 | 28 / 17 | p = 0.14 |
+
+| Policy | Lockdown runs, original → fixed | Runs with a blocked tick | Fixed runs with a dodge into a field | Fixed runs with a stall of 60+ ticks |
+|---|---:|---:|---:|---:|
+| Quiet | 806 → 0 | 14 → 0 | 0 | 0 |
+| Jobs | 809 → 0 | 13 → 0 | 0 | 0 |
+| Blackout | 2,094 → 1,157 | 5 → 0 | 0 | 0 |
+
+Deaths by loadout and branch:
+
+| Policy | Bot | Civic Pulse | Chorus | Afterimage | Arc Loom | Ghost Step | Signal Jammer | Ricochet Pulse |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Quiet | original | 14 | 20 | 64 | 105 | 11 | 80 | 112 |
+| Quiet | fixed | 3 | 0 | 16 | 16 | 16 | 11 | 8 |
+| Jobs | original | 26 | 17 | 92 | 190 | 18 | 126 | 181 |
+| Jobs | fixed | 0 | 3 | 2 | 43 | 11 | 17 | 20 |
+| Blackout | original | 572 | 544 | 600 | 595 | 771 | 775 | 765 |
+| Blackout | fixed | 578 | 583 | 596 | 588 | 787 | 789 | 769 |
+
+Deaths by the objective the courier was pursuing:
+
+| Policy | Bot | Walk | Pulse | Destroy | Disrupt | Daemon | Moderate | Exit |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Quiet | original | 10 | 0 | 0 | 0 | 126 | 19 | 48 |
+| Quiet | fixed | 0 | 0 | 0 | 0 | 18 | 0 | 17 |
+| Jobs | original | 14 | 0 | 0 | 0 | 50 | 24 | 237 |
+| Jobs | fixed | 1 | 0 | 0 | 0 | 6 | 2 | 39 |
+| Blackout | original | 503 | 16 | 297 | 611 | 675 | 77 | 132 |
+| Blackout | fixed | 562 | 92 | 341 | 538 | 577 | 127 | 108 |
+
+**OBSERVED. Quiet and Jobs.** Both defects are gone. No Quiet or Jobs attempt reaches Lockdown, stalls or dodges into a live field. Quiet now extracts 2,365 and Jobs 2,352, against 2,395 and 2,385 on the stock arena. The remaining 35 Quiet and 48 Jobs deaths fall almost entirely at the Daemon and the exit. Ghost Step deaths rose in Quiet (11 → 16) and fell in Jobs (18 → 11). The fixed dodge changes Ghost Step routes too, although Ghost Step rarely reached Lockdown before.
+
+**OBSERVED. Blackout.** Blackout extracts 55, against 89 with the original bot. Per case the drop is significant (73 extracted → died against 39 died → extracted, p = 0.0017). Per seed-and-loadout group it is not (28 groups worse against 17 better, p = 0.14). Every Blackout extraction in both grids destroyed all 14 Cameras. Lockdown runs fell from 2,094 to 1,157, so the field rule works as intended in Blackout too.
+
+**OBSERVED. A side effect of the wave-dodge fix.** Blackout deaths during the pulse objective rose from 16 to 92. All 92 attempts also died with the original bot, later in the route: the median death tick for these cases was 8,806 with the original bot and 7,472 with the fixed one. The cause is where enemies enter. `game/world_recipe.gd` places every pad's Director arrival point 18 m on the −z side of the pad, 8 m to either side of its centre, and the Civic arena keeps that z offset. The original rule happened to dodge +z from the Plaza pad, away from that side. The fixed rule dodges −z whenever the +z strip is lit, which moves the courier toward arrivals. Quiet and Jobs recorded no deaths at the pulse objective with either bot. Two paired Blackout traces show the effect:
+
+- **Case 1292.** A Cable Car Correlator charged from the −z side. The −z dodge carried the courier onto the charge line, and the hit landed 28 ticks after the dodge started. With the original bot the same dodge went +z, past the end of the line.
+- **Case 3200.** Relay Wardens approached from x = −8 m on the −z side and hit the courier twice while it stood on that side of the pad.
+
+**INFERRED.** None of the 73 Blackout attempts that went from extracting to dying died at the pulse objective. They died later, at the Daemon (21), Moderation (15), the exit (15), Camera destruction (9), the disrupt objective (8) and on the walk (5). Some of that loss is downstream divergence, as in the traces of cases 392 and 330, where small timing changes moved later Warden and Daemon encounters. The arrival-side dodge also enters routes earlier and with less HP, so part of it is probably systematic. The data cannot separate the two. The rule dodges away from fields without regard to enemies, and the fix is recorded below as a follow-up.
+
+### 8.6 Rules proposal status
+
+**PROPOSED, not implemented.** This diagnosis does not warrant a rules change. With the two bot defects fixed, Quiet and Jobs no longer reach Lockdown, and their remaining deaths come at the Daemon and the exit (§8.5), where the stock arena also loses attempts. Nothing in 003 needs a new identity on this evidence, and no 003 rule, tuning value, tape or digest was edited.
+
+One design question stays open. The Plaza rosette band starts 2 m from the pulse pad, inside one 4.05 m dodge, so the obvious escape from a wave forecast lands in Camera view. Whether people take that escape is NOT_COMPUTABLE from bots and belongs to the §7 playtest. If the playtest shows players dodging into the band and reaching Lockdown, a later arena identity (for example `uss-civic-seam-003`, with a new rules identity only if rules change too) could:
+
+- move the near edge of the band at least 5.05 m from the pad (one dodge plus the 1 m footprint), or
+- telegraph the field before the wave starts.
+
+### 8.7 Left unchanged
+
+- **Lane crossings.** Routing the baseline bot around readers 74 and 75 and the Plaza entry band would turn it into a stealth-bypass driver. A bait-versus-bypass comparison belongs with a separate driver outside the baseline denominator.
+- **Vendor and Daemon dodge timing.** This weakness, shared with the stock arena, still causes marginal losses. Cases 486, 487, 856, 991, 1480, 2221 and 2223 still die in the fixed-bot grid. On the stock arena they extract, but with only 14–58 HP after 48–96 Daemon damage. Fixing it would move the §1 oracle too, so it belongs with a separate skilled driver.
+- **Enemy-aware wave dodge (follow-up).** The fixed dodge chooses its direction from Camera fields alone. A tie-break that also refuses to dodge toward the pad's arrival side, or along a charging Correlator's line, could recover the Blackout attempts in §8.5. It needs a new regression case and another full grid, so it is left for a separate change.
+- **Blackout gap to the stock arena.** Blackout extracts 55 of 2,400 on 003, against 273 on the stock arena. Even with the fixed bot, 1,157 Blackout attempts reach Lockdown, because the policy walks into Camera view on purpose to destroy each Camera. This diagnosis does not separate that cost from the 002 arena's other encounters.
+
+## 9. Reproduction Commands
 
 Run from the repository root with `RECORD` pointing to a staged encounter directory containing `game/`, `Linux.pck`, and `Windows.pck`:
 
@@ -307,4 +465,14 @@ for seed in 20261212 20261213 20261214; do
         -- "$seed" "$kit" signalJammer deadAir blackout || exit 1
   done
 done
+```
+
+Civic Seam (opt-in `uss-rules-003`) steering checks and grid. Set `GODOT` to a Godot 4.7.2 console binary. The test stages the game itself unless `USS_CIVIC_GAME` names a staged folder:
+
+```sh
+# 4. Civic steering regressions (skips without a Godot binary)
+USS_GODOT="$GODOT" python3 -B tests/balance/test_civic_policy.py -v
+
+# 5. Standard 003 grid; $CIVIC is a game folder staged with scripts/verify_encounter.py stage()
+python3 -B scripts/civic_grid.py --game "$CIVIC" --out civic-grid --godot "$GODOT" --workers 7
 ```

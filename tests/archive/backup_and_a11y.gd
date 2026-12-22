@@ -126,6 +126,12 @@ func _run() -> void:
 	check(home.get_child(0).accessibility_name == "Field training", "Home row 0 accessible name")
 	home.event_action(_key(KEY_DOWN))
 	check("Quick" in home.accessibility_description, "Home updated selection exposed")
+	# The Content shortcut follows the active device, like the painted hint.
+	check("Press C for Content" in home.accessibility_description and not "gamepad" in home.accessibility_description,
+		"Home keyboard description names only the keyboard shortcut")
+	home.open(data, "2026-12-14", true)
+	check("Press X for Content" in home.accessibility_description and not "Press C" in home.accessibility_description,
+		"Home gamepad description names only the gamepad shortcut")
 	home.free()
 
 	# Verify History semantic AccessKit/UIA labels (empty vs unreadable record).

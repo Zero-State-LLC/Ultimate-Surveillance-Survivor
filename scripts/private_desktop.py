@@ -8,6 +8,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import zipfile
 
@@ -19,7 +20,7 @@ else:
     import verify_encounter as study
 
 vb = study.vb
-MEMBERS = frozenset({"CivicPulse.exe", "CivicPulse.pck", "Tutorial.cmd", "Operations.cmd",
+MEMBERS = frozenset({"CivicPulse.exe", "CivicPulse.pck", "Tutorial.cmd", "Operations.cmd", "Civic Seam.cmd",
                      "README.txt", "Godot-notices.json", "provenance.json"})
 TEMPLATE = "windows_release_x86_64.exe"
 
@@ -79,6 +80,10 @@ def run(editor, workspace, label, *args, exporting=False):
     home.mkdir()
     # Avoid inheriting editor plugins, profiles and build credentials.
     env = {"PATH": os.defpath, "LANG": "C.UTF-8", "HOME": str(home)}
+    if sys.platform == "win32":
+        for key in ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "TEMP", "TMP", "TMPDIR"):
+            env[key] = str(home)
+        env["SystemRoot"] = os.environ["SystemRoot"]
     result = subprocess.run([editor, "--headless", *args], cwd=workspace, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf8",
                             timeout=240, check=True)
@@ -96,11 +101,24 @@ def run(editor, workspace, label, *args, exporting=False):
     return output
 
 
-def clean_export(editor, record, work):
+def verify_editor(editor, platform):
+    if platform == "win32":
+        engine = vb.ENGINE
+        native = Path(engine["windows"]).stem
+        console = native.replace(".exe", "_console.exe")
+        if editor.name != console:
+            raise ValueError("Expected locked console editor")
+        for name in (console, native):
+            vb.verify(editor.with_name(name), engine["binaries_sha256"][name])
+        return
     evidence = json.loads((vb.ROOT / "docs/evidence/u23/linux.json").read_text())
     if evidence["godot"] != vb.ENGINE["version"]:
         raise ValueError("Godot version pin mismatch")
     vb.verify(editor, evidence["editor_sha256"])
+
+
+def clean_export(editor, record, work):
+    verify_editor(editor, sys.platform)
     game = work / "game"
     sources = study.stage(game)
     pack = work / "rebuilt.pck"
@@ -117,7 +135,7 @@ def clean_export(editor, record, work):
 
 
 def launcher(mode):
-    if mode not in ("tutorial", "operations"):
+    if mode not in ("tutorial", "operations", "civic-seam"):
         raise ValueError("Unsupported launcher")
     return ('@echo off\r\nsetlocal DisableDelayedExpansion\r\n'
             f'"%~dp0CivicPulse.exe" -- --{mode}\r\n').encode("ascii")
@@ -130,16 +148,36 @@ Keep this unsigned Windows x64 study private. Release rights, human review,
 Windows GPU and physical controller qualification remain pending.
 
 Check the ZIP against the accompanying SHA-256 file. Extract all files into
-a new folder. Keep the previous build intact for rollback. Open CivicPulse.exe
-for the title, Tutorial.cmd for the guided route or Operations.cmd for the operation picker. Use Enter
-or controller A to begin and Esc or Start to pause. No network is required.
+a new folder. Keep the previous build intact for rollback.
+
+Start with Civic Seam.cmd. Look for the gold CIVIC SEAM mark and R5.
+Choose Field training first. Select Standard to reach the Transit crossing.
+Enter or controller A confirms setup. Move with WASD or the left stick.
+Shots fire automatically. Tab or X cycles targets. Space or A dodges.
+Hold E or RB for a second beside a sensor to suppress it. Esc or Start pauses.
+Use Settings for captions, text size and reduced motion.
+In run setup, press K or controller Back to change bindings.
+During a boss fight or an exit hold, the first job key shows a deferred offer.
+Press again to make a decision. Pause to review job outcomes.
+In Civic Seam, pause and press F4 or right trigger for reports and Sync.
+At an eligible loss, J or L3 replays the approach. F5 or X practices the
+last warning when available. Practice starts paused and unranked.
+
+The original edition has separate saves. Open CivicPulse.exe
+for the title screen, Tutorial.cmd for Field training setup or Operations.cmd
+for Quick setup. In setup, press Enter or controller A to start. During play,
+press Esc or Start to pause. No network is required.
 
 Developer command lines from the extracted folder
+  CivicPulse.exe -- --civic-seam
+  CivicPulse.exe -- --civic-seam --large --reduced
+  CivicPulse.exe -- --civic-seam --operations --seed 20261212
   CivicPulse.exe -- --tutorial
   CivicPulse.exe -- --operations
 
 Close all copies before switching builds. Back up the entire local profile
 folder before testing and restore that copy with the previous build if needed.
+  %APPDATA%\\ultimate-encounter-test\\ultimate-v3-civic
   %APPDATA%\\ultimate-encounter-test\\ultimate-v3
 
 See provenance.json for project originals, usage limits and exact build inputs.
@@ -154,20 +192,24 @@ Extract all files into a fresh folder and keep your previous build folder
 intact if you want instant rollback. No network account or login is required.
 
 Quick start
-  CivicPulse.exe    Open the title screen (Field training, Quick, Standard, Daily, History, Settings)
-  Tutorial.cmd      Start Field training directly
-  Operations.cmd    Open the loadout, mode and seed picker directly
+  Civic Seam.cmd    Open the Civic Seam edition with its own local saves
+  CivicPulse.exe    Open the title screen for runs, Run history and Settings
+  Tutorial.cmd      Open Field training setup
+  Operations.cmd    Open Quick setup to choose a kit, mode and seed
+  Press Enter or controller A in setup to start.
 
-Controls and accessibility
-  Move: WASD / Arrows / Left Stick      Dodge: Space / RMB / A
-  Suppress (Hold 1 s): E / RB           Cycle target: Tab / LMB / X
-  Pause: Esc / Start                    Retry: R / Y
-  Open Settings from the title screen for 200% text, High Contrast, Reduced Motion,
-  Captions, 3-bus audio mixer and local profile backup.
+Default controls and accessibility
+  Move with WASD, arrows, the left stick or the D-pad. You fire automatically.
+  Dodge with Space, right click or A. Cycle targets with Tab, left click or X.
+  To suppress a nearby Camera or Relay, hold E or RB for 1 second.
+  Pause with Esc or Start. Retry with R or Y.
+  Open Settings for 200% gameplay text, high contrast, reduced motion,
+  captions, volume controls and local profile backup.
 
 Local saves and rollback
   Close all copies of CivicPulse.exe before switching builds. Back up your local
   profile folder before upgrading and restore that copy with the prior build if needed:
+  %APPDATA%\\ultimate-encounter-test\\ultimate-v3-civic
   %APPDATA%\\ultimate-encounter-test\\ultimate-v3
 
 Build provenance and license notices
@@ -266,6 +308,7 @@ def payload(editor, template, record, work, *, channel="engineering", license_id
         "Godot-notices.json": notices(editor, work),
         "README.txt": readme_text.replace("\n", "\r\n").encode("utf8"),
         "Tutorial.cmd": launcher("tutorial"), "Operations.cmd": launcher("operations"),
+        "Civic Seam.cmd": launcher("civic-seam"),
     }
     hashes = {name: sha256(data).hexdigest() for name, data in files.items()}
     if hashes["CivicPulse.exe"] != expected_exe_sha:
@@ -292,10 +335,10 @@ def smoke(editor, work, extracted):
     for label, args in (("source", ("--path", work / "game")),
                         ("packed", ("--main-pack", extracted / "CivicPulse.pck"))):
         observed = []
-        for mode in ("home", "tutorial", "operations"):
+        for mode in ("home", "tutorial", "operations", "civic-seam"):
             output = run(editor, work, label + mode, *args, "--quit-after", "10", "--", "--" + mode)
             ready, = re.findall(r"^READY Civic Pulse [a-f0-9]{64}$", output, re.MULTILINE)
-            if mode == "home" and "HOME Residential Wedge" not in output:
+            if mode in ("home", "civic-seam") and "HOME Residential Wedge" not in output:
                 raise ValueError("Missing title")
             observed.append(ready)
         output = run(editor, work, label + "replay", *args, "--script", replay)
@@ -331,7 +374,7 @@ def build(record, editor, template, out, *, channel="engineering", license_id=No
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record", type=Path, required=True, help="Staged game/, Windows.pck and Linux.pck")
-    parser.add_argument("--godot", type=Path, required=True, help="Locked Linux x86_64 editor")
+    parser.add_argument("--godot", type=Path, required=True, help="Locked Linux x86_64 editor or Windows x64 console editor")
     parser.add_argument("--template", type=Path, required=True, help=TEMPLATE + " (or signed CivicPulse.exe with --signing-receipt)")
     parser.add_argument("--out", type=Path, required=True, help="Unused directory outside the repository")
     parser.add_argument("--channel", choices=("engineering", "release"), default="engineering",

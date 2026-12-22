@@ -1,4 +1,6 @@
 extends SceneTree
+# The shipped encounter camera offset (lab/encounter/main.gd VIEW, 45 degrees).
+var SHIPPED_VIEW: Vector3 = load("res://main.gd").VIEW
 func _initialize():
 	run.call_deferred()
 
@@ -22,10 +24,10 @@ func run():
 		if route.clock()>=11900:
 			const Overlay = preload("res://overlay.gd")
 			var origin: Vector3 = Overlay._point(route.state.player)
-			camera.position = origin+Vector3(7,25,14)
+			camera.position = origin+SHIPPED_VIEW
 			camera.look_at(origin)
 			var tags: Dictionary = Overlay.standard_tags(camera,route.state)
-			var plates := [Rect2(1434,32,450,147),Rect2(605,190,710,80)]
+			var plates := [Overlay.TOP_RIGHT_HUD,Overlay.STANDARD_CAPTION]
 			if route.clock()==12031:
 				var inbound: Dictionary = Overlay.standard_guide(camera,route.state,Overlay._point(route.state.director.pending),"INBOUND",true)
 				if inbound.bounds.end.y>928:

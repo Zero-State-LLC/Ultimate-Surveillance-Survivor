@@ -2,12 +2,12 @@
 
 Launch [District Contracts](district-contracts.md), finish the three core jobs, defeat both bosses and head east from Authority Court. The gate opens even with every Camera still live. Blackout remains optional.
 
-Use **V** or **LB** to preview another open route. The arrow points to the next open ramp or to the destination on your current platform. The preview changes guidance only. Enter any eligible ring to start that hold. If you still have a side job, L3 accepts and B declines. The marker follows an active job until it resolves or you enter an exit.
+Use **V** or **LB** to preview another open route before a hold and while no side job is active. The arrow points to the next open ramp or the destination on your platform. Previewing an exit only changes the guidance. Enter any open ring to start its hold. For a pending side job, Y or L3 accepts and J or B declines. The marker follows an active job until it resolves or you enter an exit.
 
 | Destination | Opens after the Moderate if | Continuous hold | Announced response | Maximum dispatches |
 |---|---|---:|---|---:|
 | Phoenix Steps | Always available | 5 s | Witch line | 3 |
-| Service Gate | Service link restored | 6 s | Cloud ring | 2 |
+| Service Gate | Service link restored | 6 s | Fog ring | 2 |
 | Transit Exit | Transit token collected | 7 s | Drone line | 1 |
 
 The progress arc follows your feet. The mint ground outline marks the fixed two-metre boundary. Stay inside it when sidestepping a line. A full dodge can take you out of the ring. Leaving resets the clock. A second attempt retains any guards already on the street. Dispatch limits apply across attempts. A routine patrol may also be nearby.

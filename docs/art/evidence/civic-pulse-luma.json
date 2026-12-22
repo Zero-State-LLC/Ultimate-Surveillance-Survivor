@@ -1,0 +1,1475 @@
+{
+ "definition": {
+  "frames": "tests/art/benchmark_cards.gd PNGs at 1280x720, each run with a fresh isolated profile (HOME, USERPROFILE, APPDATA, LOCALAPPDATA and XDG_* pointed at a new empty folder)",
+  "luma": "Rec. 709 weights on the sRGB-encoded 8-bit values, 0..1",
+  "world_centre": "rows 140..600, columns 180..1100 (HUD-free centre)",
+  "band": "rows 70..650, full width (between the HUD rows)",
+  "play": "440x220 px box centred on the courier at the screen centre, inside the band",
+  "surround": "the band minus the play box"
+ },
+ "sets": {
+  "baseline_5a25efb_high": {
+   "source": "before-cards-high-r1",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.417,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.26,
+     "band": 0.378,
+     "play": 0.431,
+     "surround": 0.37
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.426,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.09,
+     "band": 0.41,
+     "play": 0.356,
+     "surround": 0.418
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.367,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.42,
+     "band": 0.34,
+     "play": 0.372,
+     "surround": 0.335
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.22,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.11,
+     "band": 0.195,
+     "play": 0.258,
+     "surround": 0.186
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.197,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.182,
+     "play": 0.248,
+     "surround": 0.172
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.203,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.19,
+     "play": 0.221,
+     "surround": 0.186
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.396,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.45,
+     "band": 0.374,
+     "play": 0.36,
+     "surround": 0.377
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.403,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.35,
+     "band": 0.392,
+     "play": 0.351,
+     "surround": 0.398
+    }
+   },
+   "mean": {
+    "world_centre": 0.329,
+    "band": 0.308,
+    "play": 0.325,
+    "surround": 0.305
+   }
+  },
+  "baseline_5a25efb_performance": {
+   "source": "before-cards-performance",
+   "preset": "performance",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.418,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.26,
+     "band": 0.375,
+     "play": 0.431,
+     "surround": 0.367
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.425,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.09,
+     "band": 0.409,
+     "play": 0.356,
+     "surround": 0.417
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.367,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.42,
+     "band": 0.34,
+     "play": 0.373,
+     "surround": 0.335
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.221,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.11,
+     "band": 0.196,
+     "play": 0.259,
+     "surround": 0.187
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.197,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.182,
+     "play": 0.248,
+     "surround": 0.172
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.203,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.19,
+     "play": 0.221,
+     "surround": 0.186
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.396,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.45,
+     "band": 0.374,
+     "play": 0.36,
+     "surround": 0.377
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.403,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.35,
+     "band": 0.392,
+     "play": 0.351,
+     "surround": 0.398
+    }
+   },
+   "mean": {
+    "world_centre": 0.329,
+    "band": 0.307,
+    "play": 0.325,
+    "surround": 0.305
+   }
+  },
+  "baseline_5a25efb_lowspec_igpu_performance": {
+   "source": "before-cards-lowspec",
+   "preset": "performance",
+   "adapter": "AMD Radeon(TM) 8060S Graphics",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.418,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.26,
+     "band": 0.375,
+     "play": 0.431,
+     "surround": 0.367
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.425,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.09,
+     "band": 0.409,
+     "play": 0.356,
+     "surround": 0.417
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.367,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.42,
+     "band": 0.34,
+     "play": 0.373,
+     "surround": 0.335
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.221,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.11,
+     "band": 0.196,
+     "play": 0.259,
+     "surround": 0.187
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.197,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.182,
+     "play": 0.248,
+     "surround": 0.173
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.203,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.19,
+     "play": 0.221,
+     "surround": 0.186
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.396,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.44,
+     "band": 0.374,
+     "play": 0.36,
+     "surround": 0.377
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.403,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.35,
+     "band": 0.392,
+     "play": 0.351,
+     "surround": 0.398
+    }
+   },
+   "mean": {
+    "world_centre": 0.329,
+    "band": 0.307,
+    "play": 0.325,
+    "surround": 0.305
+   }
+  },
+  "baseline_5a25efb_igpu_high": {
+   "source": "before-cards-lowhigh",
+   "preset": "high",
+   "adapter": "AMD Radeon(TM) 8060S Graphics",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.417,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.26,
+     "band": 0.378,
+     "play": 0.431,
+     "surround": 0.37
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.426,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.09,
+     "band": 0.41,
+     "play": 0.356,
+     "surround": 0.418
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.367,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.42,
+     "band": 0.34,
+     "play": 0.372,
+     "surround": 0.335
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.22,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.11,
+     "band": 0.195,
+     "play": 0.258,
+     "surround": 0.186
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.197,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.182,
+     "play": 0.248,
+     "surround": 0.172
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.203,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.19,
+     "play": 0.221,
+     "surround": 0.186
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.396,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.44,
+     "band": 0.374,
+     "play": 0.36,
+     "surround": 0.377
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.403,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.35,
+     "band": 0.391,
+     "play": 0.351,
+     "surround": 0.398
+    }
+   },
+   "mean": {
+    "world_centre": 0.329,
+    "band": 0.307,
+    "play": 0.325,
+    "surround": 0.305
+   }
+  },
+  "v2_2bcce06_high": {
+   "source": "after-cards-high-r1",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.318,
+     "under_0.02_pct": 0.1,
+     "over_0.8_pct": 0.33,
+     "band": 0.299,
+     "play": 0.323,
+     "surround": 0.295
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.291,
+     "under_0.02_pct": 0.02,
+     "over_0.8_pct": 0.12,
+     "band": 0.289,
+     "play": 0.211,
+     "surround": 0.301
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.345,
+     "under_0.02_pct": 0.03,
+     "over_0.8_pct": 0.6,
+     "band": 0.295,
+     "play": 0.357,
+     "surround": 0.286
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.146,
+     "under_0.02_pct": 2.66,
+     "over_0.8_pct": 0.29,
+     "band": 0.13,
+     "play": 0.205,
+     "surround": 0.119
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.184,
+     "under_0.02_pct": 3.04,
+     "over_0.8_pct": 0.73,
+     "band": 0.166,
+     "play": 0.253,
+     "surround": 0.153
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.193,
+     "under_0.02_pct": 0.1,
+     "over_0.8_pct": 0.66,
+     "band": 0.165,
+     "play": 0.202,
+     "surround": 0.159
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.276,
+     "under_0.02_pct": 0.02,
+     "over_0.8_pct": 0.66,
+     "band": 0.243,
+     "play": 0.229,
+     "surround": 0.245
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.291,
+     "under_0.02_pct": 0.03,
+     "over_0.8_pct": 0.43,
+     "band": 0.28,
+     "play": 0.229,
+     "surround": 0.288
+    }
+   },
+   "mean": {
+    "world_centre": 0.256,
+    "band": 0.233,
+    "play": 0.251,
+    "surround": 0.231
+   }
+  },
+  "v2_2bcce06_performance": {
+   "source": "after-cards-performance",
+   "preset": "performance",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.327,
+     "under_0.02_pct": 0.11,
+     "over_0.8_pct": 0.33,
+     "band": 0.305,
+     "play": 0.333,
+     "surround": 0.301
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.327,
+     "under_0.02_pct": 0.02,
+     "over_0.8_pct": 0.14,
+     "band": 0.321,
+     "play": 0.244,
+     "surround": 0.333
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.353,
+     "under_0.02_pct": 0.04,
+     "over_0.8_pct": 0.61,
+     "band": 0.303,
+     "play": 0.367,
+     "surround": 0.293
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.156,
+     "under_0.02_pct": 2.01,
+     "over_0.8_pct": 0.46,
+     "band": 0.139,
+     "play": 0.216,
+     "surround": 0.128
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.187,
+     "under_0.02_pct": 1.87,
+     "over_0.8_pct": 1.0,
+     "band": 0.169,
+     "play": 0.248,
+     "surround": 0.157
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.194,
+     "under_0.02_pct": 0.46,
+     "over_0.8_pct": 0.7,
+     "band": 0.166,
+     "play": 0.206,
+     "surround": 0.16
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.285,
+     "under_0.02_pct": 0.07,
+     "over_0.8_pct": 0.67,
+     "band": 0.257,
+     "play": 0.238,
+     "surround": 0.26
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.32,
+     "under_0.02_pct": 0.04,
+     "over_0.8_pct": 0.5,
+     "band": 0.31,
+     "play": 0.254,
+     "surround": 0.319
+    }
+   },
+   "mean": {
+    "world_centre": 0.269,
+    "band": 0.246,
+    "play": 0.263,
+    "surround": 0.244
+   }
+  },
+  "v2_2bcce06_lowspec_igpu_performance": {
+   "source": "after-cards-lowspec",
+   "preset": "performance",
+   "adapter": "AMD Radeon(TM) 8060S Graphics",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.327,
+     "under_0.02_pct": 0.11,
+     "over_0.8_pct": 0.33,
+     "band": 0.305,
+     "play": 0.333,
+     "surround": 0.301
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.327,
+     "under_0.02_pct": 0.02,
+     "over_0.8_pct": 0.14,
+     "band": 0.321,
+     "play": 0.245,
+     "surround": 0.333
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.353,
+     "under_0.02_pct": 0.04,
+     "over_0.8_pct": 0.61,
+     "band": 0.303,
+     "play": 0.367,
+     "surround": 0.293
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.156,
+     "under_0.02_pct": 2.0,
+     "over_0.8_pct": 0.46,
+     "band": 0.139,
+     "play": 0.216,
+     "surround": 0.128
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.187,
+     "under_0.02_pct": 1.81,
+     "over_0.8_pct": 1.0,
+     "band": 0.169,
+     "play": 0.248,
+     "surround": 0.157
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.194,
+     "under_0.02_pct": 0.43,
+     "over_0.8_pct": 0.7,
+     "band": 0.166,
+     "play": 0.206,
+     "surround": 0.16
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.285,
+     "under_0.02_pct": 0.07,
+     "over_0.8_pct": 0.67,
+     "band": 0.257,
+     "play": 0.238,
+     "surround": 0.26
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.32,
+     "under_0.02_pct": 0.03,
+     "over_0.8_pct": 0.5,
+     "band": 0.31,
+     "play": 0.254,
+     "surround": 0.319
+    }
+   },
+   "mean": {
+    "world_centre": 0.269,
+    "band": 0.246,
+    "play": 0.263,
+    "surround": 0.244
+   }
+  },
+  "v2_2bcce06_igpu_high": {
+   "source": "after-cards-lowhigh",
+   "preset": "high",
+   "adapter": "AMD Radeon(TM) 8060S Graphics",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.318,
+     "under_0.02_pct": 0.1,
+     "over_0.8_pct": 0.33,
+     "band": 0.298,
+     "play": 0.322,
+     "surround": 0.295
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.291,
+     "under_0.02_pct": 0.02,
+     "over_0.8_pct": 0.12,
+     "band": 0.289,
+     "play": 0.211,
+     "surround": 0.301
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.344,
+     "under_0.02_pct": 0.03,
+     "over_0.8_pct": 0.6,
+     "band": 0.295,
+     "play": 0.357,
+     "surround": 0.286
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.147,
+     "under_0.02_pct": 2.64,
+     "over_0.8_pct": 0.29,
+     "band": 0.13,
+     "play": 0.205,
+     "surround": 0.119
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.184,
+     "under_0.02_pct": 2.98,
+     "over_0.8_pct": 0.72,
+     "band": 0.166,
+     "play": 0.253,
+     "surround": 0.153
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.193,
+     "under_0.02_pct": 0.1,
+     "over_0.8_pct": 0.65,
+     "band": 0.165,
+     "play": 0.202,
+     "surround": 0.159
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.276,
+     "under_0.02_pct": 0.02,
+     "over_0.8_pct": 0.66,
+     "band": 0.243,
+     "play": 0.229,
+     "surround": 0.245
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.29,
+     "under_0.02_pct": 0.03,
+     "over_0.8_pct": 0.43,
+     "band": 0.28,
+     "play": 0.229,
+     "surround": 0.288
+    }
+   },
+   "mean": {
+    "world_centre": 0.255,
+    "band": 0.233,
+    "play": 0.251,
+    "surround": 0.231
+   }
+  },
+  "v2_tonemap_only": {
+   "source": "T-cards-high",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.411,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.4,
+     "band": 0.368,
+     "play": 0.422,
+     "surround": 0.36
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.424,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.31,
+     "band": 0.41,
+     "play": 0.335,
+     "surround": 0.422
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.351,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.45,
+     "band": 0.321,
+     "play": 0.355,
+     "surround": 0.316
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.172,
+     "under_0.02_pct": 1.84,
+     "over_0.8_pct": 0.59,
+     "band": 0.149,
+     "play": 0.215,
+     "surround": 0.139
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.151,
+     "under_0.02_pct": 0.63,
+     "over_0.8_pct": 0.83,
+     "band": 0.139,
+     "play": 0.211,
+     "surround": 0.128
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.154,
+     "under_0.02_pct": 0.27,
+     "over_0.8_pct": 0.49,
+     "band": 0.143,
+     "play": 0.171,
+     "surround": 0.139
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.384,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.53,
+     "band": 0.364,
+     "play": 0.34,
+     "surround": 0.367
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.393,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.39,
+     "band": 0.387,
+     "play": 0.326,
+     "surround": 0.396
+    }
+   },
+   "mean": {
+    "world_centre": 0.305,
+    "band": 0.285,
+    "play": 0.297,
+    "surround": 0.283
+   }
+  },
+  "v2_globals_only": {
+   "source": "G-cards-high",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.35,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.28,
+     "band": 0.313,
+     "play": 0.366,
+     "surround": 0.305
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.349,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.14,
+     "band": 0.342,
+     "play": 0.268,
+     "surround": 0.354
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.261,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.45,
+     "band": 0.24,
+     "play": 0.258,
+     "surround": 0.237
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.143,
+     "under_0.02_pct": 11.89,
+     "over_0.8_pct": 0.35,
+     "band": 0.124,
+     "play": 0.188,
+     "surround": 0.114
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.123,
+     "under_0.02_pct": 5.79,
+     "over_0.8_pct": 0.8,
+     "band": 0.113,
+     "play": 0.188,
+     "surround": 0.102
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.116,
+     "under_0.02_pct": 3.55,
+     "over_0.8_pct": 0.49,
+     "band": 0.108,
+     "play": 0.128,
+     "surround": 0.105
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.341,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.324,
+     "play": 0.306,
+     "surround": 0.327
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.32,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.38,
+     "band": 0.319,
+     "play": 0.256,
+     "surround": 0.328
+    }
+   },
+   "mean": {
+    "world_centre": 0.25,
+    "band": 0.235,
+    "play": 0.245,
+    "surround": 0.234
+   }
+  },
+  "v2_locals_only": {
+   "source": "L-cards-high",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.396,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.29,
+     "band": 0.371,
+     "play": 0.394,
+     "surround": 0.368
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.375,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.06,
+     "band": 0.364,
+     "play": 0.303,
+     "surround": 0.373
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.41,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.57,
+     "band": 0.365,
+     "play": 0.424,
+     "surround": 0.356
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.218,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.14,
+     "band": 0.198,
+     "play": 0.266,
+     "surround": 0.188
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.241,
+     "under_0.02_pct": 0.04,
+     "over_0.8_pct": 0.5,
+     "band": 0.222,
+     "play": 0.297,
+     "surround": 0.211
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.259,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.55,
+     "band": 0.231,
+     "play": 0.27,
+     "surround": 0.225
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.341,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.49,
+     "band": 0.308,
+     "play": 0.293,
+     "surround": 0.311
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.369,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.28,
+     "band": 0.352,
+     "play": 0.319,
+     "surround": 0.357
+    }
+   },
+   "mean": {
+    "world_centre": 0.326,
+    "band": 0.301,
+    "play": 0.321,
+    "surround": 0.299
+   }
+  },
+  "v2_1_globals_only": {
+   "source": "G3-cards-high",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.417,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.26,
+     "band": 0.377,
+     "play": 0.431,
+     "surround": 0.369
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.418,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.09,
+     "band": 0.404,
+     "play": 0.348,
+     "surround": 0.412
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.335,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.4,
+     "band": 0.31,
+     "play": 0.339,
+     "surround": 0.306
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.194,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.11,
+     "band": 0.172,
+     "play": 0.233,
+     "surround": 0.162
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.182,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.42,
+     "band": 0.167,
+     "play": 0.236,
+     "surround": 0.157
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.194,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.42,
+     "band": 0.179,
+     "play": 0.214,
+     "surround": 0.173
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.387,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.366,
+     "play": 0.354,
+     "surround": 0.368
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.394,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.35,
+     "band": 0.384,
+     "play": 0.342,
+     "surround": 0.391
+    }
+   },
+   "mean": {
+    "world_centre": 0.315,
+    "band": 0.295,
+    "play": 0.312,
+    "surround": 0.292
+   }
+  },
+  "v2_1_locals_only": {
+   "source": "L4-cards-high",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.391,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.3,
+     "band": 0.364,
+     "play": 0.405,
+     "surround": 0.358
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.389,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.06,
+     "band": 0.376,
+     "play": 0.323,
+     "surround": 0.384
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.372,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.56,
+     "band": 0.342,
+     "play": 0.381,
+     "surround": 0.336
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.231,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.13,
+     "band": 0.205,
+     "play": 0.276,
+     "surround": 0.195
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.21,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.43,
+     "band": 0.197,
+     "play": 0.267,
+     "surround": 0.186
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.223,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.57,
+     "band": 0.207,
+     "play": 0.233,
+     "surround": 0.203
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.3,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.31,
+     "band": 0.283,
+     "play": 0.243,
+     "surround": 0.29
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.374,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.29,
+     "band": 0.36,
+     "play": 0.322,
+     "surround": 0.366
+    }
+   },
+   "mean": {
+    "world_centre": 0.311,
+    "band": 0.292,
+    "play": 0.306,
+    "surround": 0.29
+   }
+  },
+  "v2_1_high": {
+   "source": "final-cards-high-r1",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.391,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.3,
+     "band": 0.364,
+     "play": 0.404,
+     "surround": 0.357
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.382,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.06,
+     "band": 0.369,
+     "play": 0.315,
+     "surround": 0.378
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.341,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.313,
+     "play": 0.348,
+     "surround": 0.308
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.206,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.12,
+     "band": 0.182,
+     "play": 0.255,
+     "surround": 0.171
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.198,
+     "under_0.02_pct": 0.01,
+     "over_0.8_pct": 0.41,
+     "band": 0.184,
+     "play": 0.257,
+     "surround": 0.173
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.215,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.196,
+     "play": 0.227,
+     "surround": 0.192
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.289,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.31,
+     "band": 0.272,
+     "play": 0.235,
+     "surround": 0.278
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.365,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.28,
+     "band": 0.353,
+     "play": 0.313,
+     "surround": 0.359
+    }
+   },
+   "mean": {
+    "world_centre": 0.298,
+    "band": 0.279,
+    "play": 0.294,
+    "surround": 0.277
+   }
+  },
+  "v2_1_high_repeat2": {
+   "source": "final-cards-high-r2",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.391,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.3,
+     "band": 0.364,
+     "play": 0.404,
+     "surround": 0.357
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.382,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.06,
+     "band": 0.369,
+     "play": 0.315,
+     "surround": 0.378
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.341,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.313,
+     "play": 0.348,
+     "surround": 0.308
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.206,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.12,
+     "band": 0.182,
+     "play": 0.255,
+     "surround": 0.171
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.198,
+     "under_0.02_pct": 0.01,
+     "over_0.8_pct": 0.41,
+     "band": 0.184,
+     "play": 0.257,
+     "surround": 0.173
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.215,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.196,
+     "play": 0.227,
+     "surround": 0.192
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.289,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.31,
+     "band": 0.272,
+     "play": 0.235,
+     "surround": 0.278
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.365,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.28,
+     "band": 0.353,
+     "play": 0.313,
+     "surround": 0.359
+    }
+   },
+   "mean": {
+    "world_centre": 0.298,
+    "band": 0.279,
+    "play": 0.294,
+    "surround": 0.277
+   }
+  },
+  "v2_1_high_repeat3": {
+   "source": "final-cards-high-r3",
+   "preset": "high",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.391,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.3,
+     "band": 0.364,
+     "play": 0.404,
+     "surround": 0.357
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.382,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.06,
+     "band": 0.369,
+     "play": 0.315,
+     "surround": 0.378
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.341,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.313,
+     "play": 0.348,
+     "surround": 0.308
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.206,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.12,
+     "band": 0.182,
+     "play": 0.255,
+     "surround": 0.171
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.198,
+     "under_0.02_pct": 0.01,
+     "over_0.8_pct": 0.41,
+     "band": 0.184,
+     "play": 0.257,
+     "surround": 0.173
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.215,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.196,
+     "play": 0.227,
+     "surround": 0.192
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.289,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.31,
+     "band": 0.272,
+     "play": 0.235,
+     "surround": 0.278
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.365,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.28,
+     "band": 0.353,
+     "play": 0.313,
+     "surround": 0.359
+    }
+   },
+   "mean": {
+    "world_centre": 0.298,
+    "band": 0.279,
+    "play": 0.294,
+    "surround": 0.277
+   }
+  },
+  "v2_1_performance": {
+   "source": "final-cards-performance",
+   "preset": "performance",
+   "adapter": "NVIDIA GeForce RTX 5060 Ti",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.397,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.32,
+     "band": 0.368,
+     "play": 0.414,
+     "surround": 0.361
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.417,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.1,
+     "band": 0.4,
+     "play": 0.35,
+     "surround": 0.408
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.349,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.56,
+     "band": 0.321,
+     "play": 0.358,
+     "surround": 0.315
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.217,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.15,
+     "band": 0.192,
+     "play": 0.265,
+     "surround": 0.181
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.204,
+     "under_0.02_pct": 0.02,
+     "over_0.8_pct": 0.55,
+     "band": 0.19,
+     "play": 0.258,
+     "surround": 0.18
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.219,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.58,
+     "band": 0.2,
+     "play": 0.233,
+     "surround": 0.195
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.311,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.61,
+     "band": 0.297,
+     "play": 0.254,
+     "surround": 0.303
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.4,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.38,
+     "band": 0.385,
+     "play": 0.346,
+     "surround": 0.391
+    }
+   },
+   "mean": {
+    "world_centre": 0.314,
+    "band": 0.294,
+    "play": 0.31,
+    "surround": 0.292
+   }
+  },
+  "v2_1_lowspec_igpu_performance": {
+   "source": "final-cards-lowspec",
+   "preset": "performance",
+   "adapter": "AMD Radeon(TM) 8060S Graphics",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.397,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.32,
+     "band": 0.368,
+     "play": 0.414,
+     "surround": 0.361
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.417,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.1,
+     "band": 0.4,
+     "play": 0.35,
+     "surround": 0.408
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.349,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.56,
+     "band": 0.321,
+     "play": 0.358,
+     "surround": 0.315
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.217,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.15,
+     "band": 0.192,
+     "play": 0.265,
+     "surround": 0.181
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.204,
+     "under_0.02_pct": 0.02,
+     "over_0.8_pct": 0.55,
+     "band": 0.19,
+     "play": 0.258,
+     "surround": 0.18
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.219,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.58,
+     "band": 0.2,
+     "play": 0.233,
+     "surround": 0.196
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.311,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.61,
+     "band": 0.297,
+     "play": 0.254,
+     "surround": 0.303
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.4,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.38,
+     "band": 0.385,
+     "play": 0.346,
+     "surround": 0.391
+    }
+   },
+   "mean": {
+    "world_centre": 0.314,
+    "band": 0.294,
+    "play": 0.31,
+    "surround": 0.292
+   }
+  },
+  "v2_1_igpu_high": {
+   "source": "final-cards-lowhigh",
+   "preset": "high",
+   "adapter": "AMD Radeon(TM) 8060S Graphics",
+   "cards": {
+    "card01-residential-approach": {
+     "world_centre": 0.391,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.3,
+     "band": 0.363,
+     "play": 0.404,
+     "surround": 0.357
+    },
+    "card02-transit-overview": {
+     "world_centre": 0.382,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.06,
+     "band": 0.369,
+     "play": 0.315,
+     "surround": 0.377
+    },
+    "card03-civic-plaza-combat": {
+     "world_centre": 0.341,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.313,
+     "play": 0.348,
+     "surround": 0.308
+    },
+    "card04-service-seam-rain": {
+     "world_centre": 0.206,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.12,
+     "band": 0.182,
+     "play": 0.255,
+     "surround": 0.171
+    },
+    "card05-grid-junction-phase3": {
+     "world_centre": 0.198,
+     "under_0.02_pct": 0.01,
+     "over_0.8_pct": 0.41,
+     "band": 0.184,
+     "play": 0.258,
+     "surround": 0.174
+    },
+    "card06-court-phase1-charge": {
+     "world_centre": 0.215,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.52,
+     "band": 0.196,
+     "play": 0.227,
+     "surround": 0.192
+    },
+    "card07-phoenix-approach": {
+     "world_centre": 0.289,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.31,
+     "band": 0.272,
+     "play": 0.235,
+     "surround": 0.278
+    },
+    "card08-crossing-start": {
+     "world_centre": 0.365,
+     "under_0.02_pct": 0.0,
+     "over_0.8_pct": 0.28,
+     "band": 0.353,
+     "play": 0.313,
+     "surround": 0.359
+    }
+   },
+   "mean": {
+    "world_centre": 0.298,
+    "band": 0.279,
+    "play": 0.294,
+    "surround": 0.277
+   }
+  }
+ }
+}

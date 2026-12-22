@@ -1,6 +1,8 @@
 extends RefCounted
 ## Phase-three movement authority for candidate 001. No scene tree or device input.
+# NetworkPractice inherits World to validate the stock-only 002 density path.
 const World := preload("res://world_recipe.gd")
+const City := preload("res://sdk_city.gd")
 const HZ := 60
 const SPEED := 1152
 const DODGE := 18
@@ -14,6 +16,14 @@ const VERSIONS := {
 	"commandVersion":"uss-command-001", "replayVersion":"uss-replay-001",
 	"profileVersion":"uss-save-001"
 }
+# Civic is selected by the validated recipe, never by client-provided
+# identity fields alone. The command encoding has not changed.
+const VERSIONS_CIVIC := {
+	"rulesetVersion":"uss-rules-003", "contentVersion":"uss-content-003",
+	"arenaVersion":"uss-civic-seam-002", "generatorVersion":"uss-worldgen-002",
+	"commandVersion":"uss-command-001", "replayVersion":"uss-replay-002",
+	"profileVersion":"uss-save-002"
+}
 const Traversal := preload("res://traversal.gd")
 var _state := {}
 var _ground: Traversal
@@ -21,7 +31,13 @@ var _ground: Traversal
 
 static func identity_for(world: Dictionary, loadout := "civicPulse", difficulty := "normal") -> Dictionary:
 	var request: Dictionary = world.recipe.request
-	var id := VERSIONS.duplicate()
+	# One identity owner for three validated world families: stock 001, Civic 002
+	# (rules 003) and Creator kit cities (001 rules on uss-kit-city-001 geometry).
+	# The recipe, already validated by City.validate, decides; the stamp is a no-op
+	# for stock and Civic because their requests carry the same arena/generator.
+	var id := VERSIONS_CIVIC.duplicate() if request.generatorVersion == VERSIONS_CIVIC.generatorVersion else VERSIONS.duplicate()
+	id.arenaVersion = request.arenaVersion
+	id.generatorVersion = request.generatorVersion
 	id.merge({"mode":request.mode, "seed":request.seed, "recipeDigest":world.recipeDigest,
 		"loadout":loadout, "difficulty":difficulty})
 	return id
@@ -60,7 +76,7 @@ static func _identified(id: Variant, world: Dictionary) -> bool:
 
 
 func reset(identity: Variant, recipe: Variant) -> Dictionary:
-	var world := World.validate(recipe)
+	var world := City.validate(recipe)
 	if not world.ok:
 		return {"ok":false, "error":"InvalidWorld"}
 	if not _identified(identity, world):

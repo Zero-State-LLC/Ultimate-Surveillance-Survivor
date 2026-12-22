@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uss.invalid/sdk/001/lock.schema.json",
+  "title": "Resolved Custom selection",
+  "type": "object",
+  "required": ["schema", "rules", "game", "compiler", "packages", "set", "authority", "presentation"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "uss-lock-001"},
+    "rules": {"const": "uss-rules-001"},
+    "game": {"const": "uss-content-001"},
+    "compiler": {"enum": ["uss-worldgen-001", "uss-kit-worldgen-001"]},
+    "packages": {"type": "array", "minItems": 0, "maxItems": 4, "uniqueItems": true, "items": {"$ref": "pin.schema.json"}},
+    "set": {"$ref": "pin.schema.json#/$defs/sha256"},
+    "authority": {"$ref": "pin.schema.json#/$defs/sha256"},
+    "presentation": {"$ref": "pin.schema.json#/$defs/sha256"}
+  }
+}

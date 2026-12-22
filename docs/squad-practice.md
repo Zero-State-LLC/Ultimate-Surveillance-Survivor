@@ -1,17 +1,17 @@
 # Squad practice
 
-Launch [Civic Pulse](residential-trace.md#run-from-the-repository-root), then press **P** or click the right stick. Select a kit with Left and Right and difficulty with Up and Down. Use the D-pad on a controller. Enter or A starts a new practice session. Esc or B backs out. Opening the picker mid-fight pauses the current run. Retry keeps the kit. The command line flag `-- --patrol` goes straight to Normal Civic Pulse.
+From the title, choose Quick to open setup. Use Tab or X until Patrol appears. Select a kit with Left and Right and difficulty with Up and Down. Use the D-pad on a controller. Enter or A starts a new practice session. Esc or B backs out. Opening setup mid-fight with P or R3 pauses the current run. Retry keeps the kit. [Launch the encounter](residential-trace.md#run-from-the-repository-root) with `-- --patrol` to start directly with Civic Pulse on Normal.
 
-Move or cycle targets to begin. Sidestep the hovering Drone’s line. Leave the Vendor’s circle before impact or save the dodge for the countdown. The center of a hollow ring is safe. A gold marker warns of an arrival. The same nodes, contextual controls and permanent Exposure costs as [network practice](residential-trace.md#network-practice) remain active.
+Move or cycle targets to begin. Sidestep the Drone’s line. Leave the Vendor’s circle before impact or dodge as the countdown ends. The center of a hollow ring avoids that pulse only. Watch for the inbound marker. [Network practice](residential-trace.md#network-practice) explains how to suppress nodes and what destroying a Camera costs.
 
 | Kit | Range | Play pattern |
 |---|---:|---|
-| Civic Pulse | 12 m | Concentrate on a single target for the third hit and the next Sync. |
-| Chorus | 11 m | Catch a group within 4 m. Missing echoes add their damage to the lead hit. |
-| Afterimage | 12 m | Leave live coverage after 12 ticks or finish a 3 m dodge. Watch for Primed before the next auto-shot. |
-| Arc Loom | 8 m | Move close to interrupt a cluster. Sync marks secondary targets for a later hit. |
+| Civic Pulse | 12 m | Keep hitting one target. The third hit adds 5 damage and can earn Sync. |
+| Chorus | 11 m | Hit an enemy within 4 m of another alerted enemy for an echo. Unused echoes add damage to the first hit. |
+| Afterimage | 12 m | Leave all live fields after 0.2 s of contact, or dodge at least 3 m. Watch for Primed before the next shot. |
+| Arc Loom | 8 m | Disrupt up to two more alerted enemies within 3 m of the first. Sync marks surviving secondary targets. |
 
-The exercise is unranked. No wins, profiles or inventory are written. Arc Loom is available in practice. Run eligibility requires the first Standard victory when profiles are connected. Chorus spends Sync in the vector test. Its three-hit earn path depends on Ricochet in U-09. This build has no campaign objectives, boss transitions, timed victory or protected rewards.
+Patrol is unranked. It has no contracts, bosses, checkpoint choices or timed victory. Try Arc Loom here before unlocking it with a verified Standard win. To earn Sync with Chorus through a three-target hit, try [Ricochet Pulse in Workshop](workshop.md).
 
 ## Authority and review
 

@@ -3,11 +3,12 @@ extends RefCounted
 const Tape := preload("res://tape.gd")
 const Receipt := preload("res://receipt.gd")
 const Playback := preload("res://playback.gd")
-var _tape := Tape.new()
+var _tape: Tape
 var _receipt := Receipt.new()
 var _valid := false
 
 func begin(route):
+	_tape = Tape.new(Receipt.is_civic(route.state.identity))
 	_valid = _receipt.begin(route.state,"2026-12-13")
 	route.accepted.connect(_accepted.bind(route))
 

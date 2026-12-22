@@ -1,20 +1,22 @@
 # District Contracts · U-10
 
-Start the isolated encounter with `-- --contracts` or press P, Tab twice and Enter from the default study. On a controller press R3, X twice and A. Change kit with left and right, difficulty with up and down. For a first run, try Chorus on Assist.
+Launch with `-- --contracts` for unranked practice. From the title, choose Quick to open setup, then use Tab or X until you see Contracts. Change kit with Left and Right, difficulty with Up and Down. Press Enter or A to start. For a first run, try Chorus on Assist.
 
-1. Walk east into the signal cache and stay inside its two-metre ring for four seconds. Leaving resets progress. Pick a countermeasure.
-2. Follow the open ramps through Transit and Service to Civic Plaza. Step into the pulse zone and defeat the three announced guards. Ordinary patrols can still arrive. Choose a specialization.
-3. Follow the east ramp to Grid Junction. Hold E or RB beside the marked Relay to suppress it and keep it offline for two seconds. Alternatively, hold the interaction and fire at the node with Tab or X. Destroying it also counts. Take the first milestone perk.
+1. Walk east to the Cache and stay inside its ring for 4 seconds. Leaving resets progress. Pick a countermeasure.
+2. Follow the open ramps through Transit Cut and Service Seam to Civic Plaza. Step into the Pulse zone and defeat the three announced guards. Ordinary patrols can still arrive. Choose a specialization.
+3. Follow the east ramp to Grid Junction. Stand within 2 m of the marked Relay. Hold E or RB for 1 second to suppress it. It must stay offline for 2 seconds. You can also destroy it by holding E and tapping Tab, or holding RB and tapping X, once per shot when ready. Take the first milestone perk.
 
-The original contract tape stays open for side jobs after the last core. The current playable route continues to the [Grid Daemon](grid-daemon.md) and its second milestone. Defeat the [Moderate](authority-court.md) to open [Extraction](extraction.md). This is an unranked exercise without permanent upgrades or Gate 1 approval.
+The original contract tape stays open for side jobs after the last core. In Contracts practice, defeat the [Improper Search Daemon](grid-daemon.md) for the second milestone, then the [Algorithmic Moderate](authority-court.md) to open [Extraction](extraction.md). Practice grants no permanent upgrades. Gate 1 remains open.
 
 ## Side jobs
 
 Accept with Y or L3. Decline with J or B. Wait to accept until the approach looks feasible. The distance hint measures straight-line distance. The arrow follows open ramps and leaves navigation around street obstacles to the player.
 
-Each job gets 20 seconds of active time. Collect the Transit token, escort the Civic group to the refuge in Service, or restore the link that opens the direct Residential to Civic ramp. Jobs appear in that order. An active job takes over the navigation marker. The core objective stays visible. Declining or running out of time advances the list and leaves the main route intact.
+Each job gets 20 seconds of active time. Collect the token in Transit Cut, escort the group from Civic Plaza to the refuge in Service Seam, then restore the link in Service Seam. In Contracts, Standard and Daily, Restore opens the ramp from Residential Wedge to Civic Plaza. Quick and Field training already have that shortcut. Restore opens the Transit Cut–Service Seam ramp there.
 
-A successful job offers up to 20 HP or a seeded perk. Two perk slots are reserved for required milestones. If both optional perk slots are full, recovery is the only offer. Pause and choices stop the clock. Release movement and confirm on a fresh press.
+An active job takes over the navigation marker. Declining or running out of time advances the list and leaves the main route intact.
+
+A successful job offers up to 20 HP of healing or a perk. Once you have two optional perks, only healing is offered. Pausing or choosing a reward stops the clock. Release movement and action controls before confirming.
 
 ## Verification
 

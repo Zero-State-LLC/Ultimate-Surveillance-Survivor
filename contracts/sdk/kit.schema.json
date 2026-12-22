@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uss.invalid/sdk/001/kit.schema.json",
+  "title": "Single-file .usskit envelope",
+  "type": "object",
+  "required": ["project", "sha256"],
+  "additionalProperties": false,
+  "properties": {"project": {"$ref": "project.schema.json"}, "sha256": {"$ref": "pin.schema.json#/$defs/sha256"}}
+}

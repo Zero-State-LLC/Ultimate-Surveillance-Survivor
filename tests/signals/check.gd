@@ -1,6 +1,8 @@
 extends SceneTree
 ## U06 / A03 / A07. Exercise the captions used for drawing. Native layout
 ## and motion require separate review.
+# The shipped encounter camera offset (lab/encounter/main.gd VIEW, 45 degrees).
+var SHIPPED_VIEW: Vector3 = load("res://main.gd").VIEW
 func _initialize():
 	call_deferred("_test")
 
@@ -21,7 +23,7 @@ func _test():
 		return
 	frame.contact.recoveryFloor = 450
 	view.present(frame,[],false,false)
-	if view.captions().feedback!="Break +150   •   Floor 500":
+	if view.captions().feedback!="Destroy +150 Exposure • Floor 500":
 		print("FAIL missing camera cost")
 		quit(1)
 		return
@@ -60,7 +62,7 @@ func _test():
 		return
 	var cam := Camera3D.new()
 	root.add_child(cam)
-	cam.position = Vector3(7,25,14)
+	cam.position = SHIPPED_VIEW
 	cam.look_at(Vector3.ZERO)
 	camera.y = 128
 	camera.z = -512

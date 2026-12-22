@@ -1,6 +1,8 @@
 extends SceneTree
 ## U-16 / A02 A05 A14. Check projected guidance on the native review tape.
 ## Geometry can detect occlusion but cannot establish human readability.
+# The shipped encounter camera offset (lab/encounter/main.gd VIEW, 45 degrees).
+var SHIPPED_VIEW: Vector3 = load("res://main.gd").VIEW
 var route := preload("res://route.gd").new()
 var marks := preload("res://signals.gd").new()
 var camera := Camera3D.new()
@@ -28,7 +30,7 @@ func _test():
 		var frame := route.state
 		var p: Dictionary = frame.player
 		var origin := Vector3(p.x,p.y,p.z)/256.0
-		camera.position = origin+Vector3(7,25,14)
+		camera.position = origin+SHIPPED_VIEW
 		camera.look_at(origin)
 		marks.present(frame,[],false,false)
 		var guide: Dictionary = marks.nearest_guide(camera)

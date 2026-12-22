@@ -37,7 +37,8 @@ func record(game,folder: String) -> bool:
 		var p: Dictionary = route.state.player
 		if scene.district!="Residential Wedge" or scene.atmosphere!="clear" or scene.time_of_day!="dusk" or p.facingX!=127 or p.facingZ!=0:
 			return false
-		if scene.cutaways != int(tick>=558 and tick<591):
+		# Encounter view v2 (45 degrees) cuts the mount from tick 551; it was 558 at 58.
+		if scene.cutaways != int(tick>=551 and tick<591):
 			return false
 		frames.append({"tick":tick,"cutaways":scene.cutaways,"player_q8":Vector3i(p.x,p.y,p.z),
 			"camera":view.get_camera_3d().global_position})

@@ -81,6 +81,32 @@ func _test():
 	check("Core complete" in net.captions().checkpoint and overlay.contract_goal().is_empty(),"all clear")
 	large.present(frame,false,false,{},0,"",net.captions(),false)
 	screen(["Token","20 s","Y   Accept","J   Decline"])
+	# C1 / A02. Time starts on acceptance. A pending job should yield to
+	# the encounter, but the countdown for an accepted job stays in view.
+	check("20 s on accept" in net.captions().side,"distinguish an offer from a countdown")
+	var approach := frame.duplicate(true)
+	approach.player.merge(slots.moderate,true)
+	approach.moderate = {"status":"waiting","target":slots.moderate}
+	net.compact = true
+	net.present(approach,[],false,false)
+	check(net.captions().side.is_empty() and "Moderate" in net.captions().checkpoint,"defer distant job on boss approach")
+	approach.moderate.merge({"status":"active","phase":1,"hp":600,"maxHp":600,"transitionUntil":0,"vulnerableFrom":0,
+		"vulnerableUntil":0,"forecast":{},"policy":"safety","nextPolicy":""},true)
+	check(net.captions().side.is_empty() and "Safety" in net.captions().policy,"defer offers during combat")
+	check(net.has_method("confirm_offer"),"unseen choices must be previewed before acceptance")
+	if net.has_method("confirm_offer"):
+		check(not net.confirm_offer(approach),"first press must not commit a hidden offer")
+		check(not net.confirm_offer(approach),"a second event before a visible frame cannot commit")
+		approach.tick += 1
+		net.present(approach,[],false,false)
+		check("on accept" in net.captions().side and net.confirm_offer(approach),"visible offer allows a fresh decision")
+		approach.tick += 300
+		net.present(approach,[],false,false)
+		check(net.captions().side.is_empty(),"temporary offer expires")
+	approach.contracts.merge({"sideState":"active","remaining":61},true)
+	large.present(approach,false,false,{},0,"",net.captions(),false)
+	screen(["Token","1.1 s left","Safety"])
+	net.compact = false
 	net.present(frame,[],true,false)
 	large.present(frame,false,true,{},0,"",net.captions(),false)
 	screen(["L3   Accept","B   Decline"])
@@ -104,10 +130,38 @@ func _test():
 	font.base_font = ThemeDB.fallback_font
 	font.variation_embolden = 0.7
 	check(font.get_string_size(net.captions().side,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x <= 686,"normal side width")
+	for action in ["accept","decline"]:
+		var button := InputEventJoypadButton.new()
+		button.button_index = JOY_BUTTON_DPAD_RIGHT if action=="accept" else JOY_BUTTON_DPAD_DOWN
+		button.pressed = true
+		check(net.bindings.capture(action,button),"long button remap")
+	var remapped: String = net.captions().side
+	check("D-RIGHT" in remapped and "D-DOWN" in remapped and "20 s on accept" in remapped,"remapped timer")
+	check(font.get_string_size(remapped,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x <= 686,"remapped job width "+remapped)
+	large.present(frame,false,true,{},0,"",net.captions(),false)
+	screen(["D-RIGHT","D-DOWN","20 s on accept"])
 	c.side = ""
 	c.history.restore = "complete"
 	large.present(frame,false,true,{},0,"",net.captions(),false)
 	screen(["Token declined","Rescue failed","Restore complete"])
+	large.present(frame,true,true,{},0,"",{"quality":"high","reduced":true,"captions":true},false)
+	screen(["Token declined","Rescue failed","Restore complete","Release all controls","Resume"])
+	var report := frame.duplicate(true)
+	report.tick = 900
+	report.nodes.targetId = ""
+	report.contracts.merge({"history":{},"side":"token","sideState":"available","sideTarget":slots.token},true)
+	net.compact = true
+	net.present(report,[],false,false)
+	var after := report.duplicate(true)
+	after.tick += 1
+	after.contracts.merge({"history":{"token":"complete"},"side":"rescue","sideTarget":slots.rescue},true)
+	net.present(after,[],false,false)
+	after.tick += 107
+	net.present(after,[],false,false)
+	check(net.captions().feedback=="Token complete" and "Rescue" in net.captions().side,"outcome stays beside next opportunity")
+	after.tick += 1
+	net.present(after,[],false,false)
+	check(net.captions().feedback!="Token complete","acknowledgment expires at exactly 108 ticks")
 	frame.build.pending = "optional"
 	frame.build.options = ["heal","fieldDiscipline"]
 	large.present(frame,false,true,{},0,"",{},false)

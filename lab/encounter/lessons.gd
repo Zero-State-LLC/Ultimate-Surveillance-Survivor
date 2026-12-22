@@ -1,5 +1,7 @@
 extends RefCounted
 ## U-19. Guidance never consumes an input or waits for a required demonstration.
+const Info := preload("res://overlay.gd")
+const Source := preload("res://world_source.gd")
 var controls := preload("res://bindings.gd").new()
 var _tick := -1
 var _seen := false
@@ -38,7 +40,7 @@ func hint(state: Dictionary, pad: bool) -> String:
 	if state.terminal=="extracted":
 		return "Extraction complete. Try a full operation."
 	if state.terminal=="lockdown":
-		return "Lockdown at %d Exposure.\nBreak camera contact earlier." % state.contact.exposure
+		return "Lockdown at %d Exposure.\nBreak Camera contact earlier." % state.contact.exposure
 	if state.terminal:
 		return "Out of HP. Retry to practice your dodge."
 	if state.build.pending:
@@ -49,44 +51,51 @@ func hint(state: Dictionary, pad: bool) -> String:
 		return "Extraction is open.\nEnter an exit ring and hold your ground."
 	if state.tick==0:
 		var keys := controls.movement(false)
-		return ("Left stick" if pad else keys)+" to move. You fire automatically.\nTry the Camera field just above you."
+		if state.identity.rulesetVersion=="uss-rules-003":
+			return ("Left stick" if pad else keys)+" · Move into the Camera field.\nTap "+dodge+" to dodge behind the vent."
+		return ("Left stick" if pad else keys)+" to move. You fire automatically.\nMove into the Camera field above you."
 	if _seen:
+		if Info.camera_status(state.contact.cameras).overlap:
+			return "Camera contact from two fields.\nLeave both fields to break contact."
 		var escape := "Move out of the field."
 		if state.player.cooldownTicks<=1:
-			escape = "Aim out of the field and tap "+dodge+" to dodge."
+			escape = "Move clear. Tap "+dodge+" to dodge."
 		return "Camera contact raises Exposure.\n"+escape
 	if state.tick<_break_until:
-		return "Contact broken. Stay clear of fields\nto let Exposure recover."
+		return "Contact broken. Avoid Camera fields\nso Exposure can fall."
 	if state.pulse.sync:
-		return "Sync ready for up to 3 seconds.\nYour next enemy shot spends it."
+		return "Sync ready for up to 3 seconds.\nYour next shot at an enemy uses it."
 	if state.tick<_spent_until:
-		return "Sync spent on an automatic shot.\nOne charge powers one shot."
+		return "Sync spent. One charge boosts one shot."
 	if state.tick<_branch_until:
 		match state.build.branch:
 			"signalJammer":
-				return "Your Jammer can earn Sync.\nBlock 12 Exposure to power a shot."
+				return "Signal Jammer can earn Sync.\nBlock 12 Exposure to boost a shot."
 			"ghostStep":
 				return "Ghost Step can earn Sync.\nDodge a shot without taking damage."
 			"ricochetPulse":
-				return "Ricochet can earn Sync.\nDamage a node to power a shot."
+				return "Ricochet Pulse can earn Sync.\nHit a Camera or Relay to boost a shot."
 	var jobs: Dictionary = state.contracts
 	match jobs.core:
 		"cache":
 			if jobs.hold:
-				return "Stay in the Cache for 4 seconds.\nYour first upgrade comes next."
+				return "Stay in the Cache for 4 seconds.\nChoose a countermeasure next."
 			if not _dodged:
 				return "Move toward the Cache.\nTap "+dodge+" while moving to dodge."
 			return "Follow the Cache marker.\nStay in its ring for 4 seconds."
 		"pulse":
 			if not jobs.waves:
+				var reader := Info.nearby_reader(state)
+				if reader:
+					return "Bait a Cable Car across the strip.\nSidestep. It can shut CAM %s for %d s." % [reader,Source.CIVIC_TUNING.priorityTicks/60]
 				return "Enter the Pulse zone in Civic Plaza.\nSide jobs are optional."
 			if not _dodged:
-				return "Watch for attack warnings.\nMove sideways and tap "+dodge+" to dodge."
+				return "Watch for marked attacks.\nMove sideways. Tap "+dodge+" to dodge."
 			return "Clear three waves in Civic Plaza.\nKeep moving while you fire."
 		"disrupt":
 			if jobs.hold:
 				return "Relay suppressed.\nKeep it offline for 2 seconds."
-			return "Stand beside the marked relay.\nHold "+hold+" for 1 second to suppress it."
+			return "Stand beside the marked Relay.\nHold "+hold+" for 1 second to suppress it."
 	if "daemon" not in state.gates:
 		return "Face the Daemon at Grid Junction.\nDodge out of marked danger zones."
-	return "Defeat Moderate to open extraction.\nStep sideways to avoid the charge."
+	return "Defeat the Moderate to open extraction.\nSidestep lines. Leave marked circles."

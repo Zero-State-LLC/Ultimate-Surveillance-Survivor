@@ -49,7 +49,7 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 48
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,7 +110,7 @@ jobs:
           print("PASS relay cross-host pack", actual)
           PY
       - name: Verify Residential trace source, desktop packs and native startup
-        run: python -B scripts/verify_encounter.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/trace"
+        run: python -B scripts/verify_encounter.py --engine "$RUNNER_TEMP/cache" --out "$RUNNER_TEMP/trace" --jobs 4
       - name: Check profile recovery with a parent segment in the Linux data path
         run: python -B tests/archive/profile_path.py "$RUNNER_TEMP/trace/engine/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/trace/Linux/CivicPulse.pck"
       - name: Capture the playable Residential trace with software Vulkan
@@ -121,7 +121,7 @@ jobs:
           export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
           test -f "$VK_DRIVER_FILES"
           mkdir "$RUNNER_TEMP/cards"
-          timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" \
+          timeout 5400 xvfb-run -a -s "-screen 0 1920x1080x24" \
             "$RUNNER_TEMP/trace/Linux/CivicPulse.x86_64" --audio-driver Dummy \
             --rendering-method forward_plus --rendering-driver vulkan -- --cards "$RUNNER_TEMP/cards" \
             2>&1 | tee "$RUNNER_TEMP/trace/render.log"

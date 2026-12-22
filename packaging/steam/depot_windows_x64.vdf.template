@@ -1,9 +1,16 @@
 // SteamPipe Windows x64 Depot template for Ultimate Surveillance Survivor
-// Ships only the seven audited offline payload files; excludes keys, logs, and local profiles.
+// Ships only the eight audited offline payload files. Excludes keys, logs, and local profiles.
 
 "DepotBuild"
 {
 	"DepotID" "<REPLACE_WITH_WINDOWS_X64_DEPOT_ID>"
+
+	"FileMapping"
+	{
+		"LocalPath" "Civic Seam.cmd"
+		"DepotPath" "."
+		"Recursive" "0"
+	}
 
 	"FileMapping"
 	{

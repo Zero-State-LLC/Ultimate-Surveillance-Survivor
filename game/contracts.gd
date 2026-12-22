@@ -1,6 +1,6 @@
 extends RefCounted
 ## Phase 9, after node updates and death checks. One step per active movement tick.
-const World := preload("res://world_recipe.gd")
+const World := preload("res://sdk_city.gd")
 const RADIUS := 2 * preload("res://world_source.gd").TUNING.unit
 const CACHE_TICKS := 240
 const WAVE_COUNT := 3

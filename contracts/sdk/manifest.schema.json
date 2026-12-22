@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uss.invalid/sdk/001/manifest.schema.json",
+  "title": "Private Creator SDK 0.1 manifest",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "type",
+    "name",
+    "author",
+    "license",
+    "source",
+    "scope",
+    "sdk",
+    "rules",
+    "dependencies"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "uss-kit-001"},
+    "id": {"$ref": "pin.schema.json#/$defs/id"},
+    "version": {"$ref": "pin.schema.json#/$defs/version"},
+    "type": {"enum": ["city", "character"]},
+    "name": {"$ref": "#/$defs/label"},
+    "author": {"$ref": "#/$defs/label"},
+    "license": {"enum": ["original", "licensed"]},
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96,
+      "pattern": "^(?! )(?!.* (?![\\s\\S]))[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069\\ufeff]+(?![\\s\\S])"
+    },
+    "scope": {"const": "private"},
+    "sdk": {"const": "0.1"},
+    "rules": {"const": "uss-rules-001"},
+    "dependencies": {"type": "array", "minItems": 0, "maxItems": 3, "uniqueItems": true, "items": {"$ref": "pin.schema.json"}}
+  },
+  "$defs": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^(?! )(?!.* (?![\\s\\S]))[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069\\ufeff]+(?![\\s\\S])"
+    }
+  }
+}

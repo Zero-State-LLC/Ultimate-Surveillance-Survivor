@@ -1,5 +1,7 @@
 extends SceneTree
 ## #25 U-16 A03 A05 A14. Replay the moving camera around district card 1600.
+# The shipped encounter camera offset (lab/encounter/main.gd VIEW, 45 degrees).
+var SHIPPED_VIEW: Vector3 = load("res://main.gd").VIEW
 var failed := false
 
 func _initialize():
@@ -34,16 +36,18 @@ func run():
 		var frame := route.state
 		var p: Dictionary = frame.player
 		var origin := Vector3(p.x,p.y,p.z)/256.0
-		camera.position = origin+Vector3(7,25,14)
+		camera.position = origin+SHIPPED_VIEW
 		camera.look_at(origin)
 		overlay.set_view(frame,"",false,false,false)
 		var saved := frame.duplicate(true)
 		var tags := overlay.standard_tags(camera,frame)
 		check(tags.size()==2 and tags.has("125") and tags.has("126"),tick,"Drone or Vendor missing")
-		var protected: Array[Rect2] = [Rect2(905,460,110,135)]
+		# Courier and contact boxes sized for the 45 degree view: the courier
+		# stands 65 px tall there against 49.6 px at the old 58 degree view.
+		var protected: Array[Rect2] = [Rect2(887,434,146,179)]
 		for enemy in frame.pulse.enemies:
 			var foot := camera.unproject_position(Vector3(enemy.x,enemy.y,enemy.z)/256.0)
-			protected.append(Rect2(foot-Vector2(47,78),Vector2(94,122)))
+			protected.append(Rect2(foot-Vector2(62,103),Vector2(124,161)))
 		var cache := overlay.contract_goal()
 		cache.radius = 512
 		var ring := overlay.forecast_polygon(camera,cache)
@@ -87,12 +91,12 @@ func run():
 			var frame := route.state
 			var p: Dictionary = frame.player
 			var origin := Vector3(p.x,p.y,p.z)/256.0
-			camera.position = origin+Vector3(7,25,14)
+			camera.position = origin+SHIPPED_VIEW
 			camera.look_at(origin)
 			overlay.set_view(frame,"",false,false,false)
 			var tags := overlay.standard_tags(camera,frame)
 			var hits := overlay.hit_labels(camera,tags)
-			var reserved := [Rect2(605,219,710,44),Rect2(913,462,94,122)]
+			var reserved := [overlay.STANDARD_CAPTION,Rect2(898,437,124,161)]
 			for id in tags:
 				var tag: Rect2 = tags[id]
 				if last.has(id):

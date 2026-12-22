@@ -1,0 +1,74 @@
+{
+  "2432": {
+    "seed": "20261245",
+    "kit": "arcLoom",
+    "branch": "signalJammer",
+    "specialization": "deadAir",
+    "exit": "phoenixSteps",
+    "strafeTicks": 23,
+    "ticks": 20438,
+    "hp": 2,
+    "events": "1f97218ebeff5eeec523662e5a2384f89afe8025d71952058d6753d967cfa8e1",
+    "state": "1ef4f84445322a96ed021d9947f7968d04f36c0045a2221c0967652c1261cb8c"
+  },
+  "2435": {
+    "seed": "20261245",
+    "kit": "arcLoom",
+    "branch": "signalJammer",
+    "specialization": "shortMemory",
+    "exit": "phoenixSteps",
+    "strafeTicks": 23,
+    "ticks": 20438,
+    "hp": 2,
+    "events": "c929dbf71590250c618648df627181547ebdeea27efc27a5ffc1ce212cb2866c",
+    "state": "a9df8769bafcca2eba06dfeec3c6eafbabb54b17c85b7256411d073383818c3c"
+  },
+  "5294": {
+    "seed": "20261285",
+    "kit": "afterimage",
+    "branch": "signalJammer",
+    "specialization": "deadAir",
+    "exit": "phoenixSteps",
+    "strafeTicks": 25,
+    "ticks": 19171,
+    "hp": 2,
+    "events": "851558ab5b8542165e67398fffa1a9c3541938f2a88cd23a450f71353dbcbf2f",
+    "state": "90f12036a661a3cf0dc7c7cac6e766183777de682a5c590bb3ef1866f6b64841"
+  },
+  "5297": {
+    "seed": "20261285",
+    "kit": "afterimage",
+    "branch": "signalJammer",
+    "specialization": "shortMemory",
+    "exit": "phoenixSteps",
+    "strafeTicks": 25,
+    "ticks": 19171,
+    "hp": 2,
+    "events": "bebc623ccc9f62a64ed6054031ec1069841221794ca15270b77fe58d0ed6431e",
+    "state": "77e92b65972e7e3fe091895fd67ca201f7dbe7cb5d18cf6029a90062911b3cc0"
+  },
+  "4439": {
+    "seed": "20261273",
+    "kit": "afterimage",
+    "branch": "ricochetPulse",
+    "specialization": "closedCircuit",
+    "exit": "phoenixSteps",
+    "strafeTicks": 25,
+    "ticks": 18969,
+    "hp": 10,
+    "events": "8521569c2adb0b4dc77f49f8ed7867034acf76678faa9dfe3843ecde2bf553ce",
+    "state": "b96bb28d8eb916eb167432d0d34fba3c273ea1610caa2bb0d386ae99eeddfd39"
+  },
+  "3323": {
+    "seed": "20261258",
+    "kit": "civicPulse",
+    "branch": "ricochetPulse",
+    "specialization": "closedCircuit",
+    "exit": "transitExit",
+    "strafeTicks": 0,
+    "ticks": 22627,
+    "hp": 34,
+    "events": "3ae5e74e0866272b025b74589e8388fd4aeed2b678db2001003283528159ea2c",
+    "state": "6ab9bc320124164d4e583be6b2e5a3c706ce3b2df19d5f562d6b1b6b368b9ca4"
+  }
+}

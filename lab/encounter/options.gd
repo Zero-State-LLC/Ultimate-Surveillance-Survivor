@@ -35,6 +35,7 @@ const COUNT := 10
 var _row := 0
 var _pad := false
 var _error := ""
+var _session_only := false
 var _notice := ""
 
 
@@ -50,6 +51,7 @@ func open(saved: Dictionary, pad: bool) -> void:
 	values = checked(saved)
 	_row = 0
 	_pad = pad
+	_session_only = false
 	_error = ""
 	_notice = ""
 	show()
@@ -122,6 +124,8 @@ func _adjust(direction: int) -> String:
 	else:
 		var field: String = FIELDS[_row]
 		values[field] = not values[field]
+	_error = ""
+	_session_only = false
 	return "changed"
 
 
@@ -131,21 +135,23 @@ const DIM := Color("b1c6d3")
 const NAMES := ["Text size","Reduced motion","Captions","High contrast","Personal best ghost",
 	"Gamepad rumble","Graphics quality","Master volume","Effects volume","Music volume"]
 const HELP := [
-	"Enlarge the interface for easier reading during a run.",
+	"Enlarge text in runs and settings. The title menu stays the same.",
 	"Reduce character motion and visual effects while keeping danger cues.",
-	"Show written cues for important sounds.",
-	"Increase contrast to help important cues stand out.",
-	"Follow the route from your best verified run when the setup matches.",
+	"Show important sound cues as text, even when muted.",
+	"Darken panels and outline warnings and Camera fields.",
+	"Show your fastest verified run when the route and setup match.",
 	"Allow vibration on a compatible gamepad.",
 	"Choose Performance for smoother play or High for extra visual detail.",
 	"Set the volume of all audio. Choose 0% to mute the game.",
 	"Adjust cues and effects independently of the music.",
-	"Set the score volume without changing effects.",
+	"Adjust music without changing sound effects.",
 ]
 var _used := 0
 
 
-func set_error(message: String) -> void:
+func set_error(message: String, failed_save := false) -> void:
+	if failed_save:
+		_session_only = true
 	_error = message
 	_notice = ""
 	_refresh()
@@ -245,12 +251,13 @@ func _refresh() -> void:
 	elif _notice:
 		_line(1200,770,616,_notice,Palette.MINT,28,false,56)
 	else:
-		_line(1200,770,616,"Save to this device",DIM,28,false,56)
+		_line(1200,770,616,"Session only" if _session_only else "Save to this device",DIM,28,false,56)
 	_line(1200,830,616,("X" if _pad else "B")+"   Back up profile",Palette.MINT,28,false,56)
 	_line(64,972,498,"D-pad   Browse" if _pad else "↑ ↓   Browse",Palette.BLUE)
 	_line(580,972,616,"← →  /  A   Change" if _pad else "← →  /  Enter   Change",Palette.MINT)
-	_line(1200,972,656,("B" if _pad else "Esc")+"   Save and back",Color.WHITE,28,true)
-	accessibility_description = "%s: %s. %s" % [NAMES[_row], _value(_row), _error if _error else (_notice if _notice else HELP[_row])]
+	var back := "   Back" if _session_only else "   Save and back"
+	_line(1200,972,656,("B" if _pad else "Esc")+back,Color.WHITE,28,true)
+	accessibility_description = "%s: %s. %s" % [NAMES[_row], _value(_row), _error if _error else (_notice if _notice else ("Session only" if _session_only else HELP[_row]))]
 	for i in range(_used,get_child_count()):
 		var unused: Label = get_child(i)
 		unused.accessibility_name = ""

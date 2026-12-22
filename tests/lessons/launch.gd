@@ -33,7 +33,7 @@ func check() -> bool:
 	if not game.info.lesson.contains("Camera contact"):
 		return false
 	var box: Rect2 = game.info.lesson_bounds(game.get_viewport().get_camera_3d(),game.course.state)
-	if box.intersects(Rect2(605,219,710,44)):
+	if box.intersects(game.info.STANDARD_CAPTION):
 		return false
 	input(KEY_ESCAPE)
 	input(KEY_T)

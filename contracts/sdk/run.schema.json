@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uss.invalid/sdk/001/run.schema.json",
+  "title": "Custom history entry, full UT1 tape or retained summary",
+  "type": "object",
+  "required": ["schema", "lock", "receipt", "tape"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "uss-custom-run-001"},
+    "lock": {"$ref": "lock.schema.json"},
+    "receipt": {"$ref": "#/$defs/receipt"},
+    "tape": {
+      "oneOf": [
+        {"const": ""},
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1296111,
+          "pattern": "^UT1:[0-9a-f]{64}:(?:[0-9a-f]{6})+(?![\\s\\S])"
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "lock": {"properties": {"compiler": {"const": "uss-worldgen-001"}}},
+        "receipt": {
+          "properties": {
+            "identity": {
+              "properties": {"generatorVersion": {"const": "uss-worldgen-001"}, "arenaVersion": {"const": "uss-civic-seam-001"}}
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "lock": {"properties": {"compiler": {"const": "uss-kit-worldgen-001"}}},
+        "receipt": {
+          "properties": {
+            "identity": {
+              "properties": {"generatorVersion": {"const": "uss-kit-worldgen-001"}, "arenaVersion": {"const": "uss-kit-city-001"}}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "identity": {
+      "type": "object",
+      "required": [
+        "rulesetVersion",
+        "contentVersion",
+        "arenaVersion",
+        "generatorVersion",
+        "commandVersion",
+        "replayVersion",
+        "profileVersion",
+        "mode",
+        "seed",
+        "difficulty",
+        "loadout",
+        "recipeDigest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "rulesetVersion": {"const": "uss-rules-001"},
+        "contentVersion": {"const": "uss-content-001"},
+        "arenaVersion": {"type": "string"},
+        "generatorVersion": {"type": "string"},
+        "commandVersion": {"const": "uss-command-001"},
+        "replayVersion": {"const": "uss-replay-001"},
+        "profileVersion": {"const": "uss-save-001"},
+        "mode": {"enum": ["quick", "standard"]},
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(?:0|[1-9][0-9]{0,19})(?![\\s\\S])"
+        },
+        "difficulty": {"enum": ["assist", "normal", "hard"]},
+        "loadout": {"enum": ["civicPulse", "chorus", "afterimage", "arcLoom"]},
+        "recipeDigest": {"$ref": "pin.schema.json#/$defs/sha256"}
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "required": [
+        "schema",
+        "identity",
+        "date",
+        "outcome",
+        "durationTicks",
+        "highestDetection",
+        "peakExposure",
+        "finalExposure",
+        "damageCauses",
+        "counters",
+        "cameras",
+        "contracts",
+        "upgrades",
+        "stateDigest",
+        "eventsDigest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "uss-receipt-001"},
+        "identity": {"$ref": "#/$defs/identity"},
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^(?!0000)[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])(?![\\s\\S])"
+        },
+        "outcome": {"enum": ["death", "extracted", "abandoned", "invalid", "lockdown"]},
+        "durationTicks": {"type": "integer", "minimum": 1, "maximum": 216000},
+        "highestDetection": {"enum": ["hidden", "observed", "tracked", "hunted", "lockdown"]},
+        "peakExposure": {"type": "integer", "minimum": 0, "maximum": 1000},
+        "finalExposure": {"type": "integer", "minimum": 0, "maximum": 1000},
+        "damageCauses": {"type": "object", "additionalProperties": {"$ref": "#/$defs/count"}},
+        "counters": {
+          "type": "object",
+          "required": ["shots", "dodges", "syncSpent", "defeated", "damageTaken", "damageDealt"],
+          "additionalProperties": false,
+          "properties": {
+            "shots": {"$ref": "#/$defs/count"},
+            "dodges": {"$ref": "#/$defs/count"},
+            "syncSpent": {"$ref": "#/$defs/count"},
+            "defeated": {"$ref": "#/$defs/count"},
+            "damageTaken": {"$ref": "#/$defs/count"},
+            "damageDealt": {"$ref": "#/$defs/count"}
+          }
+        },
+        "cameras": {
+          "type": "object",
+          "required": ["active", "total", "destroyed", "blackout", "suppressed"],
+          "additionalProperties": false,
+          "properties": {
+            "active": {"$ref": "#/$defs/count"},
+            "total": {"$ref": "#/$defs/count"},
+            "destroyed": {"$ref": "#/$defs/count"},
+            "blackout": {"type": "boolean"},
+            "suppressed": {"$ref": "#/$defs/count"}
+          }
+        },
+        "contracts": {
+          "type": "object",
+          "required": ["core", "cleared", "history", "side", "sideState", "daemon", "moderate", "exit"],
+          "additionalProperties": false,
+          "properties": {
+            "core": {"enum": ["cache", "pulse", "disrupt", "done"]},
+            "cleared": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {"enum": ["cache", "pulse", "disrupt"]}
+            },
+            "history": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "token": {"enum": ["failed", "declined", "complete"]},
+                "rescue": {"enum": ["failed", "declined", "complete"]},
+                "restore": {"enum": ["failed", "declined", "complete"]}
+              }
+            },
+            "side": {"enum": ["", "token", "rescue", "restore"]},
+            "sideState": {"enum": ["available", "active", "failed", "declined", "complete"]},
+            "daemon": {"type": "boolean"},
+            "moderate": {"type": "boolean"},
+            "exit": {"enum": ["", "phoenixSteps", "serviceGate", "transitExit"]}
+          }
+        },
+        "upgrades": {
+          "type": "object",
+          "required": ["branch", "specialization", "milestones", "perks"],
+          "additionalProperties": false,
+          "properties": {
+            "branch": {"enum": ["", "signalJammer", "ricochetPulse", "ghostStep"]},
+            "specialization": {"enum": ["", "deadAir", "shortMemory", "longWire", "closedCircuit", "longFade", "slipstream"]},
+            "milestones": {"type": "integer", "minimum": 0, "maximum": 2},
+            "perks": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 4,
+              "uniqueItems": true,
+              "items": {
+                "enum": ["vitality", "quickRecovery", "fieldDiscipline", "kineticCadence", "breachGuard", "tacticalReserve"]
+              }
+            }
+          }
+        },
+        "stateDigest": {"$ref": "pin.schema.json#/$defs/sha256"},
+        "eventsDigest": {"$ref": "pin.schema.json#/$defs/sha256"}
+      }
+    }
+  }
+}

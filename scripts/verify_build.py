@@ -9,6 +9,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -167,6 +168,7 @@ class Build:
         self.project = out / "src"
         self.game = self.project / "game"
         self.historical_leaks = set()
+        self._log_lock = threading.Lock()
 
     def stage(self, archive):
         if archive:
@@ -228,7 +230,7 @@ class Build:
             row["log_sha256"] = digest(log) if log.is_file() else None
             if engine_log is not None and engine_log.is_file():
                 row["engine_log_sha256"] = digest(engine_log)
-            with (self.out / "runs.jsonl").open("a", encoding="utf-8") as stream:
+            with self._log_lock, (self.out / "runs.jsonl").open("a", encoding="utf-8") as stream:
                 print(json.dumps(row), file=stream)
 
     def export(self, title):

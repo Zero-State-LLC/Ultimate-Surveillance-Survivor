@@ -7,7 +7,7 @@ var appeal := preload("res://appeal.gd").new()
 
 
 const SUBJECTS := ["Camera contact","Contact broken","Cache","Sync ready","Sync spent","Jammer",
-	"Pulse zone","three waves","marked relay","Daemon","Moderate","Extraction is open",
+	"Pulse zone","three waves","marked Relay","Daemon","Moderate","Extraction is open",
 	"extraction ring","Extraction complete"]
 var witnessed := {}
 var last := ""

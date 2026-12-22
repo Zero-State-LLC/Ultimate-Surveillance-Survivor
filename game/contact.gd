@@ -1,6 +1,7 @@
 extends RefCounted
-## Fixed Camera contact for admitted Civic Seam 001 recipes.
-const U := preload("res://world_source.gd").TUNING.unit
+## Fixed Camera contact for admitted Civic Seam recipes.
+const Source := preload("res://world_source.gd")
+const U := Source.TUNING.unit
 const CONFIDENCE_GAIN := 12
 const SPIKE := 150
 const FLOOR_STEP := 50
@@ -35,6 +36,70 @@ static func floor_after_loss(current: int) -> int:
 	return mini(FLOOR_LIMIT,current+FLOOR_STEP)
 
 
+static func _bounds(box: Dictionary) -> Rect2i:
+	return Rect2i(box.x0, box.z0, box.x1 - box.x0, box.z1 - box.z0)
+
+
+# Remove the shadow interior. Adjacent tiles share closed edges so the
+# projected perimeter has no gaps and a graze of the lit rim still counts.
+static func _subtract(spans: Array[Rect2i], shadow: Rect2i) -> Array[Rect2i]:
+	var result: Array[Rect2i] = []
+	for span in spans:
+		var cut := span.intersection(shadow)
+		if not cut.has_area():
+			result.append(span)
+			continue
+		var lo := span.position
+		var hi := span.end
+		if cut.position.y > lo.y:
+			result.append(Rect2i(lo.x, lo.y, span.size.x, cut.position.y - lo.y))
+		if cut.end.y < hi.y:
+			result.append(Rect2i(lo.x, cut.end.y, span.size.x, hi.y - cut.end.y))
+		if cut.position.x > lo.x:
+			result.append(Rect2i(lo.x, cut.position.y, cut.position.x - lo.x, cut.size.y))
+		if cut.end.x < hi.x:
+			result.append(Rect2i(cut.end.x, cut.position.y, hi.x - cut.end.x, cut.size.y))
+	return result
+
+
+# Authored cardinal optics. Each blocker masks its full width from the
+# near face to the far rim. Outward edges flare by 1 m per depth step.
+static func _civic_field(socket: Dictionary, pad: Dictionary, mount: Dictionary, blockers: Array) -> Array:
+	var a: Array = socket.aperture
+	var window := Rect2i(a[0], a[1], a[2]-a[0], a[3]-a[1]).intersection(_bounds(pad))
+	var spans: Array[Rect2i] = [window]
+	var lens := _bounds(mount).get_center()
+	var axis := 1 if socket.x == lens.x else 0
+	var across := 1 - axis
+	var forward: bool = Vector2i(socket.x,socket.z)[axis] > lens[axis]
+	for box in blockers:
+		if box.surface != pad.id or not (box.coverMask & Source.CIVIC_TUNING.sightMask):
+			continue
+		var mask := _bounds(box)
+		if not window.intersects(mask):
+			continue
+		var lo := mask.position
+		var hi := mask.end
+		if forward:
+			hi[axis] = window.end[axis]
+		else:
+			lo[axis] = window.position[axis]
+		while lo[axis] < hi[axis]:
+			spans = _subtract(spans, Rect2i(lo, hi-lo))
+			if lo[across] < lens[across]:
+				lo[across] -= U
+			if hi[across] > lens[across]:
+				hi[across] += U
+			if forward:
+				lo[axis] += Source.CIVIC_TUNING.shadowStep * U
+			else:
+				hi[axis] -= Source.CIVIC_TUNING.shadowStep * U
+	var field := []
+	for span in spans:
+		field.append({"x0":span.position.x, "z0":span.position.y, "x1":span.end.x, "z1":span.end.y})
+	return field
+
+
 func reset(recipe: Dictionary, network := false) -> Dictionary:
 	_state = {"cameras":[], "exposure":0, "detection":"hidden", "clearTicks":0, "recoveryFloor":0}
 	_alerts = Alerts.new(recipe) if network else null
@@ -44,15 +109,23 @@ func reset(recipe: Dictionary, network := false) -> Dictionary:
 	var by_id := {}
 	for row in recipe.surfaces + recipe.solids:
 		by_id[row.id] = row
+	var civic: bool = recipe.request.generatorVersion == Source.CIVIC_TUNING.generatorVersion
+	var blockers: Array = recipe.solids + recipe.screens if civic else []
 	for socket in recipe.sockets:
 		if socket.kind != "camera":
 			continue
-		var field := _field(socket, by_id[socket.surface], by_id[socket.mount])
+		var pad: Dictionary = by_id[socket.surface]
+		var mount: Dictionary = by_id[socket.mount]
+		var field := _civic_field(socket, pad, mount, blockers) if civic else _field(socket, pad, mount)
 		_fields[socket.id] = field
-		_state.cameras.append({"id":socket.id, "surface":socket.surface,
+		var camera := {"id":socket.id, "surface":socket.surface,
 			"x":socket.x, "y":socket.y, "z":socket.z, "field":field,
 			"status":"active", "mode":"fixed", "alive":true, "integrity":3,
-			"contact":false, "confidence":0})
+			"contact":false, "confidence":0}
+		if civic:
+			camera.sensor = socket.sensor
+			camera.mount = socket.mount
+		_state.cameras.append(camera)
 	return snapshot()
 
 

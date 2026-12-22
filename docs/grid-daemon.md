@@ -1,15 +1,15 @@
 # Grid Junction · Improper Search Daemon
 
-Start [District Contracts](district-contracts.md) with `-- --contracts`. Clear the cache, defeat three waves and disrupt the Grid Relay. Approach within five metres of the new bell marker. The bell and its phase bands use original Godot geometry, materials and animation. Reduced motion fixes the pose and keeps the phase silhouette.
+Start [District Contracts](district-contracts.md) with `-- --contracts`. Hold the Cache, clear three waves in Civic Plaza and disrupt the marked Relay in Grid Junction. Move within 5 m of the bell to face the Daemon. Reduced motion keeps the bell still and preserves the outline of each phase.
 
 ## Reading the fight
 
 - The first phase pursues and projects a ring on the ground. Cross the outline before impact or dodge through the pulse. Both inner and outer edges count as hits. Cover does not block the floor hazard.
-- At 70% and 35% HP the bell closes for 90 ticks. A hit stops at the current boundary. The HUD announces the next phase and blocked damage.
-- The second phase alternates offset rings. During a relay opening, stand within two metres of the bell's original pad and hold E or RB for 30 uninterrupted ticks. This relay is a boss interaction at slot 115, separate from the network Relay you may already have destroyed. Disrupt once in phase two, or during each phase-three warning. This cancels the pulse and gives the next 120 ticks a 50% damage bonus rounded up.
+- At 70% and 35% HP the bell closes for 1.5 seconds. Damage stops at each threshold. The HUD announces the next phase.
+- The second phase alternates offset rings. When the Daemon’s Relay opens, stand within 2 m of the bell’s original pad and hold E or RB for 0.5 seconds. This is a different Relay from the one in the contract. Disrupt once in phase two or during each phase-three warning. Each disruption cancels the pulse and grants 50% more damage for 2 seconds, rounded up.
 - The last phase interleaves the rings and calls for up to two reinforcements per wide pulse. The director warns before arrival and caps summoned actors at six. Recovery also exposes the bell. Direct damage remains viable.
 
-Surviving the final hit clears summoned hazards, opens Authority Court, sets Exposure to 700 and grants 120 protected ticks. Choose a second milestone perk. Death on the same tick ends the run before the unlock. Court's Moderate and extraction are separate tickets.
+Survive the final hit to open [Authority Court](authority-court.md). Exposure resets to 700 and you have 2 seconds of protection. Choose a second milestone perk in Contracts, Standard or Daily. If you die at the same moment the Daemon falls, the run ends before the Court opens.
 
 ## Interrupt timing and escape
 

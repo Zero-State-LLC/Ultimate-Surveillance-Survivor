@@ -12,18 +12,20 @@ With the [locked archives](u01-oracle-and-shell.md) and a fresh output path run
 python3 -B scripts/verify_encounter.py --engine ../cache --out ../trace-build
 ```
 
-Run the unsigned Linux/CivicPulse.x86_64 or Windows/CivicPulse.exe from that build with its adjacent pack. For an editor session with Godot 4.7.2 and no templates, stage a fresh directory using
+The packaged game opens on the title screen. Start Quick, pause with Esc or Start and press N or LB to switch to Residential trace. For an editor session with Godot 4.7.2 and no templates, stage a fresh directory using
 
 ```sh
 python3 -B -c 'from scripts.verify_encounter import stage, Path; stage(Path("../trace-editor").resolve())'
 godot --path ../trace-editor
 ```
 
-Use WASD, arrows, the left stick or D-pad. Space, right click or A dodges. Tab, left click or X cycles targets. Escape, Enter or Start pauses and resumes. Release movement to resume. R or Y restarts. M or Back toggles sound. Q quits, as does B while paused or finished. Append `-- --high` for the higher detail preset. With an existing output directory, `-- --cards /absolute/output` drives the actual native scene through the capture route. Four frames cover spawn, incoming forecasts, field contact and the return after a dodge. A second route records incoming damage and Sync at tick 65, Observed at 205, recovery at 289 and completion at 291.
+Use WASD, arrows, the left stick or D-pad. Space, right click or A dodges. Tab, left click or X cycles targets. Escape, Enter or Start pauses and resumes. Release movement and action controls before resuming. R or Y restarts. M or Back toggles sound. While paused or after a result, Q or B quits the game.
+
+Append `-- --high` for the higher detail preset. With an existing output directory, `-- --cards /absolute/output` drives the actual native scene through the capture route. Four frames cover spawn, incoming forecasts, field contact and the return after a dodge. A second route records incoming damage and Sync at tick 65, Observed at 205, recovery at 289 and completion at 291.
 
 ## Network practice
 
-Press N or the left shoulder button before moving, while paused or after a result to switch exercises. Alternatively start with `-- --network`. Move within 2 m of a Camera or Relay. Hold E or the right shoulder for one second to suppress it for two seconds. Release, leave the circle or take damage to cancel a hold. While holding the interaction button, tap Tab, left click or X to spend a shot on the node. Each hit removes one integrity. A Camera needs three hits and a Relay needs four. Camera destruction permanently reduces coverage, costs 150 Exposure once and raises the recovery floor by 50 until the 500 cap. The [alert rules](u06-alerts.md) describe how a disabled link changes incoming pressure.
+While paused or after a result, press N or LB to switch exercises. At the very start, use N or the gamepad button assigned to Select exit. Alternatively start with `-- --network`. Move within 2 m of a Camera or Relay. Hold Interact for one second to suppress it for two seconds. Release, leave the circle or take damage to cancel a hold. To spend a shot on the node, hold Interact and tap Cycle target. With default controls, hold E and tap Tab or left click, or hold RB and tap X. Each hit removes one integrity. A Camera needs three hits and a Relay needs four. Camera destruction permanently reduces coverage, costs 150 Exposure once and raises the recovery floor by 50 until the 500 cap. The [alert rules](u06-alerts.md) describe how a disabled link changes incoming pressure.
 
 The `civic-network-002` practice identity opens all seven lab pads, including the two normally gated approaches. It uses the unbranched duration in [tuning](../specs/tuning-and-encounters.md). The 180-tick table value applies to Jammer, which the [node probes](u06-nodes.md) test separately. No branch is earned here. Practice continues through Lockdown and Blackout. Death and retry still apply. Nothing unlocks or grants rewards in the title. The graph, commands and marks are fictional.
 

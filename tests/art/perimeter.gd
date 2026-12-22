@@ -1,5 +1,7 @@
 extends SceneTree
 ## #24 A03 A14. Project the perimeter of a stepped Camera field without tile seams.
+# The shipped encounter camera offset (lab/encounter/main.gd VIEW, 45 degrees).
+var SHIPPED_VIEW: Vector3 = load("res://main.gd").VIEW
 var failed := false
 
 func _initialize():
@@ -27,7 +29,7 @@ func run():
 	var corners := [Vector2(-2,-3),Vector2(2,-3),Vector2(2,-1),Vector2(0,-1),
 		Vector2(0,1),Vector2(2,1),Vector2(2,2),Vector2(-2,2)]
 	for offset in [Vector3.ZERO,Vector3(3,1,-2)]:
-		camera.position = Vector3(7,25,14)+offset
+		camera.position = SHIPPED_VIEW+offset
 		camera.look_at(offset)
 		var quiet: Dictionary = view.field_perimeter(camera,field,384,false)
 		var live: Dictionary = view.field_perimeter(camera,field,384,true)
@@ -56,7 +58,7 @@ func run():
 	check(route.extraction("20261212","chorus","assist"),"failed to start Contracts")
 	for sensor in route.state.contact.cameras:
 		var origin := Vector3(sensor.x,sensor.y,sensor.z)/256.0
-		camera.position = origin+Vector3(7,25,14)
+		camera.position = origin+SHIPPED_VIEW
 		camera.look_at(origin)
 		var outline: Dictionary = view.field_perimeter(camera,sensor.field,sensor.y,false)
 		check(outline.edges.size()==24,"%s stepped mount" % sensor.id)

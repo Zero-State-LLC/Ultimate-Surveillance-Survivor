@@ -2,7 +2,7 @@
 
 > **Gate Notice:** External distribution remains **blocked** until [Issue #31](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/31) (root `LICENSE`, `NOASSERTION` clearance, Authenticode signing), [Gate 1 / #24](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/24), [A02 / #28](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/28), [A14/A20 / #33](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/33), and [Issue #34](https://github.com/Zero-State-LLC/Ultimate-Surveillance-Survivor/issues/34) are cleared with owner authorization.
 
-All channels distribute the same **7 audited offline payload members** (`CivicPulse.exe`, `CivicPulse.pck`, `Tutorial.cmd`, `Operations.cmd`, `README.txt`, `Godot-notices.json`, `provenance.json`) with zero forced online accounts, zero DRM, and zero telemetry.
+The Windows ZIP has **8 audited offline members** (`Civic Seam.cmd`, `CivicPulse.exe`, `CivicPulse.pck`, `Tutorial.cmd`, `Operations.cmd`, `README.txt`, `Godot-notices.json`, `provenance.json`). Civic Seam uses its own local profile. The older launchers retain their previous behavior.
 
 ## 1. Private Engineering ZIP (Default Channel)
 

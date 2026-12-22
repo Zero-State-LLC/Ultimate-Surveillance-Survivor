@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uss.invalid/sdk/001/city.schema.json",
+  "title": "Seven ordered district roles",
+  "type": "object",
+  "required": ["layout", "theme", "districts"],
+  "additionalProperties": false,
+  "properties": {
+    "layout": {"enum": ["harbor", "compact", "standard"]},
+    "theme": {"enum": ["slate", "harbor", "moss"]},
+    "districts": {"type": "array", "minItems": 7, "maxItems": 7, "uniqueItems": true, "items": {"$ref": "#/$defs/district"}}
+  },
+  "$defs": {
+    "district": {
+      "type": "object",
+      "required": ["name", "x", "z", "height", "cover", "spawn", "camera", "relay", "facade"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^(?! *(?![\\s\\S]))[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u2029]+(?![\\s\\S])"
+        },
+        "x": {"type": "integer", "minimum": -4, "maximum": 4},
+        "z": {"type": "integer", "minimum": -4, "maximum": 4},
+        "height": {"type": "integer", "minimum": 0, "maximum": 4},
+        "cover": {"enum": [-13, -10, 0, 10, 13]},
+        "spawn": {"enum": [-8, 0, 8]},
+        "camera": {"type": "integer", "minimum": -14, "maximum": -12},
+        "relay": {"type": "integer", "minimum": 5, "maximum": 7},
+        "facade": {"enum": ["brick", "glass", "steel"]}
+      }
+    }
+  }
+}

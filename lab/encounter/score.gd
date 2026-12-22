@@ -1,6 +1,13 @@
 extends Node
 ## #25 U-16 / M09. "Last Transfer", original eight-bar D minor loop.
 ## 112.5 bpm. No samples, external assets, gameplay clocks or random state.
+## Layers follow soundscape.gd intensity: bed always, rhythm from tier 1, Court ostinato at tier 2.
+## A boss phase change breaks the rhythm for half a second while the score bends up a semitone per
+## phase; the break changes only levels and pitch, never restarting a stem. A rewound tick (retry)
+## restarts every stem from bar one, unducked. Music bus, own ducking, each fact heard once.
+const Soundscape := preload("res://soundscape.gd")
+const Mix := preload("res://mix.gd")
+const BREAK := 0.5
 const RATE := 12000
 const STEP := 1600 # one sixteenth
 const HARMONY := [
@@ -16,11 +23,18 @@ var _enabled := false
 var _gain := 0.0
 var _duck := 0.0
 var _pressure := 0
+var _intensity := 0
+var _shift := 0
+var _break := 0.0
+var _last_tick := -1
+var _last_event := [-1,-1]
 var _levels := [1.0,0.0,0.0]
 
 func _ready():
+	Mix.ensure()
 	for i in 3:
 		var voice := AudioStreamPlayer.new()
+		voice.bus = Mix.MUSIC
 		add_child(voice)
 		_voices.append(voice)
 	_render.start(_compose,Thread.PRIORITY_LOW)
@@ -30,18 +44,23 @@ func set_level(db: float):
 	_play()
 
 func present(state: Dictionary, events: Array, muted: bool, paused: bool):
-	var contact: Dictionary = state.get("contact",{})
-	var sensed: bool = contact.get("detection","hidden") != "hidden" or contact.get("cameras",[]).any(func(c): return c.contact)
-	var boss: bool = state.get("daemon",{}).get("status") == "active" or state.get("moderate",{}).get("status") == "active"
-	_pressure = 2 if boss or state.get("extraction",{}).get("active","") else int(sensed)
+	var tick: int = state.get("tick",0)
+	if tick < _last_tick:
+		_rewind()
+	_last_tick = tick
+	_intensity = Soundscape.intensity(state)
+	_pressure = Soundscape.tier(_intensity)
+	var shift := Soundscape.phase_shift(state)
+	if shift != _shift:
+		_shift = shift
+		_break = BREAK
+		_levels[1] = 0.0
+		_levels[2] = 0.0
 	_enabled = not muted and not paused
+	var player_id = state.get("player",{}).get("id")
 	for event in events:
-		match event.eventType:
-			"warning","arrivalWarning","cameraContact","alertDelivered","detectionChanged","daemonPhase","moderatePhase":
-				_duck = 0.74
-			"damage":
-				if event.get("secondaryId") == state.get("player",{}).get("id"):
-					_duck = 0.74
+		if Soundscape.fresh(event,_last_event) and Soundscape.critical(event,player_id):
+			_duck = Mix.HOLD
 	if not _enabled:
 		_duck = 0.0
 	_play()
@@ -53,13 +72,40 @@ func _process(delta: float):
 			_voices[i].stream = tracks[i]
 		_play()
 	_duck = maxf(0,_duck-delta)
+	_break = maxf(0,_break-delta)
+	var pitch := pow(2.0,_shift/12.0)
+	for voice in _voices:
+		if not is_equal_approx(voice.pitch_scale,pitch):
+			voice.pitch_scale = move_toward(voice.pitch_scale,pitch,delta*0.3)
 	for i in _voices.size():
-		_levels[i] = move_toward(_levels[i],1.0 if i<=_pressure else 0.0,delta*4)
+		_levels[i] = move_toward(_levels[i],_target(i),delta*4)
 	_mix()
+
+# Layer level for the current intensity. The rhythm swells within its tier.
+func _target(i: int) -> float:
+	if i == 0:
+		return 1.0
+	if _break > 0 or i > _pressure:
+		return 0.0
+	if i == 1:
+		return 1.0 if _pressure >= 2 else 0.55+0.45*clampf((_intensity-20)/40.0,0,1)
+	return 0.7+0.3*clampf((_intensity-60)/40.0,0,1)
+
+# Retry: start clean from bar one at the calm level.
+func _rewind():
+	_levels = [1.0,0.0,0.0]
+	_break = 0.0
+	_duck = 0.0
+	_last_event = [-1,-1]
+	_shift = 0
+	for voice in _voices:
+		voice.pitch_scale = 1.0
+		if voice.playing:
+			voice.play(0.0)
 
 func _mix():
 	for i in _voices.size():
-		var db := _gain-12-12*minf(1,_duck/0.32)+linear_to_db(maxf(0.00001,_levels[i]))
+		var db := _gain-12-12*Mix.depth(_duck)+linear_to_db(maxf(0.00001,_levels[i]))
 		if not is_equal_approx(db,_voices[i].volume_db):
 			_voices[i].volume_db = db
 

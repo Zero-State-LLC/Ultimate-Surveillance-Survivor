@@ -1,6 +1,8 @@
 extends SceneTree
 ## #24/#33 A03/A04/A14. Enemy tag visibility, node clearance and leader-line routing
 ## at both 100% and 200% text sizes across the native review routes.
+# The shipped encounter camera offset (lab/encounter/main.gd VIEW, 45 degrees).
+var SHIPPED_VIEW: Vector3 = load("res://main.gd").VIEW
 const SCREEN := Rect2(0,0,1920,1080)
 var camera := Camera3D.new()
 var overlay: Control
@@ -40,7 +42,7 @@ func seg_hits_poly(a: Vector2, b: Vector2, poly: PackedVector2Array) -> bool:
 func inspect_frame(frame: Dictionary, label: String):
 	var before := frame.duplicate(true)
 	var origin := point(frame.player)
-	camera.position = origin+Vector3(7,25,14)
+	camera.position = origin+SHIPPED_VIEW
 	camera.look_at(origin)
 	var player2d := camera.unproject_position(origin)
 	var courier := Rect2(player2d-Vector2(36,60),Vector2(72,88))

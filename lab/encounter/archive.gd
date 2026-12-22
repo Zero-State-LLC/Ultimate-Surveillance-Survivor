@@ -2,6 +2,9 @@ extends RefCounted
 ## Local profile storage only. Playback and best promotion require separate verification.
 const ROOT := "user://ultimate-v3"
 const VERSION := preload("res://movement.gd").VERSIONS.profileVersion
+const CIVIC_ROOT := "user://ultimate-v3-civic"
+const CIVIC_VERSION := preload("res://movement.gd").VERSIONS_CIVIC.profileVersion
+const Receipt := preload("res://receipt.gd")
 const FILE := "/profile"
 const BODY_LIMIT := 16 * 1024 * 1024
 const STRING_LIMIT := 4 * 1024 * 1024
@@ -12,9 +15,14 @@ const BACKUP_CAP := 5
 static var _writer := Mutex.new()
 static var _stage_seq := 0
 static var _backup_seq := 0
+var _civic := Receipt.Calendar.civic_enabled()
 var _verified := 0
 var status := ""
 var _revision := -1
+
+
+func _format_version() -> String:
+	return VERSION
 
 
 func _user_path() -> String:
@@ -22,7 +30,12 @@ func _user_path() -> String:
 
 
 func _root_path() -> String:
-	return ProjectSettings.globalize_path(ROOT)
+	return ProjectSettings.globalize_path(CIVIC_ROOT if _civic else ROOT)
+
+
+func _header(serial: int) -> String:
+	# Subclasses (the SDK library) own their format through _format_version().
+	return (CIVIC_VERSION if _civic else _format_version()) + ":" + str(serial)
 
 
 func _root_accessible(user_dir: DirAccess, root_path: String) -> bool:
@@ -112,7 +125,7 @@ func _save(data: Dictionary) -> bool:
 func _publish(stage: String, data: Dictionary) -> bool:
 	var next := _revision + 1
 	var body := JSON.stringify(data)
-	var header := VERSION + ":" + str(next)
+	var header := _header(next)
 	var file := FileAccess.open(stage + FILE, FileAccess.WRITE)
 	if file == null:
 		return false
@@ -193,7 +206,7 @@ func _read(path: String, serial: int, parent_path := "") -> Dictionary:
 	var text := file.get_as_text()
 	file.close()
 	var parts := text.split("\n", true, 2)
-	if parts.size() != 3 or parts[0] != VERSION + ":" + str(serial):
+	if parts.size() != 3 or parts[0] != _header(serial):
 		return {}
 	if (parts[0] + parts[2]).sha256_text() != parts[1]:
 		return {}
@@ -319,7 +332,7 @@ func _export_backup_locked(data: Dictionary) -> Dictionary:
 	if DirAccess.make_dir_absolute(stage) != OK:
 		return {"ok": false, "status": "io_error"}
 	var body := JSON.stringify(data)
-	var header := VERSION + ":" + str(serial)
+	var header := _header(serial)
 	var file := FileAccess.open(stage + FILE, FileAccess.WRITE)
 	if file == null:
 		DirAccess.remove_absolute(stage)
@@ -389,18 +402,31 @@ func _generations() -> Array[int]:
 	return result
 
 
+func _belongs(record: Dictionary) -> bool:
+	if _civic:
+		return Receipt.civic_record(record)
+	# Historical saves can include incomplete rows. Keep them readable.
+	return record.get("schema") != Receipt.CIVIC_SCHEMA \
+		and not (record.get("identity") is Dictionary and Receipt.is_civic(record.identity))
+
+
 func verify(data: Dictionary) -> bool:
 	if data.size() != 4 or not data.get("preferences") is Dictionary or not data.get("unlocks") is Dictionary:
 		return false
 	if not data.get("receipts") is Array or data.receipts.size() > 50:
 		return false
 	for receipt in data.receipts:
-		if not receipt is Dictionary:
+		if not receipt is Dictionary or not _belongs(receipt):
 			return false
 	if not data.get("best_tapes") is Dictionary or data.best_tapes.size() > 64:
 		return false
 	for tape in data.best_tapes.values():
 		if not tape is Dictionary or not tape.get("ticks") is int or tape.ticks < 0 or tape.ticks > 216000:
+			return false
+		if tape.get("receipt") is Dictionary:
+			if not _belongs(tape.receipt):
+				return false
+		elif _civic:
 			return false
 	return _bounded(data, 0, [BODY_LIMIT, 500000]) and JSON.stringify(data).to_utf8_buffer().size() <= BODY_LIMIT
 

@@ -10,7 +10,11 @@ const BADGES := {"quick":"Express","standard":"City Key","daily":"Daily Dispatch
 
 # Verification owns the replay. Validate the envelope and facts consumed here.
 static func _valid(record: Dictionary) -> bool:
-	if record.size() != 15 or typeof(record.get("schema")) != TYPE_STRING or record.schema != Receipt.SCHEMA:
+	var civic := Receipt.civic_record(record)
+	if civic:
+		if record.size() != 16 or not record.get("incident") is Dictionary:
+			return false
+	elif record.size() != 15 or typeof(record.get("schema")) != TYPE_STRING or record.schema != Receipt.SCHEMA:
 		return false
 	if typeof(record.get("outcome")) != TYPE_STRING or record.outcome != "extracted":
 		return false
@@ -29,9 +33,10 @@ static func _valid(record: Dictionary) -> bool:
 	var id: Dictionary = record.identity
 	if id.size() != 12 or not record.get("date") is String:
 		return false
-	for key in Movement.VERSIONS:
-		if id.get(key) != Movement.VERSIONS[key]:
-			return false
+	if not civic:
+		for key in Movement.VERSIONS:
+			if id.get(key) != Movement.VERSIONS[key]:
+				return false
 	for digest in [id.get("recipeDigest"),record.get("stateDigest"),record.get("eventsDigest")]:
 		if not digest is String or digest.length() != 64 or not digest.is_valid_hex_number(false) \
 				or digest != digest.to_lower() or digest[0] in ["+","-"]:
@@ -40,7 +45,7 @@ static func _valid(record: Dictionary) -> bool:
 		return false
 	if id.get("loadout") not in ["civicPulse","chorus","afterimage","arcLoom"] or id.get("difficulty") not in ["assist","normal","hard"]:
 		return false
-	var seed := Receipt.Calendar.seed(record.date)
+	var seed := Receipt.Calendar.seed(record.date,civic)
 	if not seed or (id.mode == "daily" and (id.seed != seed or id.difficulty != "normal")):
 		return false
 	var jobs: Dictionary = record.contracts

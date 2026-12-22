@@ -1,5 +1,6 @@
 extends RefCounted
 ## Contextual interaction at admitted Civic Seam 001 sockets.
+const TUNING := preload("res://world_source.gd").CIVIC_TUNING
 const RADIUS := 2 * preload("res://world_source.gd").TUNING.unit
 const HOLD_TICKS := 60
 const JAMMER_TICKS := 180
@@ -78,7 +79,7 @@ func _hit(tick: int, player: Dictionary, target: Dictionary, events: Array):
 			_emit(events, tick, "networkBlackout", target, player)
 
 
-func step(tick: int, player: Dictionary, command: Dictionary, hurt: bool, weapon_deadline := 0) -> Dictionary:
+func step(tick: int, player: Dictionary, command: Dictionary, hurt: bool, weapon_deadline := 0, crossings := []) -> Dictionary:
 	# The composed game uses Pulse's launch deadline. Standalone fixtures
 	# carry the same deadline locally in the absence of a weapon module.
 	if weapon_deadline > 0:
@@ -108,6 +109,21 @@ func step(tick: int, player: Dictionary, command: Dictionary, hurt: bool, weapon
 			_emit(events, tick, "nodeSuppressed", target, player)
 	else:
 		_state.holdTicks = 0
+	# Restoration and the player's legal input both precede priority.
+	# No credit for work already done by the vehicle.
+	if crossings:
+		crossings.sort_custom(func(a,b): return int(a.charger) < int(b.charger))
+		for trip in crossings:
+			for node in _state.nodes:
+				if node.id != trip.strip.reader or node.status != "active" or node.surface != trip.strip.surface or node.kind != "camera":
+					continue
+				node.status = "suppressed"
+				node.until = tick + TUNING.priorityTicks
+				if node.id == _state.targetId:
+					_state.holdTicks = 0
+				events.append({"phase":5,"tick":tick,"ordinal":events.size(),"insertionSeq":events.size(),
+					"eventType":"transitPriority","primaryId":trip.charger,"secondaryId":node.id,
+					"payload":{"until":node.until,"stripId":trip.strip.id}})
 	var disabled := {}
 	_state.activeCameras = 0
 	for node in _state.nodes:

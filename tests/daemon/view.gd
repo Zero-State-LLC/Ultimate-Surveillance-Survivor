@@ -104,6 +104,8 @@ func _test():
 		check(pose != geometry(bell),"visible phase change without motion or color")
 		pose = geometry(bell)
 	check(bell.position == Vector3(72,4,0),"ground anchor")
+	toll(bell)
+	kernel_toll()
 	net.free()
 	overlay.free()
 	if not failed:
@@ -116,3 +118,105 @@ func geometry(model: Node3D) -> Array:
 		if mesh.is_visible_in_tree() and mesh.mesh:
 			pose.append(mesh.global_transform)
 	return pose
+
+func triangles(model: Node3D) -> int:
+	var total := 0
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		if mesh.mesh:
+			total += mesh.mesh.get_faces().size()/3
+	return total
+
+func fresh_bell() -> Node3D:
+	var view: Node3D = preload("res://daemon_view.gd").new()
+	root.add_child(view)
+	return view
+
+# Toll telegraph: within budget, anticipation depends only on the forecast, and the slam plays only for a
+# resolution the snapshot or the kernel events confirm.
+func toll(bell: Node3D):
+	check(triangles(bell) == 1380 and triangles(bell) <= 2500,"Daemon stays at 1,380 triangles: "+str(triangles(bell)))
+	var ring := {"shape":"ring","dueTick":400,"x":0,"z":0,"innerRadius":256,"radius":1536}
+	var state := {"tick":370,"daemon":{"status":"active","phase":2,"transitionUntil":0,"vulnerableUntil":0,"ready":340,"forecast":ring}}
+	var seen := fresh_bell()
+	for t in [341,355,399,360]:
+		state.tick = t
+		seen.present(state,false)
+	state.tick = 370
+	seen.present(state,false)
+	var direct := fresh_bell()
+	direct.present(state,false)
+	check(geometry(seen) == geometry(direct),"toll anticipation depends only on the forecast")
+	# Resolved on the due tick (phase 2: no recovery window opens) slams the bell.
+	var resolved := fresh_bell()
+	state.tick = 399
+	resolved.present(state,false)
+	state.tick = 400
+	state.daemon.merge({"forecast":{},"ready":520},true)
+	resolved.present(state,false)
+	check(resolved.bell.scale.y < 0.95,"a resolved toll slams on its due tick")
+	# Interrupted on the due tick: daemon.gd checks the relay first and opens the vulnerable window instead.
+	var cut := fresh_bell()
+	state.tick = 399
+	state.daemon.merge({"forecast":ring,"ready":340,"vulnerableUntil":0},true)
+	cut.present(state,false)
+	state.tick = 400
+	state.daemon.merge({"forecast":{},"ready":520,"vulnerableUntil":521},true)
+	cut.present(state,false)
+	check(cut.bell.scale.y > 0.999,"a toll interrupted on its due tick does not slam")
+	# With kernel events, the event decides even where the snapshot is ambiguous (phase three).
+	for interrupted in [true,false]:
+		var wired := fresh_bell()
+		state.tick = 399
+		state.daemon.merge({"phase":3,"forecast":ring,"ready":340,"vulnerableUntil":0},true)
+		wired.consume([])
+		wired.present(state,false)
+		state.tick = 400
+		state.daemon.merge({"forecast":{},"ready":520,"vulnerableUntil":521},true)
+		var fact := {"kind":"vulnerable","until":521,"reason":"interrupt"} if interrupted else {"kind":"resolved","hit":false}
+		wired.consume([{"tick":400,"eventType":"daemonVulnerable" if interrupted else "daemonResolved","primaryId":"77","payload":{"sourceId":"77","fact":fact}}])
+		wired.present(state,false)
+		check((wired.bell.scale.y > 0.999) == interrupted,"kernel events decide the phase-three slam: interrupted="+str(interrupted))
+	# Unwired phase three fallback (what main.gd runs until consume is wired):
+	# (a) an aborted interact tap (hold=1 at due-29, released to hold=0 before due) must NOT suppress a real slam;
+	var aborted := fresh_bell()
+	state.tick = 371
+	state.daemon.merge({"phase":3,"forecast":ring,"ready":340,"vulnerableUntil":0,"hold":1},true)
+	aborted.present(state,false)
+	state.tick = 372
+	state.daemon.merge({"hold":0},true)
+	aborted.present(state,false)
+	state.tick = 399
+	aborted.present(state,false)
+	state.tick = 400
+	state.daemon.merge({"forecast":{},"ready":520,"vulnerableUntil":521,"hold":0},true)
+	aborted.present(state,false)
+	check(aborted.bell.scale.y < 0.95,"unwired phase-three toll still slams after an aborted relay tap")
+	# (b) a completed relay hold (hold=29 at due-1, cleared at due) interrupts the toll and must NOT slam.
+	var disrupted := fresh_bell()
+	state.tick = 399
+	state.daemon.merge({"phase":3,"forecast":ring,"ready":340,"vulnerableUntil":0,"hold":29},true)
+	disrupted.present(state,false)
+	state.tick = 400
+	state.daemon.merge({"forecast":{},"ready":520,"vulnerableUntil":521,"hold":0},true)
+	disrupted.present(state,false)
+	check(disrupted.bell.scale.y > 0.999,"unwired phase-three toll interrupted by completed hold does not slam")
+
+# The same outcomes from the real kernel model, so the view's recovery timers follow daemon.gd. The phase is
+# seeded; a fight reaches it through hits and a transition.
+func kernel_toll():
+	var actor := {"id":"77","x":0,"y":0,"z":0,"surface":"plaza"}
+	var player := {"x":256,"y":0,"z":0,"surface":"plaza"}
+	for interrupted in [false,true]:
+		var model: RefCounted = load("res://daemon.gd").new()
+		model.reset("normal")
+		model._state.phase = 2 if interrupted else 1
+		var events := []
+		model.step(100,player,actor,false,events)
+		var view := fresh_bell()
+		var due: int = model.snapshot().forecast.dueTick
+		for t in range(100,due):
+			view.present({"tick":t,"daemon":model.snapshot()},false)
+		# daemon.gd checks the relay before the due tick: an interruption on the due tick wins.
+		model.step(due,player,actor,interrupted,events)
+		view.present({"tick":due,"daemon":model.snapshot()},false)
+		check((view.bell.scale.y > 0.999) == interrupted,"kernel toll: slam only when resolved, interrupted="+str(interrupted))

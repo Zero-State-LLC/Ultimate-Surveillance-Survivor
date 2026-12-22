@@ -1,5 +1,7 @@
 extends SceneTree
 ## #28 A02/A05. Moving courier clearance at both text sizes on the native card route.
+# The shipped encounter camera offset (lab/encounter/main.gd VIEW, 45 degrees).
+var SHIPPED_VIEW: Vector3 = load("res://main.gd").VIEW
 const SCREEN := Rect2(0,0,1920,1080)
 const CARDS := [7720,7740,8180]
 var camera := Camera3D.new()
@@ -77,7 +79,7 @@ func run():
 		var frame := route.state
 		var before := frame.duplicate(true)
 		var origin := point(frame.player)
-		camera.position = origin+Vector3(7,25,14)
+		camera.position = origin+SHIPPED_VIEW
 		camera.look_at(origin)
 		var center := camera.unproject_position(origin)
 		if frame.tick in CARDS and frame.get("daemon",{}).get("status")=="active":

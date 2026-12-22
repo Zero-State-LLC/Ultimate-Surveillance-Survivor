@@ -57,3 +57,34 @@ const PLAN := {
 
 # Build-time projection of the locked gameplay-v3.json fields used by U-03.
 const TUNING := {"arenaVersion":"uss-civic-seam-001","generatorVersion":"uss-worldgen-001","unit":256,"spawn":8,"cameras":[8,16],"fanout":4,"hold":{"phoenixSteps":300,"serviceGate":360,"transitExit":420}}
+
+# Local metres. Camera rows give skin, mount XZ, interaction XZ, then the
+# full aperture X0 Z0 X1 Z1 before projection of solid and mist shadows.
+const CIVIC_PLAN := {
+	"cameras": {
+		"71": ["dome", -2, -14, -2, -11, -9, -13, -1, 1],
+		"72": ["storefront", 19, -14, 16, -14, 11, -17, 18, -11],
+		"74": ["trafficReader", -13, -12, -10, -12, -12, -15, 2, -9],
+		"75": ["trafficReader", 13, -3, 10, -3, -2, -5, 12, -1],
+		"77": ["ornamentalCivic", -12, 5, -9, 5, -11, 2, 3, 7],
+		"78": ["ornamentalCivic", 12, 5, 9, 5, -3, 2, 11, 7]
+	},
+	"paired": {
+		"24": ["storefront", 6, 4],
+		"25": ["mast", 7, 5],
+		"26": ["ornamentalCivic", 8, 8],
+		"27": ["dome", 8, 8]
+	},
+	"hvac": [-5, -4, 2, 2],
+	"mist": [13, -15, 14, -13, 2]
+}
+const CIVIC_TUNING := {
+	"arenaVersion":"uss-civic-seam-002", "generatorVersion":"uss-worldgen-002",
+	"sightMask":4, "shadowStep":2,
+	"priorityTicks":120,
+	"strips":[{"id":"T1","surface":"22","reader":"74","x0":-17408,"x1":-16640,"y":512,"z":12416},
+		{"id":"P1","surface":"23","reader":"77","x0":-1664,"x1":-640,"y":512,"z":320}],
+	"dispatch":{"surface":"22","id":"102","x":-16384,"z":15360,"y":512,"warningTicks":60}
+}
+const CIVIC_SOURCE := "e868b01a077e77af3cdd6bb0ee234a6b485b8d58ab7f7f6618acce5588ae41c9"
+const CIVIC_CONTENT := "805c02b8bbfee72e195272bea51490edaffe457fa6248c7154b9a979dfdf22b3"

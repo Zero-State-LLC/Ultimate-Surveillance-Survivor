@@ -15,6 +15,7 @@ var _observer: RefCounted
 var _tape: RefCounted
 var _key := ""
 var _entry := {}
+var _missed := {}
 var _job := ""
 var _worker := Thread.new()
 var _stop := Semaphore.new()
@@ -40,9 +41,13 @@ func begin(route, date: String, scored := false):
 	_observer = null
 	_tape = null
 	_data = {}
-	eligible = scored
+	eligible = false
 	last = {}
 	message = ""
+	var civic := Receipt.is_civic(route.state.identity)
+	if civic != Receipt.Calendar.civic_enabled():
+		message = "Incompatible run"
+		return
 	_data = _store.load()
 	if not _data:
 		message = "Archive unavailable"
@@ -53,8 +58,9 @@ func begin(route, date: String, scored := false):
 		_data = {}
 		message = "Invalid run date"
 		return
+	eligible = scored
 	_key = JSON.stringify(route.state.identity).sha256_text()
-	_tape = Tape.new()
+	_tape = Tape.new(civic)
 	_route = weakref(route)
 	_connection = _observe.bind(route)
 	route.accepted.connect(_connection)
@@ -89,8 +95,16 @@ func _finish(route, abandoned: bool):
 		return
 	_data = next
 	message = "Receipt saved"
-	if last.outcome=="extracted":
-		var candidate := {"receipt":last.duplicate(true),"ticks":last.durationTicks,"tape":_tape.encode()}
+	if last.outcome!="extracted" and not Playback.can_practice(last):
+		return
+	var candidate := {"receipt":last.duplicate(true),"ticks":last.durationTicks,"tape":_tape.encode()}
+	if last.outcome=="death":
+		# A paused Court request may still be running if play resumed before defeat.
+		if _job=="court":
+			_cancel()
+		# Failed commands stay in memory and never enter the best-tape queue.
+		_missed = candidate
+	else:
 		if _job=="load" and busy():
 			_pending = candidate
 		else:
@@ -103,6 +117,7 @@ func leave(route):
 	_observer = null
 	_tape = null
 	_cancel()
+	eligible = false
 	positions = PackedVector3Array()
 	court = -1
 	_entry = {}
@@ -117,6 +132,7 @@ func _cancel():
 	if busy():
 		_stop.post()
 		_worker.wait_to_finish()
+	_missed = {}
 	_job = ""
 	_candidate = {}
 	_pending = {}
@@ -135,13 +151,25 @@ func _start(job: String, entry: Dictionary):
 	var task := Playback.verify.bind(receipt_copy,entry.tape,_stop.try_wait)
 	if job=="court":
 		task = Playback.resume_court.bind(receipt_copy,entry.tape,court,_stop.try_wait)
+	elif job=="warning":
+		task = Playback.resume_warning.bind(receipt_copy,entry.tape,_stop.try_wait)
+	elif job=="missed":
+		task = Playback.resume_missed.bind(receipt_copy,entry.tape,_stop.try_wait)
 	if _worker.start(task,Thread.PRIORITY_LOW)!=OK:
 		_job = ""
 		_candidate = {}
+		_missed = {}
 		message = "Replay unavailable"
 
-func rehearse():
-	if court>=0 and not busy():
+func has_missed_fight() -> bool:
+	return not _missed.is_empty()
+
+func rehearse(short_run := false):
+	if busy():
+		return
+	if _missed:
+		_start("warning" if short_run else "missed",_missed)
+	elif court>=0:
 		_start("court",_entry)
 
 func _publish_best(next_data: Dictionary, candidate: Dictionary) -> bool:
@@ -174,10 +202,15 @@ func poll() -> Variant:
 	_candidate = {}
 	if not _store.current():
 		_pending = {}
+		_missed = {}
+		positions = PackedVector3Array()
+		court = -1
+		_entry = {}
 		message = "Profile changed"
 		return null
-	if job=="court":
+	if job in ["court","missed","warning"]:
 		if not result:
+			_missed = {}
 			message = "Rehearsal unavailable"
 		return result
 	if not result:
@@ -212,8 +245,13 @@ func poll() -> Variant:
 
 func status(pad: bool) -> String:
 	if busy():
+		if _job in ["missed","warning"]:
+			return "Preparing practice…"
 		return "Preparing Court…" if _job=="court" else "Verifying replay…"
-	if court>=0:
+	if _missed:
+		return ("L3" if pad else "J")+"  Practice last fight    "+("X" if pad else "F5")+"  Last warning    •    Unranked"
+	# A later failure takes priority. A stale generation cannot serve a rehearsal.
+	if court>=0 and message in ["","Receipt saved","New local best"]:
 		return ("L3" if pad else "J")+"   Rehearse Court     •     Best %.2f s" % (_entry.ticks/60.0)
 	return message
 
